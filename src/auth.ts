@@ -1,0 +1,209 @@
+import { readFileSync } from "node:fs"
+import { randomBytes, createHash, timingSafeEqual } from "node:crypto"
+import { z } from "zod"
+import { check, id, type Actor } from "./model"
+import { hash } from "./store"
+
+type Env = Record<string, string | undefined>
+export function settings(env: Env) {
+  const mode = z.enum(["local", "split"]).parse(env.TRACKER_MODE ?? "local")
+  const port = z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(65535)
+    .parse(env.PORT ?? 4317)
+  const host = env.TRACKER_HOST ?? "127.0.0.1"
+  const origin = new URL(env.TRACKER_ORIGIN ?? "http://127.0.0.1:" + port)
+  const local = mode === "local"
+  const dashboard = env.TRACKER_DASHBOARD === "1"
+  if (local)
+    check(
+      host === "127.0.0.1" && origin.origin === "http://127.0.0.1:" + port,
+      "Local mode requires a loopback address",
+    )
+  else
+    check(
+      origin.protocol === "https:" && !!env.TRACKER_ORIGIN,
+      "Split mode requires an HTTPS public origin behind a proxy",
+    )
+  check(origin.href === origin.origin + "/", "Configure an origin without a path")
+  const githubId = env.GITHUB_CLIENT_ID,
+    githubSecret = env.GITHUB_CLIENT_SECRET
+  const ids = (env.GITHUB_USER_IDS ?? "")
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean)
+  const oauth = !!(githubId || githubSecret || ids.length)
+  if (oauth || (!local && dashboard))
+    check(
+      githubId && githubSecret && ids.length && ids.every((x) => /^\d+$/.test(x)),
+      "GitHub client id, secret and allowed numeric user ids required",
+    )
+  const clients = new Map<string, Actor>()
+  if (!local) {
+    const file = env.TRACKER_CLIENTS_FILE
+    const tokens = file
+      ? z.record(id, z.string().regex(/^[a-f0-9]{64}$/)).parse(JSON.parse(readFileSync(file, "utf8")))
+      : z.record(id, z.string().min(32)).parse(JSON.parse(env.TRACKER_CLIENTS ?? "{}"))
+    check(Object.hasOwn(tokens, "server"), "Add server and named Chrome tokens to TRACKER_CLIENTS")
+    for (const [name, token] of Object.entries(tokens)) {
+      const digest = file ? token : hash(token)
+      check(!clients.has(digest), "Each client needs a distinct secret")
+      clients.set(digest, { name, role: name === "server" ? "server" : "browser" })
+    }
+  }
+  return {
+    mode,
+    local,
+    port,
+    host,
+    origin: origin.origin,
+    dashboard,
+    githubId,
+    githubSecret,
+    ids,
+    oauth,
+    clients,
+  }
+}
+export type Settings = ReturnType<typeof settings>
+const random = () => randomBytes(32).toString("base64url")
+type Session = { user: string; expires: number }
+type AuthFlow = { verifier: string; expires: number }
+
+export class Auth {
+  private sessions = new Map<string, Session>()
+  private flows = new Map<string, AuthFlow>()
+  constructor(
+    readonly cfg: Settings,
+    readonly request: (url: string, options: RequestInit) => Promise<Response> = fetch,
+  ) {}
+  agent(req: Request): Actor {
+    check(!req.headers.has("origin") && !req.headers.has("sec-fetch-site"), "Use a tracker agent", 403)
+    if (this.cfg.local) return { name: "local", role: "local" }
+    const bearer = req.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1]
+    const actor = bearer && this.cfg.clients.get(hash(bearer))
+    check(actor, "Invalid agent token", 401)
+    return actor
+  }
+  cookieName(name: string) {
+    return (this.cfg.local ? "" : "__Host-") + "ot-" + name
+  }
+  read(req: Request, name: string) {
+    const prefix = this.cookieName(name) + "="
+    return (
+      req.headers
+        .get("cookie")
+        ?.split(/;\s*/)
+        .find((c) => c.startsWith(prefix))
+        ?.slice(prefix.length) ?? ""
+    )
+  }
+  cookie(name: string, value: string, age: number) {
+    return (
+      this.cookieName(name) +
+      "=" +
+      value +
+      "; HttpOnly; SameSite=Lax; Path=/; Max-Age=" +
+      age +
+      (this.cfg.local ? "" : "; Secure")
+    )
+  }
+  user(req: Request) {
+    if (this.cfg.local && !this.cfg.oauth) return "local"
+    const session = this.sessions.get(hash(this.read(req, "session")))
+    if (session && session.expires > Date.now()) return session.user
+    return null
+  }
+  cleanup() {
+    for (const [k, v] of this.sessions) if (v.expires < Date.now()) this.sessions.delete(k)
+    for (const [k, v] of this.flows) if (v.expires < Date.now()) this.flows.delete(k)
+  }
+  start() {
+    check(this.cfg.oauth, "GitHub sign-in is disabled", 404)
+    this.cleanup()
+    check(this.flows.size < 1000, "Too many pending logins", 429)
+    const state = random(),
+      verifier = random()
+    this.flows.set(state, { verifier, expires: Date.now() + 600000 })
+    const params = new URLSearchParams({
+      client_id: this.cfg.githubId!,
+      redirect_uri: this.cfg.origin + "/auth/callback",
+      state,
+      code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+      code_challenge_method: "S256",
+      scope: "",
+    })
+    return new Response(null, {
+      status: 302,
+      headers: {
+        location: "https://github.com/login/oauth/authorize?" + params,
+        "set-cookie": this.cookie("flow", state, 600),
+      },
+    })
+  }
+  async callback(req: Request) {
+    const params = new URL(req.url).searchParams,
+      state = params.get("state") ?? "",
+      code = params.get("code")
+    const flow = this.flows.get(state),
+      cookie = this.read(req, "flow")
+    check(
+      flow &&
+        code &&
+        flow.expires > Date.now() &&
+        timingSafeEqual(Buffer.from(hash(state)), Buffer.from(hash(cookie))),
+      "Sign-in expired. Return to the dashboard and try again.",
+      403,
+    )
+    this.flows.delete(state)
+    const token = await this.request("https://github.com/login/oauth/access_token", {
+      method: "POST",
+      headers: { Accept: "application/json" },
+      body: new URLSearchParams({
+        client_id: this.cfg.githubId!,
+        client_secret: this.cfg.githubSecret!,
+        code,
+        redirect_uri: this.cfg.origin + "/auth/callback",
+        code_verifier: flow.verifier,
+      }),
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+    })
+    const access = z
+      .object({ access_token: z.string().min(1) })
+      .safeParse(token.ok ? await token.json() : null)
+    check(access.success, "GitHub authorization failed", 403)
+    const profile = await this.request("https://api.github.com/user", {
+      headers: {
+        Authorization: "Bearer " + access.data.access_token,
+        Accept: "application/vnd.github+json",
+        "User-Agent": "opportunity-tracker",
+      },
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+    })
+    const info = z
+      .object({ id: z.int().positive(), login: z.string().min(1) })
+      .safeParse(profile.ok ? await profile.json() : null)
+    check(
+      info.success && this.cfg.ids.includes(String(info.data.id)),
+      "This GitHub account is not a member of this tracker.",
+      403,
+    )
+    const key = random()
+    this.sessions.set(hash(key), {
+      user: info.data.login + "#" + info.data.id,
+      expires: Date.now() + 8 * 3600000,
+    })
+    const headers = new Headers({ location: "/" })
+    headers.append("set-cookie", this.cookie("session", key, 28800))
+    headers.append("set-cookie", this.cookie("flow", "", 0))
+    return new Response(null, { status: 303, headers })
+  }
+  logout(req: Request) {
+    this.sessions.delete(hash(this.read(req, "session")))
+    return Response.json({ ok: true }, { headers: { "set-cookie": this.cookie("session", "", 0) } })
+  }
+}

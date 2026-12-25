@@ -1,0 +1,12 @@
+[Unit]
+Description=Check due opportunities using the installed Codex plugin
+After=tracker.service
+Requires=tracker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/share/opportunity-worker
+Environment=PATH=%h/.bun/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/env codex exec --skip-git-repo-check --sandbox read-only --web-search live --no-subagents "Use the opportunity-tracker tracker-run skill to check up to 20 due sources. Only use approved sources. Do not send messages or edit external files."
+TimeoutStartSec=45min
+UMask=0077

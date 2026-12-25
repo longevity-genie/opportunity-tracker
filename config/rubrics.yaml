@@ -1,0 +1,68 @@
+audience:
+  id: team
+  title: Research team
+  timezone: Europe/Bucharest
+
+rubrics:
+  - { id: consortia, title: Collaborative research, criteria: Multi-country research consortia }
+  - { id: research, title: Research grants, criteria: Investigator-led grants and fellowships }
+  - { id: grants, title: Non-dilutive funding, criteria: Startup grants and prizes }
+  - { id: equity, title: Equity funding, criteria: Investments and accelerators }
+  - { id: compute, title: Compute credits, criteria: Cloud and service credits }
+  - { id: support, title: In-kind support, criteria: Equipment and materials }
+  - { id: software, title: Open source, criteria: Research software and open infrastructure }
+  - { id: design, title: Design competitions, criteria: Design and creative practice }
+  - { id: art, title: Science and art, criteria: Art and science collaborations }
+  - { id: events, title: Conferences, criteria: Conferences and hackathons }
+sources:
+  - id: nlnet
+    title: NLnet open calls
+    url: https://nlnet.nl/propose/
+    kind: public
+    cadence: weekly
+    rubrics: [software, grants]
+    fallback: laptop
+  - id: eit
+    title: EIT Higher Education Initiative
+    url: https://eit-hei.eu/funding-support/funding-opportunities/
+    kind: public
+    cadence: weekly
+    rubrics: [consortia]
+# - id: portal
+#   url: https://example.org/calls
+#   kind: login
+#   read_by: laptop
+#   may_leave: facts
+#   cadence: weekly
+#   rubrics: [research]
+# - id: group-mail
+#   kind: connector
+#   connector: gmail
+#   url: gmail:label:grants
+#   cadence: daily
+#   rubrics: [grants]
+# The dashboard Sources editor also supports these typed pull settings.
+# - id: grants-inbox
+#   title: Grant notices
+#   kind: connector
+#   connector: gmail
+#   account: team
+#   url: gmail:team:label:grants
+#   cadence: every-run
+#   rubrics: [grants, research]
+#   pull:
+#     query: "label:grants"
+#     cursor_type: timestamp
+#     instructions: "Review new mail to the previous boundary and verify changed dates on the organiser page."
+#     exclude_own_reports: true
+# - id: design-chat
+#   title: Design group
+#   kind: connector
+#   connector: whatsapp
+#   url: "whatsapp:<group JID>"
+#   cadence: daily
+#   rubrics: [design, art]
+#   pull:
+#     cursor_type: timestamp
+#     min_items: 1
+#     exclude_own_reports: true

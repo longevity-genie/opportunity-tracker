@@ -1,0 +1,700 @@
+import { factKeys, facts, applicantLabel, pendingStage, type Applicant } from "../src/opportunity"
+import {
+  picker,
+  readPeople,
+  descriptionInputs,
+  editDetails,
+  editProposal,
+  levels,
+  esc,
+  cap,
+  option,
+  type Data,
+  type Row,
+} from "./forms"
+import { comparison, predicate, priority, names, describe, links, advanced } from "./board"
+import { headerFilters, assignApplicants } from "./table-controls"
+import { proposalCards, otherPage } from "./sections"
+import { TabulatorFull as Tabulator, type CellComponent, type RowComponent } from "tabulator-tables"
+import {
+  createElement,
+  createIcons,
+  Users,
+  SlidersHorizontal,
+  Columns2,
+  Table2,
+  MessageCircleQuestion,
+  Radio,
+  Plus,
+  ChevronDown,
+  ChevronRight,
+  Download,
+  RefreshCw,
+  Search,
+  Layers,
+  CircleDot,
+  X,
+  Star,
+  MessageSquare,
+  ArrowUpRight,
+  CalendarDays,
+  Inbox,
+  Send,
+  MapPin,
+  Check,
+  Clock3,
+  Bookmark,
+  FileText,
+  ExternalLink,
+  ArrowRight,
+} from "lucide"
+const icons = {
+  Users,
+  SlidersHorizontal,
+  Columns2,
+  Table2,
+  MessageCircleQuestion,
+  Radio,
+  Plus,
+  ChevronDown,
+  ChevronRight,
+  Download,
+  RefreshCw,
+  Search,
+  Layers,
+  CircleDot,
+  X,
+  Star,
+  MessageSquare,
+  ArrowUpRight,
+  CalendarDays,
+  Inbox,
+  Send,
+  MapPin,
+  Check,
+  Clock3,
+  Bookmark,
+  FileText,
+  ExternalLink,
+  ArrowRight,
+}
+const paint = () => createIcons({ icons, attrs: { "aria-hidden": "true", "stroke-width": 1.8 } })
+const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!
+// Render icons inside Tabulator formatters as rows enter the virtual viewport.
+const svg = new Map<string, string>()
+function icon(name: string) {
+  if (!svg.has(name)) {
+    const key = name
+      .split("-")
+      .map((x) => x[0].toUpperCase() + x.slice(1))
+      .join("") as keyof typeof icons
+    svg.set(name, createElement(icons[key], { "aria-hidden": "true", "stroke-width": 1.8 }).outerHTML)
+  }
+  return svg.get(name)!
+}
+const username = (s: string) => s.split("#")[0]
+const statuses = [
+  "new",
+  "conditional",
+  "applying",
+  "submitted",
+  "accepted",
+  "rejected",
+  "withdrawn",
+  "passed",
+  "excluded",
+]
+let data: Data,
+  table: Tabulator,
+  page = "board",
+  view = "all",
+  visible: Row[] = [],
+  cursor = -1,
+  selected = "",
+  loaded = false
+const dialog = $<HTMLDialogElement>("#drawer"),
+  create = $<HTMLDialogElement>("#create")
+const search = $<HTMLInputElement>("#query"),
+  status = $<HTMLSelectElement>("#status"),
+  category = $<HTMLSelectElement>("#rubric")
+const filters = $<HTMLFormElement>("#filters")
+let comparing = false
+const rubric = (r: Row) =>
+  r.rubrics.map((id: string) => data.rubrics.find((x) => x.id === id)?.title ?? id).join(", ")
+const dateText = (s: string) =>
+  new Date(s + "T00:00:00Z").toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  })
+function stamp(s: string) {
+  return new Date(s).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: data.audience.timezone,
+  })
+}
+function deadline(r: Row) {
+  if (!r.deadline_date) return `<span class="muted">${esc(r.deadline_local ?? "Unpublished")}</span>`
+  const d = (Date.parse(r.deadline_date) - Date.parse(data.today)) / 86400000
+  const time = r.deadline_utc ? stamp(r.deadline_utc.replace(" ", "T") + "Z").slice(-5) : ""
+  const how = r.expired ? "Elapsed" : d === 0 ? "Today" : d === 1 ? "Tomorrow" : "In " + d + " days"
+  return `<div class="stack"><b>${dateText(r.deadline_date)}</b><small class="${r.actionable && d <= 7 ? "soon" : ""}">${how}${time ? " · " + time : ""}</small></div>`
+}
+function star(r: Row) {
+  const action = r.saved ? "Unsave" : "Save"
+  return `<button class="icon star ${r.saved ? "saved" : ""}" aria-pressed="${r.saved}" aria-label="${action} ${esc(r.title)}" title="${action}">${icon("star")}</button>`
+}
+function badge(r: Row) {
+  return `<span class="badge ${r.status}"><em></em>${cap(r.status)}</span>`
+}
+function label(r: Row) {
+  const ix = data.rubrics.findIndex((x) => x.id === r.rubrics[0])
+  return `<span class="chip c${ix % 7}" title="${esc(rubric(r))}">${esc(data.rubrics[ix]?.title ?? r.rubrics[0])}${r.rubrics.length > 1 ? " +" + (r.rubrics.length - 1) : ""}</span>`
+}
+let timeout: ReturnType<typeof setTimeout>
+const box = $("#notice")
+function notice(s: string) {
+  box.textContent = s
+  box.hidden = false
+  if (dialog.open || create.open) (dialog.open ? dialog : create).append(box)
+  else document.body.append(box)
+  clearTimeout(timeout)
+  timeout = setTimeout(() => (box.hidden = true), 4500)
+}
+async function request(path: string, body?: unknown) {
+  const r = await fetch(
+    path,
+    body
+      ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+      : {},
+  )
+  const result = await r.json()
+  if (!r.ok) {
+    if (r.status === 401) location.reload()
+    throw new Error(result.error ?? "Request failed")
+  }
+  return result
+}
+function run(fn: () => Promise<unknown>) {
+  fn().catch((e) => notice(e.message))
+}
+async function change(body: Row) {
+  const result = await request("/ui/change", body)
+  await refresh()
+  return result
+}
+const narrow = matchMedia("(max-width:760px)")
+const tabs = [
+  ["all", "All opportunities", "layers", (_: Row) => true],
+  ["urgent", "Due soon", "clock-3", (r: Row) => r.urgent],
+  ["saved", "Saved", "star", (r: Row) => r.saved],
+  ["submitted", "Submitted", "send", (r: Row) => r.awaiting_decision],
+] as const
+function updateTabs() {
+  $("#views").innerHTML = tabs
+    .map(
+      ([key, title, symbol, filter]) =>
+        `<button data-view="${key}" aria-pressed="${view === key}" ${key === "urgent" ? 'title="Actionable in the next 21 days"' : ""}>${icon(symbol)}${narrow.matches && key === "all" ? "All" : title}<span>${data.rows.filter(filter).length}</span></button>`,
+    )
+    .join("")
+  paint()
+}
+let syncHeaders = () => {}
+function filter() {
+  syncHeaders()
+  const test = tabs.find((t) => t[0] === view)![3],
+    q = search.value.toLowerCase().trim()
+  const result = predicate(data, filters, q)
+  visible = data.rows.filter(
+    (r) =>
+      test(r) &&
+      (!status.value || r.status === status.value) &&
+      (!category.value || r.rubrics.includes(category.value)) &&
+      result.test(r),
+  )
+  if (comparing) $("#comparison").innerHTML = comparison(visible)
+  cursor = -1
+  $("#clear").hidden = !(q || category.value || status.value || result.count)
+  $("#count").textContent = visible.length + " of " + data.rows.length + " opportunities"
+  if (loaded && !comparing) table.replaceData(visible)
+}
+function tracking(r: Row, patch: Row) {
+  return change({ type: "track", id: r.id, revision: r.revision, status: r.status, ...patch })
+}
+function quickChoice(r: Row, key: "priority" | "status") {
+  const rank = key === "priority"
+  const choices = rank
+    ? levels(r.priority)
+    : statuses
+        .filter(
+          (s) => r.status !== "submitted" || ["submitted", "accepted", "rejected", "withdrawn"].includes(s),
+        )
+        .map((s) => option(s, cap(s), r.status))
+        .join("")
+  return `<span class="quick-choice"><span aria-hidden="true">${rank ? priority(r.priority) : badge(r)}</span>${icon("chevron-down")}<select aria-label="${cap(key)} for ${esc(r.title)}" data-tracking="${key}" data-row="${esc(r.id)}">${choices}</select></span>`
+}
+function quickPeople(r: Row, compact = false) {
+  const a: Applicant[] = r.applicants
+  const label = a.length ? names(a) : "Unassigned"
+  const kinds = [...new Set(a.map((x) => cap(x.kind)))].join(", ")
+  return `<button type="button" class="quick-people" aria-expanded="false" aria-label="Who applies for ${esc(r.title)}: ${esc(label)}" title="${esc(a.map(applicantLabel).join(", ") || "Choose applicants")}">${compact ? esc(label) : a.length ? `<span class="stack"><b>${esc(label)}</b><small>${esc(kinds)}</small></span>` : "<small>Unassigned</small>"}${icon("chevron-down")}</button>`
+}
+function makeTable() {
+  table = new Tabulator("#table", {
+    layout: "fitColumns",
+    index: "id",
+    height: "min(67vh, 930px)",
+    rowHeight: narrow.matches ? 80 : 70,
+    placeholder: "No opportunities match this view",
+    columnDefaults: { resizable: false, vertAlign: "middle", headerSortTristate: true },
+    columns: narrow.matches
+      ? [
+          {
+            title: "",
+            field: "saved",
+            width: 40,
+            headerSort: false,
+            hozAlign: "center",
+            formatter: (c) => star(c.getRow().getData()),
+          },
+          {
+            title: "Opportunity",
+            field: "title",
+            widthGrow: 3,
+            minWidth: 115,
+            formatter: (c) => {
+              const r = c.getRow().getData()
+              return `<div class="stack"><b>${esc(r.title)}</b><small>${quickChoice(r, "status")} · ${esc(rubric(r))}</small><small class="compact-edit">${quickChoice(r, "priority")} ${quickPeople(r, true)}</small></div>`
+            },
+          },
+          {
+            title: "Deadline",
+            field: "deadline_date",
+            width: 118,
+            formatter: (c) => deadline(c.getRow().getData()),
+          },
+        ]
+      : [
+          {
+            title: "",
+            field: "saved",
+            width: 54,
+            headerSort: false,
+            hozAlign: "center",
+            formatter: (c) => star(c.getRow().getData()),
+          },
+          {
+            title: "Opportunity",
+            field: "title",
+            widthGrow: 3.1,
+            minWidth: 210,
+            formatter: (c) => {
+              const r = c.getRow().getData()
+              return `<div class="stack"><b title="${esc(r.title)}">${esc(r.title)}</b><small>${r.location ? icon("map-pin") + esc(r.location) : esc(new URL(r.link).hostname)}${r.proposal_count ? " · " + r.proposal_count + " proposal" + (r.proposal_count > 1 ? "s" : "") : ""}</small></div>`
+            },
+          },
+          {
+            title: "Priority",
+            field: "priority",
+            width: 110,
+            formatter: (c) => quickChoice(c.getRow().getData(), "priority"),
+            sorter: "number",
+            sorterParams: { alignEmptyValues: "bottom" },
+          },
+          {
+            title: "Who applies",
+            field: "applicants",
+            minWidth: 145,
+            widthGrow: 1.55,
+            formatter: (c) => quickPeople(c.getRow().getData()),
+            sorter: (a, b) => names(a).localeCompare(names(b)),
+          },
+          {
+            title: "Category",
+            field: "rubrics",
+            widthGrow: 1.55,
+            minWidth: 135,
+            formatter: (c) => label(c.getRow().getData()),
+            sorter: (_a, _b, a, b) => rubric(a.getData()).localeCompare(rubric(b.getData())),
+          },
+          {
+            title: "Deadline",
+            field: "deadline_date",
+            widthGrow: 1.27,
+            minWidth: 134,
+            formatter: (c) => deadline(c.getRow().getData()),
+            sorter: "string",
+            sorterParams: { alignEmptyValues: "bottom" },
+          },
+          {
+            title: "Benefit",
+            field: "benefit",
+            widthGrow: 1.45,
+            minWidth: 108,
+            formatter: (c) =>
+              `<span class="clip" title="${esc(c.getValue())}">${esc(c.getValue() ?? "—")}</span>`,
+          },
+          {
+            title: "Status",
+            field: "status",
+            widthGrow: 1.2,
+            minWidth: 132,
+            formatter: (c) => quickChoice(c.getRow().getData(), "status"),
+          },
+          {
+            title: "",
+            field: "comments",
+            width: 57,
+            headerSort: false,
+            formatter: (c) =>
+              `<button class="icon comments" aria-label="Comments (${c.getValue()})">${icon("message-square")}${c.getValue() || ""}</button>`,
+          },
+          { title: "", field: "id", width: 32, headerSort: false, formatter: () => icon("chevron-right") },
+        ],
+  })
+  table.on("tableBuilt", () => {
+    syncHeaders = headerFilters(table, filters, filter)
+    loaded = true
+    filter()
+  })
+
+  table.on("cellClick", (e: UIEvent, c: CellComponent) => {
+    const r = c.getRow().getData()
+    if (c.getField() === "saved") run(() => change({ type: "bookmark", id: r.id, saved: !r.saved }))
+    else if (c.getField() === "applicants" || (e.target as Element).closest(".quick-people")) {
+      e.preventDefault()
+      assignApplicants(c.getElement().querySelector<HTMLButtonElement>(".quick-people")!, data, r, (patch) =>
+        tracking(r, patch),
+      )
+    } else if (
+      ["priority", "status"].includes(c.getField()) ||
+      (e.target as Element).closest(".quick-choice")
+    )
+      return
+    else run(() => openDetail(r.id, c.getField() === "comments"))
+  })
+}
+async function openDetail(key: string, focus = false) {
+  selected = key
+  const d = await request("/ui/detail?id=" + encodeURIComponent(key))
+  if (selected !== key) return
+  const r = data.rows.find((x) => x.id === key)!
+  const section = (title: string, value: unknown) =>
+    value ? `<div class="fact"><small>${title}</small><div>${esc(value)}</div></div>` : ""
+  const prev = dialog.open ? dialog.scrollTop : 0
+  if (dialog.contains(box)) document.body.append(box)
+  dialog.innerHTML = `<div class="drawer-head line"><span>Opportunity details</span><div>${star(r)}<button data-close class="icon" aria-label="Close">${icon("x")}</button></div></div>
+ <article><div class="line">${label(r)}${badge(r)}</div>
+ <h2>${esc(r.title)}</h2><a class="source" href="${esc(r.link)}" target="_blank" rel="noreferrer">Open organiser page ${icon("arrow-up-right")}</a>
+ ${data.alerts
+   .filter(
+     (a) =>
+       a.opportunity_id === key && ["decision_overdue", "result"].includes(a.kind) && r.awaiting_decision,
+   )
+   .slice(0, 1)
+   .map((a) => `<p class="soon">${cap(a.kind)} · ${stamp(a.fired)}</p>`)
+   .join("")}
+ <div class="quick-actions"><button data-jump="track">Who applies</button><button data-jump="proposals">Proposals (${data.proposals.filter((p) => p.opportunity_id === r.id).length})</button><button data-jump="discussion">Comments (${r.comments})</button></div>
+ <div class="facts">${section("Deadline", r.deadline_utc ? stamp(r.deadline_utc.replace(" ", "T") + "Z") + " " + data.audience.timezone : r.deadline_date ? dateText(r.deadline_date) + " · date only" : (r.deadline_local ?? "Unpublished"))}${section("Benefit", r.benefit)}${section("Location", r.location)}${section("Categories", rubric(r))}</div>
+ ${section("As published", r.deadline_date ? r.deadline_local : null)}${section("Deadline notes", r.deadline_note)}
+ <div class="line subsection"><h3>Call requirements</h3><button id="edit-details">Edit details</button></div>
+ ${factKeys
+   .filter((k) => k !== "benefit" && k !== "location")
+   .map(
+     (k) =>
+       `<div class="fact"><small>${facts[k][0]}</small><div>${describe(r, k) ? links(describe(r, k)) : '<span class="muted">Not recorded</span>'}</div></div>`,
+   )
+   .join("")}
+ ${section("Team fit", r.fit ? cap(r.fit) + " · " + (r.fit_reason ?? "") : "")}${section("Missing information", r.missing)}
+ ${section(r.decision_basis === "internal" ? "Internal follow-up" : "Expected decision", [r.decision_from, r.decision_to].filter(Boolean).join(" – "))}
+ ${d.outcomes.map((o: Row) => section("Reported result · " + cap(o.kind), o.note)).join("")}
+ <form id="track"><h3>Team tracking</h3><div class="pair"><label>Status<select name="status">${statuses.map((s) => option(s, cap(s), r.status)).join("")}</select></label>
+ <label>Next check<input type="date" name="next_check" value="${esc(r.next_check)}"></label></div>
+ <div class="pair"><label>Priority<select name="priority">${levels(r.priority)}</select></label>
+ <label>Condition<input name="condition" value="${esc(r.condition)}" placeholder="Optional"></label></div>
+ <div id="track-people"></div>
+ <label>Next action<textarea rows="2" name="next_action" placeholder="What happens next?">${esc(r.next_action)}</textarea></label>
+ <div class="line"><small>${r.updated_by ? "By " + esc(username(r.updated_by)) + " · " + stamp(r.updated) : ""}</small><button class="primary">Save changes</button></div></form>
+ <section id="proposals"><div class="line"><h3>Proposals</h3><button id="add-proposal">+ New proposal</button></div>
+ ${proposalCards(data, key) || "<small>Track drafts and submissions separately for each project.</small>"}</section>
+ <section id="discussion"><h3>Comments <span>${d.notes.length}</span></h3>
+ ${d.notes.map((n: Row) => `<div class="note"><b>${esc(username(n.author))}</b> <small>${stamp(n.created)}</small><p>${esc(n.body)}</p></div>`).join("")}
+ <form id="comment"><textarea name="body" rows="3" placeholder="Add a comment…" aria-label="Add a comment" required maxlength="6000"></textarea><div class="end"><button class="primary">${icon("send")}Post comment</button></div></form></section>
+ <details class="evidence"><summary>Review the recommendation</summary>
+ <form id="feedback"><select name="verdict" aria-label="Your assessment">${["relevant", "irrelevant", "wrong_rubric", "wrong_eligibility"].map((v) => option(v, cap(v))).join("")}</select><textarea name="comment" placeholder="Reason (optional)"></textarea><button>Record feedback</button></form></details>
+ <details class="evidence"><summary>Evidence history (${d.versions.length})</summary>${d.versions.map((v: Row) => `<p>${stamp(v.fetched)} · ${esc(v.method)} · ${esc(username(v.actor))}<small>${esc(v.url)}</small><small>SHA-256 ${esc(v.sha256)}</small></p>`).join("")}</details>
+ </article>`
+  paint()
+  picker($("#track-people"), data, r.applicants, r.rubrics)
+  const save = async (v: Row) => {
+    await change(v)
+    await openDetail(key)
+  }
+  $("#edit-details").onclick = () => editDetails(r, save)
+  $("#add-proposal").onclick = () => editProposal(data, r, save)
+  for (const b of dialog.querySelectorAll<HTMLButtonElement>("[data-jump]"))
+    b.onclick = () => $("#" + b.dataset.jump).scrollIntoView()
+  if (!dialog.open) dialog.showModal()
+  dialog.scrollTop = prev
+  if (focus) {
+    $("#comment textarea").focus()
+    $("#comment").scrollIntoView({ block: "center" })
+  }
+  $(".drawer-head .star").onclick = () =>
+    run(async () => {
+      await change({ type: "bookmark", id: key, saved: !r.saved })
+      await openDetail(key)
+    })
+  submit("#track", async (f) => {
+    await change({
+      type: "track",
+      id: key,
+      revision: r.revision,
+      applicants: readPeople($("#track-people")),
+      status: f.status,
+      priority: f.priority ? Number(f.priority) : null,
+      condition: f.condition || null,
+      next_action: f.next_action || null,
+      next_check: f.next_check || null,
+    })
+    await openDetail(key)
+    notice("Team tracking saved")
+  })
+  submit("#feedback", async (f) => {
+    await change({ type: "label", id: key, verdict: f.verdict, comment: f.comment || undefined })
+    notice("Feedback saved")
+  })
+  submit("#comment", async (f) => {
+    await change({ type: "comment", id: key, body: f.body })
+    await openDetail(key, true)
+  })
+}
+function submit(sel: string, fn: (values: Record<string, string>) => Promise<unknown>) {
+  const form = $<HTMLFormElement>(sel)
+  form.onsubmit = (e) => {
+    e.preventDefault()
+    const button = form.querySelector<HTMLButtonElement>("button:not([type=button])")!
+    if (button.disabled) return
+    button.disabled = true
+    run(async () => {
+      try {
+        await fn(Object.fromEntries(new FormData(form)) as Record<string, string>)
+      } finally {
+        button.disabled = false
+      }
+    })
+  }
+}
+function navigation() {
+  for (const n of document.querySelectorAll<HTMLElement>("nav button"))
+    n.setAttribute("aria-current", String(n.dataset.page === page))
+  $("#page-title").textContent =
+    page === "board" ? "Opportunities" : page === "directory" ? "Teams and members" : cap(page)
+  $("#board").hidden = $("#add").hidden = page !== "board"
+  const other = $("#other")
+  other.hidden = page === "board"
+  if (page === "board") {
+    if (loaded && other.dataset.wasOpen) table.redraw(true)
+    delete other.dataset.wasOpen
+    return
+  }
+  other.dataset.wasOpen = "true"
+  if (page === "questions") {
+    other.innerHTML =
+      data.questions
+        .map(
+          (
+            q,
+          ) => `<div class="entry"><small>${cap(q.kind)} · ${stamp(q.created)}</small><h3>${esc(q.body)}</h3><p>${esc(q.reason)}</p>
+  ${q.opportunity_id ? `<button class="link" data-detail="${esc(q.opportunity_id)}">${esc(data.rows.find((r) => r.id === q.opportunity_id)?.title)} ${icon("arrow-up-right")}</button>` : ""}
+  <form id="q${q.id}"><input name="body" required placeholder="Write an answer" aria-label="Your answer"><button class="primary">Answer</button></form></div>`,
+        )
+        .join("") || "<p>No questions are waiting for an answer.</p>"
+    for (const q of data.questions)
+      submit("#q" + q.id, async (f) => {
+        await change({ type: "answer", question: q.id, body: f.body })
+        notice("Answer saved")
+      })
+  } else otherPage(page, other, data, change)
+  paint()
+}
+async function refresh() {
+  data = await request("/ui/board")
+  $("#question-count").textContent = String(data.questions.length)
+  $("#zone").textContent = data.audience.timezone.replace("_", " ") + " time"
+  $("#team").textContent = $("#workspace-name").textContent = data.audience.title
+  if (!category.options.length) {
+    const options = data.rubrics.map((r) => option(r.id, r.title)).join("")
+    category.innerHTML = option("", "All categories") + options
+    $("#new-rubric").innerHTML = options
+    status.innerHTML = option("", "All statuses") + statuses.map((s) => option(s, cap(s))).join("")
+  }
+  advanced(filters, data)
+  updateTabs()
+  navigation()
+  filter()
+}
+function reset() {
+  filters.reset()
+  search.value = category.value = status.value = ""
+  filter()
+}
+async function init() {
+  paint()
+  const session = await request("/ui/session")
+  if (!session.user) {
+    $("#login").hidden = false
+    return
+  }
+  $("#workspace").hidden = false
+  $("#mode").textContent = session.demo ? "Local demo" : session.mode === "split" ? "Connected" : "Local only"
+  $("#avatar").textContent = username(session.user).slice(0, 2).toUpperCase()
+  $("#user").textContent = session.github ? "@" + username(session.user) : "Local user"
+  $("#logout").hidden = !session.github
+  $("#logout").onclick = () =>
+    run(async () => {
+      await request("/auth/logout", {})
+      location.reload()
+    })
+  await refresh()
+  makeTable()
+  $("#table").addEventListener("change", (e) => {
+    const input = e.target
+    if (!(input instanceof HTMLSelectElement) || !input.dataset.tracking) return
+    const row = data.rows.find((r) => r.id === input.dataset.row)!
+    const key = input.dataset.tracking
+    const value = key === "priority" ? (input.value ? Number(input.value) : null) : input.value
+    if (row[key] === value) return
+    input.disabled = true
+    run(async () => {
+      try {
+        await tracking(row, { [key]: value })
+        notice(cap(key) + " saved")
+      } catch (error) {
+        input.value = String(row[key] ?? "")
+        input.disabled = false
+        throw error
+      }
+    })
+  })
+  narrow.onchange = () => {
+    loaded = false
+    syncHeaders = () => {}
+    table.destroy()
+    updateTabs()
+    makeTable()
+  }
+  $("#refresh").onclick = () =>
+    run(async () => {
+      await refresh()
+      notice("Workspace refreshed")
+    })
+  $("#clear").onclick = reset
+  search.oninput = category.onchange = status.onchange = filter
+  $("#new-details").innerHTML = descriptionInputs()
+  $("#new-priority").innerHTML = levels()
+  $("#add").onclick = () => {
+    picker($("#new-people"), data)
+    create.showModal()
+  }
+  filters.oninput = filter
+  filters.onsubmit = (e) => e.preventDefault()
+  $("#advanced").onclick = () => {
+    filters.hidden = !filters.hidden
+    $("#advanced").setAttribute("aria-expanded", String(!filters.hidden))
+  }
+  $("#compare").onclick = () => {
+    comparing = !comparing
+    $("#table").hidden = comparing
+    $("#comparison").hidden = !comparing
+    $("#compare").setAttribute("aria-pressed", String(comparing))
+    if (!comparing) table.redraw(true)
+    filter()
+  }
+  submit("#new-form", async (v) => {
+    const result = await change({
+      type: "add",
+      ...Object.fromEntries(Object.entries(v).filter(([, value]) => value)),
+      priority: v.priority ? Number(v.priority) : null,
+      applicants: readPeople($("#new-people")),
+    })
+    create.close()
+    $<HTMLFormElement>("#new-form").reset()
+    view = "all"
+    reset()
+    updateTabs()
+    await openDetail(result.id)
+  })
+  document.addEventListener("click", (e) => {
+    const t = e.target as Element
+    const b = t.closest<HTMLElement>("button")
+    for (const d of document.querySelectorAll<HTMLDetailsElement>("header details, #export"))
+      if (!d.contains(t) || t.closest("a")) d.open = false
+    if (b?.dataset.view) {
+      view = b.dataset.view
+      updateTabs()
+      filter()
+    }
+    if (b?.dataset.page) {
+      page = b.dataset.page
+      navigation()
+    }
+    if (b?.dataset.queue)
+      run(async () => {
+        await change({ type: "check_source", source_id: b.dataset.queue })
+        notice("Source check queued")
+      })
+    if (b?.dataset.proposal) {
+      const p = data.proposals.find((p) => p.id === b.dataset.proposal)!
+      const r = data.rows.find((r) => r.id === p.opportunity_id)!
+      editProposal(
+        data,
+        r,
+        async (v) => {
+          await change(v)
+          if (dialog.open) await openDetail(r.id)
+        },
+        p,
+      )
+    }
+    if (b?.dataset.detail) run(() => openDetail(b.dataset.detail!))
+    if (t === create || t === dialog || b?.hasAttribute("data-close")) {
+      dialog.close()
+      create.close()
+    }
+  })
+  document.addEventListener("keydown", (e) => {
+    if (
+      page !== "board" ||
+      document.querySelector(".table-popover:popover-open") ||
+      comparing ||
+      $<HTMLDialogElement>("#editor").open ||
+      dialog.open ||
+      create.open ||
+      e.altKey ||
+      e.metaKey ||
+      e.ctrlKey ||
+      (e.target as Element).matches("input,textarea,select")
+    )
+      return
+    if (e.key === "/") {
+      e.preventDefault()
+      search.focus()
+    }
+    const rows = table.getRows("active") as RowComponent[]
+    if (!rows.length) return
+    if (e.key === "j" || e.key === "k") {
+      rows[cursor]?.getElement().classList.remove("current")
+      cursor = Math.max(0, Math.min(rows.length - 1, cursor + (e.key === "j" ? 1 : -1)))
+      table.scrollToRow(rows[cursor], "center", false)
+      rows[cursor].getElement().classList.add("current")
+    }
+    if (e.key === "Enter" && rows[cursor] && e.target === document.body)
+      run(() => openDetail(rows[cursor].getData().id))
+  })
+}
+run(init)

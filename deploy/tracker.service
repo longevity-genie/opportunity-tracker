@@ -1,0 +1,15 @@
+[Unit]
+Description=Opportunity Tracker core
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/sources/opportunity-tracker
+EnvironmentFile=%h/.config/opportunity-tracker/core.env
+ExecStart=%h/.bun/bin/bun --no-env-file src/main.ts
+Restart=on-failure
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

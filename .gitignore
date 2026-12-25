@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Bun and local tracker state
+node_modules/
+.env*
+!.env.example
+.data/
+*.db*
+*.sqlite*
+coverage/
+dist/

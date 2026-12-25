@@ -1,0 +1,41 @@
+{
+  "name": "opportunity-tracker",
+  "version": "0.2.1",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "start": "bun src/main.ts",
+    "dev": "bun --watch src/main.ts --dashboard",
+    "demo": "bun src/main.ts --demo --dashboard",
+    "build": "bun scripts/build.ts",
+    "check": "tsc --noEmit",
+    "test": "bun test tests",
+    "test:ui": "bun scripts/ui-test.ts",
+    "import-sheet": "bun src/import.ts",
+    "format": "prettier --write src/*.ts plugin/*.ts web/*.{ts,css,html} scripts/*.ts tests/*.ts",
+    "connect": "bun --no-env-file plugin/connect.ts",
+    "pair": "bun scripts/pair.ts",
+    "prepare-sources": "bun scripts/prepare-sources.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@js-temporal/polyfill": "^0.5.1",
+    "@modelcontextprotocol/sdk": "1",
+    "@tursodatabase/database": "0.8.4",
+    "entities": "^9.0.0",
+    "lucide": "^1.96.0",
+    "tabulator-tables": "6",
+    "zod": "4"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "@types/tabulator-tables": "^6.3.7",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "5"
+  },
+  "engines": {
+    "bun": ">=1.4.0"
+  }
+}

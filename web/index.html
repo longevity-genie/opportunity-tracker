@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Opportunity Tracker</title>
+    <link rel="icon" href="/brand.svg" />
+    <link rel="stylesheet" href="/app.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <section id="login" hidden>
+      <div>
+        <img src="/brand.svg" alt="" width="50" />
+        <h1>Opportunity Tracker</h1>
+        <p>Sign in to open your team’s workspace.</p>
+        <a class="button primary" href="/auth/github"
+          ><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor">
+            <path
+              d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.49c-2.23.49-2.7-1.07-2.7-1.07-.37-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.22.83 1.22.83.71 1.22 1.87.87 2.33.67.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.96 0-.88.31-1.59.83-2.15-.08-.21-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.67 7.67 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.91.08 2.12.51.56.83 1.27.83 2.15 0 3.08-1.88 3.75-3.67 3.95.29.25.54.73.54 1.48v2.32c0 .21.15.46.55.38A8 8 0 0 0 8 0"
+            /></svg
+          >Sign in with GitHub</a
+        >
+      </div>
+    </section>
+    <div id="workspace" hidden>
+      <header>
+        <div class="wrap bar">
+          <a class="brand" href="/"><img src="/brand.svg" alt="" width="32" />Opportunity Tracker</a>
+          <nav>
+            <button data-page="board"><i data-lucide="table-2"></i>Board</button
+            ><button data-page="proposals"><i data-lucide="file-text"></i>Proposals</button>
+            <button data-page="directory"><i data-lucide="users"></i>Teams</button>
+            <button data-page="questions">
+              <i data-lucide="message-circle-question"></i>Questions <span id="question-count"></span></button
+            ><button data-page="sources"><i data-lucide="radio"></i>Sources</button>
+          </nav>
+          <div class="account">
+            <span id="mode"></span>
+            <details id="account">
+              <summary id="avatar"></summary>
+              <div class="menu">
+                <strong id="user"></strong><small id="team"></small
+                ><button id="logout" hidden>Sign out</button>
+              </div>
+            </details>
+          </div>
+        </div>
+      </header>
+      <main class="wrap">
+        <div class="heading">
+          <div>
+            <div class="eyebrow" id="workspace-name"></div>
+            <h1 id="page-title">Opportunities</h1>
+          </div>
+          <div class="actions">
+            <button id="refresh" title="Refresh workspace" aria-label="Refresh workspace">
+              <i data-lucide="refresh-cw"></i>
+            </button>
+            <details id="export">
+              <summary class="button">
+                <i data-lucide="download"></i>Export<i data-lucide="chevron-down"></i>
+              </summary>
+              <div class="menu">
+                <a href="/export/board.csv">CSV spreadsheet</a><a href="/export/calendar.ics">Calendar file</a
+                ><a href="/export/report.html" target="_blank" rel="noopener">HTML report</a>
+              </div>
+            </details>
+            <button class="primary" id="add"><i data-lucide="plus"></i><span>Add opportunity</span></button>
+          </div>
+        </div>
+        <div id="board">
+          <div id="views"></div>
+          <section class="grid">
+            <div class="toolbar">
+              <label class="search"
+                ><i data-lucide="search"></i
+                ><input
+                  id="query"
+                  type="search"
+                  placeholder="Search opportunities…"
+                  aria-label="Search opportunities"
+                /><kbd>/</kbd></label
+              >
+              <div class="filters">
+                <label
+                  ><i data-lucide="layers"></i
+                  ><select id="rubric" aria-label="Category"></select
+                  ><i data-lucide="chevron-down"></i
+                ></label>
+                <label
+                  ><i data-lucide="circle-dot"></i
+                  ><select id="status" aria-label="Filter by status"></select
+                  ><i data-lucide="chevron-down"></i
+                ></label>
+                <button id="advanced" aria-expanded="false" aria-controls="filters">
+                  <i data-lucide="sliders-horizontal"></i>Filters <span id="filter-count"></span>
+                </button>
+                <button id="compare" aria-pressed="false"><i data-lucide="columns-2"></i>Compare</button>
+                <button id="clear" hidden>Reset</button>
+              </div>
+            </div>
+            <form id="filters" hidden></form>
+            <div id="table"></div>
+            <div id="comparison" hidden></div>
+            <footer><span id="count"></span><span id="zone"></span></footer>
+          </section>
+        </div>
+        <section id="other" hidden></section>
+      </main>
+    </div>
+    <dialog id="drawer" aria-label="Opportunity details"></dialog>
+    <dialog id="create" aria-label="Add opportunity">
+      <form id="new-form">
+        <div class="line">
+          <h2>Add opportunity</h2>
+          <button type="button" class="icon" data-close aria-label="Close"><i data-lucide="x"></i></button>
+        </div>
+        <label>Opportunity title<input name="title" maxlength="300" required /></label>
+        <label>Organiser link<input type="url" name="link" placeholder="https://" required /></label>
+        <div class="pair">
+          <label>Category<select id="new-rubric" name="rubric"></select></label
+          ><label>Deadline<input type="date" name="deadline_date" /></label>
+        </div>
+        <label>Priority<select name="priority" id="new-priority"></select></label>
+        <div id="new-people"></div>
+        <label>Next action<input name="next_action" /></label>
+        <div id="new-details"></div>
+        <div class="end">
+          <button type="button" data-close>Cancel</button><button class="primary">Add opportunity</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="editor" aria-label="Edit record"></dialog>
+    <div id="notice" role="status" hidden></div>
+  </body>
+</html>

@@ -1,0 +1,265 @@
+import { test, expect } from "bun:test"
+import { fixture, config, round, record, server } from "./fixture"
+import { Tracker } from "../src/coordinator"
+import { mutation, source, update, call } from "../src/model"
+import { applyUpdates } from "../src/updates"
+import { csv, report } from "../src/report"
+import { preview } from "../src/import"
+
+test("requirements survive selective reads, corrections are attributed and stale writes fail", () => {
+  using f = fixture()
+  const c = f.core
+  const fields = {
+    eligibility: "Three hosts",
+    expected_project: "Open dataset",
+    ai_policy: "No images",
+    ai_policy_status: "restricted",
+    previous_winners: "2026 · Team A https://example.org/results",
+    source: "Published rules",
+    event_decision: "Jury in May",
+  }
+  c.manual(call.parse({ ...round, fields }), "Alice")
+  const version = c.board("Bob")[0].version
+  const patch = mutation.parse({
+    type: "details",
+    id: round.id,
+    version,
+    fields: { ai_policy: "Only with disclosure" },
+  })
+  c.change("Bob", patch)
+  expect(() => c.change("Alice", patch)).toThrow("changed")
+  expect(c.detail(round.id).versions[0].actor).toBe("Bob")
+  c.manual(round, "work")
+  expect(c.get("SELECT * FROM audience_board")).toMatchObject({
+    ...fields,
+    ai_policy: "Only with disclosure",
+  })
+  expect(csv(c)).toContain("2026 · Team A")
+  expect(report(c)).toContain("Open dataset")
+})
+test("separate applicants and proposal drafts, directory renaming and removal preserve history", () => {
+  using f = fixture()
+  const c = f.core
+  c.manual(round, "server")
+  const group = {
+    type: "profile" as const,
+    kind: "consortium" as const,
+    revision: 0,
+    name: "Team One",
+    rubrics: ["calls"],
+    groups: [],
+  }
+  const g = c.change("Bob", group)!
+  const m = c.change("Bob", { ...group, name: "Ada", kind: "member", groups: [g], affiliation: "Host" })!
+  expect(c.directory().find((p) => p.id === m)?.groups).toEqual([g])
+  const applicants = [{ name: "Team One", kind: "consortium" as const, profile_id: g }]
+  c.change("Bob", { type: "track", id: round.id, applicants, priority: 0, revision: 0, status: "applying" })
+  const p = {
+    type: "proposal" as const,
+    id: round.id,
+    revision: 0,
+    title: "First",
+    status: "draft" as const,
+    applicants,
+    drafts: [
+      { label: "Draft", url: "https://docs.google.com/document/d/private" },
+      { label: "Budget", url: "https://example.org/expenses" },
+    ],
+  }
+  const a = c.change("Bob", p)
+  c.change("Bob", {
+    ...p,
+    title: "Second",
+    status: "submitted",
+    next_check: c.today(),
+    drafts: [],
+    applicants: [{ kind: "member", profile_id: m, name: "Ada" }],
+  })
+  c.tick()
+  expect(c.board("Bob")[0]).toMatchObject({
+    priority: 0,
+    status: "applying",
+    awaiting_decision: true,
+    proposal_count: 2,
+  })
+  expect(c.get("SELECT body FROM open_question")?.body).toContain("Second")
+  expect(c.proposals().find((p) => p.id === a)?.drafts).toEqual(p.drafts)
+  expect(() => c.change("Bob", { ...p, proposal_id: a })).toThrow("changed")
+  expect(report(c) + csv(c)).not.toContain("document/d/private")
+  c.change("Bob", { ...group, id: g, revision: 1, name: "Team Two" })
+  expect(c.board("Bob")[0].applicants[0].name).toBe("Team Two")
+  c.change("Bob", { type: "remove_profile", id: g, revision: 2 })
+  expect(c.proposals().find((p) => p.id === a)?.applicants).toEqual([
+    { name: "Team Two", kind: "consortium" },
+  ])
+  expect(c.directory()[0].groups).toEqual([])
+  expect(mutation.safeParse({ ...p, drafts: [{ label: "Unsafe", url: "javascript:void(0)" }] }).success).toBe(
+    false,
+  )
+})
+test("connector configuration persists, scoped automatic updates deduplicate and preserve human decisions", () => {
+  using f = fixture()
+  const c = f.core
+  c.manual(round, "Alice")
+  c.change("Alice", {
+    type: "track",
+    id: round.id,
+    status: "conditional",
+    priority: 1,
+    applicants: [{ kind: "member", name: "Ada" }],
+    revision: 0,
+  })
+  const definition = source.parse({
+    id: "chat",
+    url: "whatsapp:fixture",
+    kind: "connector",
+    connector: "whatsapp",
+    cadence: "daily",
+    rubrics: ["calls"],
+    pull: { query: "new rounds", cursor_type: "message_id", initial_cursor: "18" },
+  })
+  c.change("Alice", { type: "source", definition, revision: 0 })
+  const j = c.claim(server, false, "chat")
+  expect(j.pull.query).toBe("new rounds")
+  const updates = [
+    { link: round.link, reference: "chat 19", fields: { expected_project: "A grant proposal" } },
+  ]
+  expect(() =>
+    c.observe(server, record(j, { method: "connector", cursor: "19", items: 0, updates })),
+  ).toThrow("Insufficient")
+  expect(() => c.observe(server, record(j, { method: "connector", cursor: "17", updates }))).toThrow(
+    "backwards",
+  )
+  expect(() => c.observe(server, record(j, { method: "connector", updates, outcome: "partial" }))).toThrow()
+  c.observe(server, record(j, { method: "connector", updates, cursor: "19" }))
+  expect(c.board("Alice")[0]).toMatchObject({
+    priority: 1,
+    applicants: [{ kind: "member", name: "Ada" }],
+    expected_project: "A grant proposal",
+    benefit: "Grant",
+  })
+  c.close()
+  const core = new Tracker(f.folder, config, [], f.clock)
+  try {
+    core.trigger("chat")
+    const next = core.claim(server, false, "chat")
+    expect(next.memory[0].watermark).toBe("19")
+    core.observe(server, record(next, { method: "connector", updates, cursor: "20" }))
+    expect(core.detail(round.id).versions.length).toBe(2)
+    core.change("Alice", {
+      type: "source",
+      definition: { ...definition, pull: { ...definition.pull, query: "other" } },
+      revision: 1,
+    })
+    core.trigger("chat")
+    expect(core.claim(server, false, "chat").memory).toHaveLength(0)
+  } finally {
+    core.close()
+  }
+})
+test("list changes support preview, precise matching and ambiguous editions", () => {
+  using f = fixture()
+  const c = f.core
+  const u = update.parse({
+    id: round.id,
+    title: round.title,
+    link: round.link,
+    fields: round.fields,
+    rubrics: round.rubrics,
+    reference: "Sheet row 1",
+    create_if_missing: true,
+  })
+  expect(applyUpdates(c, server, [u], true).results[0].status).toBe("created")
+  expect(c.board("Alice")).toHaveLength(0)
+  applyUpdates(c, server, [u])
+  expect(applyUpdates(c, server, [u]).results[0].status).toBe("already_applied")
+  c.manual({ ...round, id: "other-year" }, "Alice")
+  const patch = update.parse({ link: round.link, reference: "Sheet row 2", fields: { benefit: "New grant" } })
+  expect(applyUpdates(c, server, [patch]).results[0].status).toBe("review")
+  expect(applyUpdates(c, server, [{ ...patch, id: round.id }]).results[0].status).toBe("updated")
+  expect(c.detail("other-year").versions[0].benefit).toBe("Grant")
+  expect(update.safeParse({ ...patch, fields: { priority: 1 } }).success).toBe(false)
+})
+test("report join requires exact title and URL and preserves source links", () => {
+  const r = {
+    row: 2,
+    tab_id: 77,
+    tab: "8. Science",
+    title: "Grant",
+    link: "https://example.org",
+    eligibility: "New rules",
+  }
+  const md =
+    '## 8. Science\n| Opportunity title | Link | Expected project | Previous winners | Eligibility |\n| Grant | <a href="https://example.org">Link</a> | Demo | <a href="https://example.org/win">First</a> | Old rules |'
+  expect(preview([r], undefined, md).rounds[0].c.fields).toMatchObject({
+    eligibility: "New rules",
+    previous_winners: "First (https://example.org/win)",
+    expected_project: "Demo",
+  })
+  expect(
+    preview([{ ...r, title: "Other" }], undefined, md).rounds[0].c.fields.previous_winners,
+  ).toBeUndefined()
+})
+
+test("imported registry entries and messaging channels are paused until reviewed", async () => {
+  const { prepare } = await import("../scripts/prepare-sources")
+  const base = {
+    source_id: "new-id",
+    source: "New source",
+    owner: "funding",
+    official_root: "https://example.org/opportunities",
+    cadence: "weekly while open",
+  }
+  const { catalog, skipped } = prepare(
+    config,
+    [base, { ...base, source_id: "second-id" }],
+    [{ jid: "example-chat", title: "" }],
+  )
+  expect(catalog.sources).toHaveLength(2)
+  expect(skipped).toHaveLength(1)
+  expect(catalog.sources.every((s) => s.paused)).toBe(true)
+  expect(catalog.sources[1].pull?.min_items).toBe(1)
+})
+test("v1 migration retains facts, comments and tracking and supports the new fields", async () => {
+  const { Database } = await import("@tursodatabase/database/compat")
+  const { mkdtempSync, rmSync } = await import("node:fs")
+  const { tmpdir } = await import("node:os")
+  const { join } = await import("node:path")
+  const dir = mkdtempSync(join(tmpdir(), "tracker-upgrade-"))
+  try {
+    const db = new Database(join(dir, "tracker.db"))
+    db.exec(await Bun.file(join(import.meta.dir, "../src/schema.sql")).text())
+    db.exec(`PRAGMA user_version=1;
+ INSERT INTO audience(id,title,timezone) VALUES('team','Test lab','Europe/Bucharest');
+ INSERT INTO opportunity(id,title,link,state) VALUES('round-1','Grant','https://example.org','confirmed');
+ INSERT INTO run(id,actor,started) VALUES(1,'server','2026-01-01');
+ INSERT INTO evidence(id,sha256,url,method,fetched) VALUES(1,'abc','https://example.org','http','2026-01-01');
+ INSERT INTO opportunity_version(opportunity_id,run_id,evidence_id,benefit) VALUES('round-1',1,1,'Credit');
+ INSERT INTO note(audience_id,opportunity_id,author,body,created) VALUES('team','round-1','Ann','Keep me','2026-01-01');
+ INSERT INTO tracking(audience_id,opportunity_id,priority,updated_by,updated) VALUES('team','round-1',2,'Ann','2026-01-01');`)
+    db.close()
+    const core = new Tracker(dir, config)
+    try {
+      expect(core.get("PRAGMA user_version")?.user_version).toBe(2)
+      expect(core.board("Ann")[0]).toMatchObject({
+        priority: 2,
+        applicants: [],
+        comments: 1,
+        benefit: "Credit",
+        ai_policy: null,
+      })
+      core.change("Ann", {
+        type: "details",
+        id: "round-1",
+        version: 1,
+        fields: { expected_project: "Compute benchmark" },
+      })
+      expect(core.board("Ann")[0].expected_project).toBe("Compute benchmark")
+      expect(core.detail("round-1").notes[0].body).toBe("Keep me")
+    } finally {
+      core.close()
+    }
+  } finally {
+    rmSync(dir, { recursive: true })
+  }
+})

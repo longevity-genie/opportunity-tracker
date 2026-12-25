@@ -1,0 +1,10 @@
+[Unit]
+Description=Schedule a tracker worker
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,181 @@
+import { expect, test } from "bun:test"
+import { Auth, settings, type Settings } from "../src/auth"
+import { handler } from "../src/server"
+import { fixture, split, round } from "./fixture"
+import { createHash } from "node:crypto"
+function request(
+  cfg: Settings,
+  path: string,
+  opts: { headers?: Record<string, string>; body?: unknown } = {},
+) {
+  return new Request(cfg.origin + path, {
+    method: opts.body ? "POST" : "GET",
+    headers: { host: new URL(cfg.origin).host, ...opts.headers },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  })
+}
+const rpc = (method: string, params = {}, token?: string) =>
+  request(split, "/mcp", {
+    headers: {
+      accept: "application/json, text/event-stream",
+      "content-type": "application/json",
+      ...(token ? { authorization: "Bearer " + token } : {}),
+    },
+    body: { id: 5, jsonrpc: "2.0", method, params },
+  })
+test("split mode is closed to unauthenticated requests and scopes browser tools", async () => {
+  using f = fixture()
+  const route = handler(f.core, new Auth(split))
+  expect((await route(request(split, "/ui/board"))).status).toBe(401)
+  expect((await route(request(split, "/export/board.csv"))).status).toBe(401)
+  expect((await route(rpc("tools/list"))).status).toBe(401)
+  const browser = await route(rpc("tools/list", {}, "l".repeat(32)))
+  expect(((await browser.json()) as any).result.tools.map((x: any) => x.name)).toEqual([
+    "claim_job",
+    "renew_lease",
+    "record_attempt",
+    "tracker_connection",
+  ])
+  const blocked = await route(
+    rpc("tools/call", { name: "list_opportunities", arguments: {} }, "l".repeat(32)),
+  )
+  const b = (await blocked.json()) as any
+  expect(!!b.error || b.result?.isError).toBe(true)
+  for (const [letter, cap] of [
+    ["l", "browser_session"],
+    ["s", "public"],
+  ]) {
+    const res = await route(rpc("tools/call", { name: "claim_job", arguments: {} }, letter.repeat(32)))
+    const job = JSON.parse(((await res.json()) as any).result.content[0].text)
+    expect(job.capability).toBe(cap)
+  }
+})
+test("GitHub state, PKCE, access checks, identity, CSRF, logout and comments", async () => {
+  using f = fixture()
+  f.core.manual(round, "me")
+  let user = 99,
+    challenge = ""
+  const auth = new Auth(split, async (url, o) => {
+    if (url === "https://github.com/login/oauth/access_token") {
+      const params = o.body as URLSearchParams
+      expect(params.get("redirect_uri")).toBe(split.origin + "/auth/callback")
+      expect(createHash("sha256").update(params.get("code_verifier")!).digest("base64url")).toBe(challenge)
+      return Response.json({ access_token: "token" })
+    }
+    expect(url).toBe("https://api.github.com/user")
+    expect((o.headers as any).Authorization).toBe("Bearer token")
+    return Response.json({ login: "user" + user, id: user })
+  })
+  const route = handler(f.core, auth)
+  const login = async () => {
+    const start = await route(request(split, "/auth/github"))
+    const url = new URL(start.headers.get("location")!)
+    expect(url.host).toBe("github.com")
+    challenge = url.searchParams.get("code_challenge")!
+    const path = "/auth/callback?code=ok&state=" + url.searchParams.get("state")
+    const cookie = start.headers.get("set-cookie")!.split(";")[0]
+    expect((await route(request(split, path))).status).toBe(403)
+    const result = await route(request(split, path, { headers: { cookie } }))
+    expect((await route(request(split, path, { headers: { cookie } }))).status).toBe(403)
+    return result
+  }
+  expect((await login()).status).toBe(403)
+  user = 53
+  const ok = await login()
+  expect(ok.status).toBe(303)
+  const value = ok.headers.get("set-cookie")!
+  expect(value).toContain("HttpOnly")
+  expect(value).toContain("Secure")
+  expect(value).not.toContain("token")
+  const cookie = value.split(";")[0]
+  const headers = { cookie, origin: split.origin, "content-type": "application/json" }
+  const body = { type: "comment", id: round.id, body: "Hello there" }
+  expect(
+    (
+      await route(
+        request(split, "/ui/change", { headers: { ...headers, origin: "https://other.invalid" }, body }),
+      )
+    ).status,
+  ).toBe(403)
+  expect(
+    (await route(request(split, "/ui/change", { headers, body: { ...body, author: "someone" } }))).status,
+  ).toBe(400)
+  expect((await route(request(split, "/ui/change", { headers, body }))).status).toBe(200)
+  expect(f.core.detail(round.id).notes[0].author).toBe("user53#53")
+  const mark = { type: "bookmark", id: round.id, saved: true }
+  expect((await route(request(split, "/ui/change", { headers, body: mark }))).status).toBe(200)
+  user = 61
+  const second = (await login()).headers.get("set-cookie")!.split(";")[0]
+  const board = await route(request(split, "/ui/board", { headers: { cookie: second } }))
+  expect(((await board.json()) as any).rows[0]).toMatchObject({ comments: 1, saved: false })
+  await route(request(split, "/auth/logout", { headers, body: {} }))
+  expect((await route(request(split, "/ui/board", { headers }))).status).toBe(401)
+})
+test("fail closed on invalid config, host or browser MCP request", async () => {
+  expect(() => settings({ TRACKER_HOST: "0.0.0.0" })).toThrow()
+  expect(() => settings({ TRACKER_MODE: "split" })).toThrow()
+  expect(() =>
+    settings({ TRACKER_MODE: "split", TRACKER_ORIGIN: "https://tracker.org", TRACKER_DASHBOARD: "1" }),
+  ).toThrow()
+  using f = fixture()
+  const cfg = settings({})
+  const route = handler(f.core, new Auth(cfg))
+  expect((await route(request(cfg, "/ui/board"))).status).toBe(404)
+  expect((await route(request(cfg, "/healthz", { headers: { host: "other" } }))).status).toBe(403)
+  expect((await route(request(cfg, "/mcp", { headers: { origin: cfg.origin }, body: {} }))).status).toBe(403)
+})
+test("MCP agents publish verified reads in split mode and cannot post comments", async () => {
+  using f = fixture()
+  const route = handler(f.core, new Auth(split))
+  const tools = async (name: string, args: any) => {
+    const r = await route(rpc("tools/call", { name, arguments: args }, "l".repeat(32)))
+    return (await r.json()) as any
+  }
+  const j = JSON.parse((await tools("claim_job", {})).result.content[0].text)
+  const args = {
+    job_id: j.job_id,
+    generation: j.generation,
+    method: "browser",
+    outcome: "ok",
+    validated: true,
+    calls: [{ ...round, rubrics: ["art"] }],
+  }
+  const response = await tools("record_attempt", args)
+  expect(response.result.isError).toBeFalsy()
+  expect(f.core.board("member")[0].title).toBe(round.title)
+  const denied = await tools("comment", { id: round.id, body: "not allowed" })
+  expect(!!denied.error || denied.result?.isError).toBe(true)
+  expect(f.core.detail(round.id).notes).toHaveLength(0)
+})
+test("server plugin previews and applies a direct list patch, browser tokens cannot invoke it", async () => {
+  using f = fixture()
+  const route = handler(f.core, new Auth(split))
+  f.core.manual(round, "Operator")
+  const patch = {
+    id: round.id,
+    reference: "user list 12 / row 47",
+    fields: {
+      expected_project: "Open software",
+      ai_policy_status: "restricted",
+      ai_policy: "Attribution required",
+    },
+  }
+  async function send(token: string, dry_run: boolean) {
+    const r = await route(
+      rpc(
+        "tools/call",
+        { name: "update_opportunities", arguments: { updates: [patch], dry_run } },
+        token.repeat(32),
+      ),
+    )
+    return (await r.json()) as any
+  }
+  const rejected = await send("l", false)
+  expect(!!rejected.error || rejected.result?.isError).toBe(true)
+  const preview = await send("s", true)
+  expect(JSON.parse(preview.result.content[0].text).results[0].status).toBe("updated")
+  expect(f.core.detail(round.id).versions).toHaveLength(1)
+  const applied = await send("s", false)
+  expect(applied.result.isError).toBeFalsy()
+  expect(f.core.board("Member")[0]).toMatchObject({ ...patch.fields, benefit: "Grant" })
+})

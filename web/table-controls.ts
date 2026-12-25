@@ -1,0 +1,171 @@
+import type { TabulatorFull as Tabulator } from "tabulator-tables"
+import { createElement, Funnel } from "lucide"
+import { picker, readPeople, type Data, type Row } from "./forms"
+
+// Keep menus outside the virtual table so scrolling and clipped cells don't crop them.
+function popover(anchor: HTMLButtonElement, label: string) {
+  if (anchor.popoverTargetElement instanceof HTMLElement) {
+    anchor.popoverTargetElement.hidePopover()
+    return
+  }
+  const panel = document.createElement("form")
+  panel.className = "table-popover"
+  panel.popover = "auto"
+  panel.setAttribute("aria-label", label)
+  document.body.append(panel)
+  anchor.popoverTargetElement = panel
+  anchor.setAttribute("aria-expanded", "true")
+  const position = () => {
+    const rect = anchor.getBoundingClientRect()
+    if (!anchor.isConnected || rect.bottom < 0 || rect.top > innerHeight) {
+      panel.hidePopover()
+      return
+    }
+    const below = innerHeight - rect.bottom
+    const above = rect.top
+    const flip = below < panel.scrollHeight + 20 && above > below
+    panel.style.maxHeight = Math.max(100, (flip ? above : below) - 16) + "px"
+    panel.style.left = Math.max(8, Math.min(rect.left - 8, innerWidth - panel.offsetWidth - 8)) + "px"
+    panel.style.top = (flip ? rect.top - panel.offsetHeight - 5 : rect.bottom + 5) + "px"
+  }
+  const observer = new ResizeObserver(position)
+  observer.observe(panel)
+  observer.observe(anchor)
+  const scroll = (e: Event) => {
+    if (!panel.contains(e.target as Node)) position()
+  }
+  document.addEventListener("scroll", scroll, true)
+  window.addEventListener("resize", position)
+  panel.onbeforetoggle = (e) => {
+    if (e.newState !== "closed") return
+    observer.disconnect()
+    window.removeEventListener("resize", position)
+    document.removeEventListener("scroll", scroll, true)
+    anchor.popoverTargetElement = null
+    anchor.setAttribute("aria-expanded", "false")
+    queueMicrotask(() => panel.remove())
+  }
+  panel.onsubmit = (e) => {
+    e.preventDefault()
+    panel.hidePopover()
+  }
+  panel.showPopover()
+  return panel
+}
+
+const fields: Record<string, string[]> = {
+  title: ["title"],
+  priority: ["priority"],
+  applicants: ["person", "kind"],
+  rubrics: ["rubric"],
+  deadline_date: ["due", "from", "to"],
+  benefit: ["benefit"],
+  status: ["status"],
+}
+type Control = HTMLInputElement | HTMLSelectElement
+
+export function headerFilters(table: Tabulator, filters: HTMLFormElement, apply: () => void) {
+  // Resolve the original controls on demand. A board refresh rebuilds the advanced form.
+  const sync: (() => void)[] = []
+  for (const column of table.getColumns()) {
+    const field = column.getField()
+    if (!fields[field]) continue
+    const label = "Filter by " + column.getDefinition().title
+    const button = document.createElement("button")
+    button.type = "button"
+    button.className = "column-filter"
+    button.append(createElement(Funnel, { "aria-hidden": "true" }))
+    button.setAttribute("aria-label", label)
+    button.setAttribute("aria-expanded", "false")
+    const controls = () =>
+      fields[field].map((k) => (filters.elements.namedItem(k) ?? document.getElementById(k)) as Control)
+    sync.push(() => {
+      const values = controls()
+        .filter((c) => c.value)
+        .map((c) => (c instanceof HTMLSelectElement ? c.selectedOptions[0].text : c.value))
+      button.classList.toggle("active", !!values.length)
+      button.title = label + (values.length ? " · " + values.join(", ") : "")
+      button.setAttribute("aria-label", button.title)
+    })
+    button.onclick = (event) => {
+      event.preventDefault()
+      event.stopPropagation()
+      const panel = popover(button, label)
+      if (!panel) return
+      const inputs = controls()
+      const first = inputs[0]
+      if (inputs.length === 1 && first instanceof HTMLSelectElement) {
+        panel.classList.add("filter-choices")
+        for (const item of first.options) {
+          const choice = document.createElement("button")
+          choice.type = "button"
+          choice.textContent = item.text
+          choice.dataset.value = item.value
+          choice.setAttribute("aria-pressed", String(item.selected))
+          choice.onclick = () => {
+            first.value = item.value
+            panel.hidePopover()
+            apply()
+          }
+          panel.append(choice)
+        }
+        panel.querySelector<HTMLElement>("[aria-pressed=true]")?.focus({ preventScroll: true })
+        return
+      }
+      for (const input of inputs) {
+        const copy = input.parentElement!.cloneNode(true) as HTMLLabelElement
+        const control = copy.querySelector<Control>("input,select")!
+        control.value = input.value
+        control.oninput = () => {
+          input.value = control.value
+          apply()
+        }
+        panel.append(copy)
+      }
+      panel.insertAdjacentHTML(
+        "beforeend",
+        '<div class="line"><button type="button">Clear</button><button class="primary">Done</button></div>',
+      )
+      panel.querySelector("button")!.onclick = () => {
+        for (const input of inputs) input.value = ""
+        panel.hidePopover()
+        apply()
+      }
+      panel.querySelector<Control>("input,select")!.focus({ preventScroll: true })
+    }
+    column.getElement().querySelector(".tabulator-col-title-holder")!.append(button)
+  }
+  return () => sync.forEach((update) => update())
+}
+
+export function assignApplicants(
+  button: HTMLButtonElement,
+  data: Data,
+  r: Row,
+  save: (v: Row) => Promise<unknown>,
+) {
+  const panel = popover(button, "Who applies")
+  if (!panel) return
+  panel.classList.add("assign-panel")
+  panel.innerHTML =
+    '<div class="assign-people"></div><small role="alert" class="soon" hidden></small><div class="end"><button type="button">Cancel</button><button class="primary">Save</button></div>'
+  const people = panel.querySelector<HTMLElement>(".assign-people")!
+  picker(people, data, r.applicants, r.rubrics)
+  panel.querySelector<HTMLButtonElement>(".end button")!.onclick = () => panel.hidePopover()
+  const submit = panel.querySelector<HTMLButtonElement>(".primary")!
+  panel.onsubmit = async (e) => {
+    e.preventDefault()
+    if (submit.disabled) return
+    submit.disabled = true
+    try {
+      await save({ applicants: readPeople(people) })
+      panel.hidePopover()
+    } catch (e) {
+      const alert = panel.querySelector<HTMLElement>("[role=alert]")!
+      alert.textContent = (e as Error).message
+      alert.hidden = false
+      submit.disabled = false
+    }
+  }
+  panel.querySelector("select")!.focus({ preventScroll: true })
+}

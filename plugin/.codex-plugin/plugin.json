@@ -1,0 +1,17 @@
+{
+  "name": "opportunity-tracker",
+  "version": "0.2.1",
+  "description": "Run scheduled opportunity checks, verify leads and use Chrome for assigned sources.",
+  "author": {"name": "Longevity Genie"},
+  "license": "AGPL-3.0-only",
+  "skills": "./skills/",
+  "mcpServers": "./mcp.codex.json",
+  "interface": {
+    "displayName": "Opportunity Tracker",
+    "shortDescription": "Track deadlines, decisions and verified calls",
+    "longDescription": "Use a local or shared tracker, collect source evidence and check approved pages in your own Chrome session.",
+    "developerName": "Longevity Genie",
+    "category": "Productivity",
+    "defaultPrompt": ["Show the connected dashboard and plugin role.", "Check due sources and show urgent opportunities.", "Check my assigned Chrome sources."]
+  }
+}

@@ -1,0 +1,109 @@
+import { join } from "node:path"
+import { Auth } from "./auth"
+import { mcp } from "./mcp"
+import type { Tracker } from "./coordinator"
+import { mutation, Problem, check, id } from "./model"
+import { calendar, csv, report } from "./report"
+
+export function handler(core: Tracker, auth: Auth, demo = false) {
+  const cfg = auth.cfg
+  async function dispatch(req: Request) {
+    const u = new URL(req.url),
+      p = u.pathname,
+      get = req.method === "GET"
+    check(req.headers.get("host") === new URL(cfg.origin).host, "Invalid host", 403)
+    if (p === "/healthz" && get) return Response.json({ status: "ok" })
+    if (p === "/mcp") {
+      check(req.method === "POST", "POST required", 405)
+      return mcp(req, core, auth.agent(req), {
+        mode: cfg.mode,
+        origin: cfg.origin,
+        dashboard_url: cfg.dashboard ? cfg.origin : null,
+        github_sign_in: cfg.oauth,
+        demo,
+      })
+    }
+    check(cfg.dashboard, "Dashboard disabled", 404)
+    if (get && ["/", "/app.js", "/app.css", "/inter.woff2", "/brand.svg"].includes(p)) {
+      const asset = Bun.file(join(import.meta.dir, "../dist", p === "/" ? "index.html" : p.slice(1)))
+      check(await asset.exists(), "Dashboard assets missing. Run bun run build.", 503)
+      return new Response(asset)
+    }
+    if (get && p === "/auth/github") return auth.start()
+    if (get && p === "/auth/callback") return auth.callback(req)
+    const user = auth.user(req)
+    if (get && p === "/ui/session") return Response.json({ user, mode: cfg.mode, demo, github: cfg.oauth })
+    check(user, "Sign in to continue", 401)
+    if (get) {
+      if (p === "/ui/board")
+        return Response.json({
+          audience: core.config.audience,
+          directory: core.directory(),
+          sources: core.sourceList(),
+          proposals: core.proposals(),
+          today: core.today(),
+          rubrics: core.config.rubrics,
+          rows: core.board(user),
+          questions: core.all("SELECT * FROM open_question ORDER BY created DESC"),
+          health: core.health(),
+          alerts: core.all("SELECT * FROM alert ORDER BY id DESC LIMIT 100"),
+        })
+      if (p === "/ui/detail") {
+        const key = id.safeParse(u.searchParams.get("id"))
+        check(key.success, "Invalid id")
+        return Response.json(core.detail(key.data))
+      }
+      if (p === "/export/report.html")
+        return new Response(report(core), { headers: { "Content-Type": "text/html; charset=utf-8" } })
+      if (p === "/export/board.csv" || p === "/export/calendar.ics") {
+        const ics = p.endsWith("ics")
+        return new Response(ics ? calendar(core) : csv(core), {
+          headers: {
+            "Content-Disposition": "attachment; filename=" + (ics ? "calendar.ics" : "board.csv"),
+            "Content-Type": ics ? "text/calendar; charset=utf-8" : "text/csv; charset=utf-8",
+          },
+        })
+      }
+    } else if (req.method === "POST") {
+      check(
+        req.headers.get("origin") === cfg.origin &&
+          req.headers.get("content-type")?.split(";")[0] === "application/json",
+        "Same-origin JSON required",
+        403,
+      )
+      if (p === "/auth/logout") return auth.logout(req)
+      if (p === "/ui/change") {
+        const parsed = mutation.safeParse(await req.json().catch(() => null))
+        check(parsed.success, parsed.error?.issues[0]?.message ?? "Invalid request")
+        const key = core.atomic(() => {
+          if (parsed.data.type === "check_source") return core.trigger(parsed.data.source_id)
+          const key = core.change(user, parsed.data)
+          if (["track", "add", "source", "proposal"].includes(parsed.data.type)) core.tick()
+          return key
+        })
+        return Response.json({ ok: true, id: key })
+      }
+    }
+    throw new Problem("Not found", 404)
+  }
+  return async (req: Request) => {
+    let res: Response
+    try {
+      res = await dispatch(req)
+    } catch (e) {
+      if (!(e instanceof Problem)) console.error(e)
+      res = Response.json(
+        { error: e instanceof Problem ? e.message : "Tracker error" },
+        { status: e instanceof Problem ? e.status : 500 },
+      )
+    }
+    res.headers.set("Cache-Control", "no-store")
+    res.headers.set("Referrer-Policy", "no-referrer")
+    res.headers.set("X-Content-Type-Options", "nosniff")
+    res.headers.set(
+      "Content-Security-Policy",
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'",
+    )
+    return res
+  }
+}

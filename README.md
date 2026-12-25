@@ -1,2 +1,208 @@
-# opportunity-tracker
-opportunity tracker
+# Opportunity Tracker
+
+One Bun process hosts a team’s opportunity board, evidence and work queue. Run everything on your computer, or let a server keep working while your laptop is offline. The same Claude Code and Codex plugin works in both modes. The optional Tabulator dashboard supports shared application status, personal stars and attributed comments.
+
+**[Roadmap and handoff](ROADMAP.md)** covers setup on another machine, moving an existing board, and the next development tasks.
+
+![Demo dashboard with sample calls, saved items and shared application statuses](docs/dashboard.png)
+
+## Try it locally
+
+Use Bun 1.4 or newer. From this checkout run
+
+```sh
+bun install --frozen-lockfile
+bun run demo
+```
+
+Open [the dashboard](http://127.0.0.1:4317). The demo has 12 fictional calls and a separate database in `.data/demo`. Stop it before running another instance on that port.
+
+| Command | Result |
+| --- | --- |
+| `bun start` | Loopback MCP core and generated reports. No dashboard by default. |
+| `bun run start --dashboard` | Persistent local tracker with the dashboard at http://127.0.0.1:4317 |
+| `bun run dev` | Dashboard with Bun process watching enabled |
+| `bun run build` | Bundle the browser code, fonts, icons and Tabulator locally into `dist/` |
+| `bun run import-sheet /path/to/sheet-final-placements.json` | Preview a legacy snapshot without opening a database |
+
+The local identity is shared by everyone with access to the machine. Keep this mode on a trusted single-user computer. Chrome, public sites and connected services still require their own access. Running the core schedules jobs. Running the plugin’s worker skill performs the checks.
+
+### Working with the dashboard
+
+* **Add opportunity** creates a round with a link, category and optional deadline. Change **Priority** or **Status** directly in its cell. Selecting a value saves immediately. Select **Who applies** to edit the applicants and save the list. Open the opportunity title to see the full record, condition, next check or next action. A stale save returns a conflict. Refresh to see the other person’s changes.
+* The funnel next to each column’s sort arrows filters that field. A blue funnel marks an active filter. Choose the first option or **Clear** to remove a column filter. **Reset** clears all filters. The toolbar, **Filters** panel and headers share the same values.
+* **Saved** shows your stars. Status, feedback and comments belong to the team. Open the speech bubble for the discussion. A comment is stored verbatim and cannot be overwritten by an agent.
+* **Due soon** includes today and the next 20 local calendar days. A known timestamp drops off at the cutoff. Date-only calls stay visible for their whole date. Submitted calls move to decision monitoring. Record an explicit outcome to close a submission.
+* **Questions** collects access problems, uncertain eligibility and pending decisions. Answering a question records the reply. Use the round’s status to confirm an outcome. **Sources** shows pending, incomplete and completed work, including Chrome jobs.
+* Search with `/`, move through the table with `j` and `k`, open the selected row with Enter and close with Escape. Use **Export** for CSV, HTML or iCalendar.
+
+## Calls, teams and proposals
+
+Use **Compare** to put eligibility, expected project, AI policy and previous winners side by side. A call also stores the scope, benefit, mechanism, location, focus, event or decision details, and verification sources. Open **Edit details** to correct those fields. Each correction adds a version. AI policy has free text for rules and links plus a filterable classification. An empty field means it has not been recorded. “Not stated” means someone checked the rules but found no statement.
+
+**Teams** is optional. Add a person, team, organisation or consortium, then select memberships for individual people. Record affiliations, expertise and unresolved eligibility conditions where useful. Choose categories to suggest that entry for relevant calls. These are suggestions. Verify a degree, lead role, legal status and any commitments separately. Unlisted applicants can also be typed directly into an opportunity. The directory is visible to the team and its server worker, and it does not grant GitHub access.
+
+**Who applies** accepts multiple applicants. Use **Priority** for Urgent, High, Medium or Low independently of deadline and status. These fields are in the board, creation form and tracking panel. Use **Filters** to combine category, status, applicant, type, priority, eligibility, proposal stage, AI policy, date range, source and missing facts. Search includes project descriptions and proposal titles.
+
+A call round may receive several proposals. Open **Proposals** on a row or use the top navigation. Each proposal gets its own project title, applicants, draft links, stage, receipt reference, notification channel, decision window, next check and notes. Click **+ Draft link** for each Google Doc, budget or supporting file. Saving a link leaves sharing permissions unchanged. These links and private proposal notes are excluded from HTML and CSV reports. The signed-in team can still see them in the dashboard.
+
+Use the round status for a single application or a team-wide decision. For multiple projects, mark each submission on its own proposal. Submitted and waitlisted proposals put the opportunity in the Submitted view. Their draft siblings can remain in progress. The server worker receives pending project names and notification routes for checks, without the draft URLs. The calendar export follows the round-level schedule.
+
+## Install the plugin
+
+Install Bun on each worker machine and make it available on the host’s PATH. The plugin ships a dependency-free MCP bridge. Only the core host needs the application dependencies. From the repository root, add the local marketplace to Codex with
+
+```sh
+codex plugin marketplace add "$PWD"
+codex plugin add opportunity-tracker@longevity-genie
+```
+
+In Claude Code, use the absolute path to this checkout as the marketplace.
+
+```
+/plugin marketplace add /absolute/path/to/opportunity-tracker
+/plugin install opportunity-tracker@longevity-genie
+```
+
+Restart the host to reload MCP configuration. Use **tracker-setup** to check the installation, **tracker-run** to process due work and **tracker-chrome** to process assigned browser jobs. Enable the host’s Chrome integration on the machine with the signed-in profile. The skill uses Claude in Chrome or the Codex Chrome integration. No separate browser daemon, remote debugging listener or profile upload is required.
+
+### Select the dashboard for Claude Code and Codex
+
+Ask **tracker-setup** to “start the local dashboard”, “show which tracker this session uses” or “connect to https://tracker.example.org with my paired client file at /private/laptop.json”. Both plugins talk to the same core as the dashboard. Changes are visible when you refresh the board. The dashboard can also be disabled while the plugins keep working.
+
+Use the following commands in the checkout, or run `bun --no-env-file /path/to/installed/plugin/connect.ts` with the same arguments on a client that only has the plugin.
+
+| Command | Effect |
+| --- | --- |
+| `bun run connect status` | Check the target for new plugin sessions, role, demo flag and dashboard URL without claiming work. |
+| `bun run connect local` | Connect to the running core at http://127.0.0.1:4317. An optional port can follow `local`. |
+| `bun run connect server https://tracker.example.org /private/laptop.json` | Select a shared server with its matching client file. Use the server worker’s own paired file on the server. |
+
+A successful connection check saves an origin and, for a shared server, the path to its pairing file under `~/.config/opportunity-tracker/target.json`. The two plugins share this default. The command keeps tokens in the original file and rejects a different server origin before sending credentials. Keep client files private with mode 0600. A running bridge stays on its original destination until restarted. Reconnect MCP or restart the host after switching. Ask the plugin to run **tracker_connection** to verify its actual destination, confirm the dashboard URL and distinguish the demo from your own data.
+
+For a dedicated worker, set `OPPORTUNITY_CLIENT` to an absolute client file path. It overrides the default and prevents the command from changing it in that environment. Without a selected target the bridge uses `~/.config/opportunity-tracker/client.json` if present and otherwise defaults to loopback. A local file can contain only `{"origin":"http://127.0.0.1:4500"}`. Use the pairing command below for shared servers. GitHub sign-in gives people dashboard access. A Chrome worker can check its connection and process assigned browser jobs. The local or server worker can read the board and update opportunity facts.
+
+### Update a list with the plugin
+
+On the core host, ask Claude Code or Codex to use **tracker-update**. For example, “Read the Grants tab at this Sheet link. Update deadlines, eligibility and AI policy for matching rounds. Show me which rows could not be matched.” For a local file, give the path and the requested fields. The agent reads it with the host's available tools. The core treats references as evidence and never opens a supplied filesystem path.
+
+The MCP tool `update_opportunities` accepts up to 100 partial updates. Use `list_opportunities` with `search` to find the stored id and version. Send an id or a unique official URL and a stable row or message reference. For a new call include `create_if_missing: true`, title, link and rubric ids. For a preview use `dry_run: true`. An ambiguous match returns a review item. Replaying a processed reference and patch is idempotent. Only verified fact fields can change through this tool. Writing back to an external document is a separate host action when explicitly requested.
+
+```json
+{
+  "dry_run": true,
+  "updates": [{
+    "id": "demo-0",
+    "reference": "Example grants list, row 42, revision 2",
+    "fields": {
+      "ai_policy_status": "restricted",
+      "ai_policy": "Include a disclosure of generated material.",
+      "expected_project": "A reusable data pipeline with a public benchmark."
+    }
+  }]
+}
+```
+
+## Shared server with GitHub sign-in
+
+1. Install the core and its locked dependencies on the server. Place it behind an HTTPS reverse proxy that preserves the original Host. [Caddyfile](deploy/Caddyfile) is an example. Keep the Bun listener private. The public origin has no path prefix.
+2. Run `bun run pair https://tracker.example.org laptop` in the checkout. Add further space-separated client names if needed. The command writes a new private directory under `.data/`. Use its **clients.json** as the server hash list. Install **server.json** as the server agent’s client.json and **laptop.json** as that laptop’s client.json. Transfer only the matching file to each worker. Keep the originals private and remove redundant token copies after provisioning. To revoke access, remove that name from clients.json and restart the core.
+3. For the dashboard, register a [GitHub OAuth app](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps) for this tracker. Set its homepage to `https://tracker.example.org` and its authorization callback to `https://tracker.example.org/auth/callback`. Use the numeric GitHub account IDs of the people on the team. A single core is one team. Every allowed member can read and edit that team’s board.
+4. Copy [.env.example](.env.example) to a private `.env` in the core checkout or a protected service environment file. Set the following values for a shared dashboard. Keep secrets out of the repo and the agent working directory.
+
+```dotenv
+TRACKER_MODE=split
+TRACKER_ORIGIN=https://tracker.example.org
+TRACKER_HOST=127.0.0.1
+PORT=4317
+TRACKER_DASHBOARD=1
+TRACKER_CLIENTS_FILE=/absolute/path/to/clients.json
+TRACKER_DATA=/absolute/path/to/team-data
+GITHUB_CLIENT_ID=replace-with-client-id
+GITHUB_CLIENT_SECRET=replace-with-client-secret
+GITHUB_USER_IDS=12345,67890
+```
+
+5. Run `bun start`. Check the public `/healthz` endpoint and sign in. The shared dashboard refuses to boot without the OAuth settings and allowlist. For a headless server set `TRACKER_DASHBOARD=0` and omit the GitHub values. To use GitHub locally supply the same three GitHub settings and register the loopback callback with the local port.
+
+The core checks OAuth state and PKCE, verifies the [authenticated GitHub account](https://docs.github.com/en/rest/users/users#get-the-authenticated-user) and discards the provider token. Sessions use HTTP-only cookies, expire after eight hours and end on restart. GitHub authenticates people. Comments and tracking stay in the team database. The agent endpoint only accepts MCP requests and has no tools for editing people’s records. A Chrome token can claim, renew and record its assigned jobs only. All other connectors, including mail, chat and optional calendar writes, run under the server agent’s configured accounts.
+
+### Scheduling
+
+The core checks due work every minute. A headless Claude Code or Codex session can run the worker skill on a timer. The [systemd examples](deploy/) use a user service for the core and an optional hourly Codex timer. Review paths, CLI availability, model usage and connector permissions before enabling. The worker runs in its own empty directory. Put the server token only in its client file. Keep the core environment file private to the core service.
+
+```sh
+mkdir -p ~/.config/systemd/user ~/.config/opportunity-tracker ~/.local/share/opportunity-worker
+install -m 600 .env ~/.config/opportunity-tracker/core.env
+cp deploy/tracker.service deploy/tracker-worker.service deploy/tracker-worker.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now tracker.service
+# Optional, after configuring and testing the worker account
+systemctl --user enable --now tracker-worker.timer
+```
+
+For unattended work the server account needs an authenticated CLI, its plugin, and permissions for its chosen tools. Configure shared connectors there. A missing connector stays visible as incomplete. On a paired laptop, run tracker-chrome with the approved profile when available. Jobs wait for their owner while the laptop is asleep. The core itself never starts a paid model or sends a message.
+
+## Sources and evidence
+
+Copy [config/rubrics.yaml](config/rubrics.yaml) to a private file, adjust the audience, categories and sources, set `TRACKER_CATALOG` and restart. Use `TRACKER_PROFILE` for optional [profile facts](config/profile.example.yaml). The sample splits funding into equity and non-dilutive categories. Add an optional list of field names under a rubric to tell the worker what to collect.
+
+| Source kind | How the queue handles it |
+| --- | --- |
+| public | Server HTTP, then a clean headless browser. A configured fallback can claim blocked pages. |
+| discovery | Aggregator results stay leads. Verify through a configured primary source using the same round id. |
+| login | Set `read_by` to a paired Chrome client name. |
+| connector | Set the server connector name and a stable target. Authentication belongs to that connector. |
+
+Cadences support every-run, daily, weekly, monthly (30 days), quarterly and seasonal (90 days), and event-driven. Use schedule_check with a source id for a targeted check. Give changed URLs new ids. Removing a source retires its outstanding jobs and retains old evidence.
+
+The coordinator leases jobs for 15 minutes. A worker must return the current generation. Failed checks cannot advance watermarks. Two validated browser successes promote that method until the next public probe. Memory retains 30 recent observations per source, method and owner, with monthly counts for older attempts. Five active navigation hints per source expire after 30 days. Facts are versioned separately from tracking, notes, submissions, labels and answers. The core rejects dedicated raw content and excerpt fields unless `may_leave` permits them. Workers must still exclude private data from free text and URLs.
+
+Decision dates use either an organiser basis or an internal follow-up. The coordinator queues result checks for monitored submissions, records observed results separately, and raises questions when human confirmation is needed. The ICS file uses stable event IDs. Set `TRACKER_CALENDAR=1` only with an authorized calendar connector for the server worker. It reconciles provider events by operation id and confirms the provider id to the core. No provider credentials are bundled.
+
+### Adding and scanning a source
+
+In **Sources**, choose **Add source**. Supply an id, stable target, categories, access method and frequency. For an inbox or messaging channel choose Server connector. Set the connector name, account label, topic or query, instructions, evidence limit and checkpoint. The examples in [rubrics.yaml](config/rubrics.yaml) include Gmail and WhatsApp. Never paste passwords or access tokens into a source. The authenticated connector runs in your worker environment.
+
+The typed [source definition](src/model.ts) also accepts an owner, rationale, discovery date, alternate URLs, a minimum count and an initial checkpoint. The dashboard can pause or edit a source. A dashboard edit overrides the YAML definition by id. Use a new id for a changed target. **Queue check** makes a source due. The next worker session claims it, or you can ask tracker-run to check that id.
+
+Connector jobs read new records through the prior completed boundary. Use `record_attempt.updates` to apply the same changes as a list update. Incomplete scans, empty WhatsApp or Telegram histories and stale leases cannot publish changes or advance the boundary. An ambiguous connector match creates a question. Numeric message IDs and timestamp checkpoints cannot regress. Changing the account, query or topic separates checkpoint history. The queue alone does not read email or messages.
+
+To prepare the existing source registry and WhatsApp roster, first preview the counts. The optional second argument creates a private, paused catalog and a separate review list. Neither command modifies the input files.
+
+```sh
+bun run prepare-sources /path/to/opportunities-tracker/sources
+bun run prepare-sources /path/to/opportunities-tracker/sources .data/catalog.json
+TRACKER_CATALOG=.data/catalog.json TRACKER_DATA=.data/staging bun run start --dashboard
+```
+
+Review the suggested category sets, frequency and access rules before enabling a source. Compound schedules retain the original wording in the instructions. Shared roots, unconfirmed connector targets and retired records are flagged for reconciliation. The converter does not copy active account sessions or assume a complete historical scan.
+
+## Bring over an existing tracker
+
+The importer accepts a JSON array from the legacy `sheet-final-placements.json` export. It reads the numbered category tabs, skips the duplicate Urgent and historical tabs, and combines matching titles and links. Matching `readback-<tab_id>.ndjson` files in the same directory supply additional fields. It preserves comments, priority wording, next actions and original date text. Conflicting or ambiguous deadlines stay untimed or unparsed. Check imported statuses and submissions manually because this snapshot cannot reliably establish a submission date or decision.
+
+```sh
+bun run import-sheet /path/to/sheet-final-placements.json
+# Add expected project and previous winners from a matching Markdown report.
+bun run import-sheet /path/to/sheet-final-placements.json --report /path/to/report.md
+# After reviewing the preview, stop the core for the target data directory.
+TRACKER_DATA=.data/staging bun run import-sheet /path/to/sheet-final-placements.json --apply
+TRACKER_DATA=.data/staging bun run start --dashboard
+```
+
+Use the same optional `--report` argument with `--apply`. Only exact title and URL pairs from numbered report sections are used. Matching Sheet readbacks take precedence. Review the field counts and the source report date first. The import is additive and skips previously imported title/link pairs. It does not update the live Sheet or sync changes back. Preserve the original snapshot for archive and note reconciliation.
+
+## Storage and verification
+
+The embedded Turso database, SHA-256 evidence directory, daily database copies and refreshed HTML, CSV and ICS reports live in `TRACKER_DATA`. Keep that directory private. Back up the entire directory and configuration independently. For a move between modes, stop the core, copy the complete data directory plus catalog and profiles, set up authentication on the destination, then start a single core there. Daily database snapshots alone omit evidence files.
+
+```sh
+bun run check
+bun test tests
+bun run test:ui
+```
+
+Tests use temporary databases, a mock GitHub exchange, a real local TLS connection to the plugin bridge and an isolated Chrome profile. The TLS test requires OpenSSL. Set `CHROME` to a browser executable if Chrome or Chromium is outside PATH. No live account is required.
+
+Licensed under [AGPL-3.0](LICENSE).

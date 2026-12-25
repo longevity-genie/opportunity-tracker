@@ -1,0 +1,171 @@
+import {
+  applicantKinds,
+  applicantLabel,
+  priorityLabel,
+  policyLabels,
+  factKeys,
+  facts,
+  stages,
+  type Applicant,
+} from "../src/opportunity"
+import { esc, cap, options, option, levels, type Row, type Data } from "./forms"
+
+export const names = (people: Applicant[]) => people.map((a) => a.name).join(", ")
+export const priority = (n: number | null) =>
+  `<span class="rank rank-${n ?? "unset"}">${priorityLabel(n)}</span>`
+export function links(v: string) {
+  return v
+    .split(/(https?:\/\/[^\s<>"']+)/i)
+    .map((part, i) => {
+      if (i % 2 === 0) return esc(part)
+      const addr = part.replace(/[.,;]+$/, "")
+      const url = URL.parse(addr)
+      return url && !url.username && !url.password
+        ? `<a href="${esc(url.href)}" target="_blank" rel="noreferrer">${esc(addr)}</a>${esc(part.slice(addr.length))}`
+        : esc(part)
+    })
+    .join("")
+}
+export function describe(r: Row, k: string) {
+  if (k === "ai_policy") {
+    const label = policyLabels[r.ai_policy_status as keyof typeof policyLabels]
+    return [label, r.ai_policy].filter(Boolean).join(" · ")
+  }
+  return r[k]
+}
+export function comparison(rows: Row[]) {
+  const keys = ["eligibility", "expected_project", "ai_policy", "previous_winners"] as const
+  return (
+    rows
+      .map(
+        (r) => `<section class="compare-entry">
+  <div class="line"><button class="link" data-detail="${esc(r.id)}">${esc(r.title)} ↗</button>${priority(r.priority)}</div>
+  <small>${esc([r.deadline_date ?? r.deadline_local, r.benefit, names(r.applicants)].filter(Boolean).join(" · "))}</small>
+  <div class="compare-fields">${keys.map((k) => `<div><b>${facts[k][0]}</b>${links(describe(r, k) || "Not recorded")}</div>`).join("")}</div></section>`,
+      )
+      .join("") || '<p class="entry">No opportunities match these filters.</p>'
+  )
+}
+function select(label: string, k: string, values: string) {
+  return `<label>${label}<select name="${k}">${option("", "Any")}${values}</select></label>`
+}
+export function advanced(form: HTMLFormElement, data: Data) {
+  const current = Object.fromEntries(new FormData(form))
+  const candidates: Applicant[] = [
+    ...data.directory,
+    ...data.rows.flatMap((r) => r.applicants),
+    ...data.proposals.flatMap((p) => p.applicants),
+  ]
+  const labels = [...new Set(candidates.map(applicantLabel))].sort()
+  const sources = [...new Set(data.rows.map((r) => r.found_via).filter(Boolean))]
+  form.innerHTML = [
+    select("Priority", "priority", option("unset", "Unset") + levels().replace(option("", "Unset"), "")),
+    select(
+      "Who applies",
+      "person",
+      option("unassigned", "Unassigned") + labels.map((l) => option(l, l)).join(""),
+    ),
+    select("Applicant type", "kind", options(applicantKinds)),
+    select("AI policy", "policy", options(policyLabels) + option("unknown", "Not classified")),
+    select(
+      "Team eligibility",
+      "fit",
+      options({ eligible: "Eligible", not_eligible: "Not eligible", unknown: "Unknown" }),
+    ),
+    select(
+      "Proposal stage",
+      "stage",
+      option("empty", "No proposal") + stages.map((s) => option(s, cap(s))).join(""),
+    ),
+    select(
+      "Deadline",
+      "due",
+      options({
+        soon: "Within 14 days",
+        window: "Within 21 days",
+        expired: "Elapsed",
+        unknown: "No exact date",
+      }),
+    ),
+    '<label>Due from<input type="date" name="from"></label><label>Due through<input type="date" name="to"></label>',
+    select("Missing information", "missing", factKeys.map((k) => option(k, facts[k][0])).join("")),
+    select(
+      "Source",
+      "source",
+      sources.map((k) => option(k, data.health.find((s) => s.source_id === k)?.title ?? k)).join(""),
+    ),
+    '<label>Eligibility contains<input name="eligibility" placeholder="Country, degree, role…"></label>',
+    '<label>Opportunity title contains<input name="title" type="search" placeholder="Title…"></label>',
+    '<label>Benefit contains<input name="benefit" type="search" placeholder="Amount, credit, grant…"></label>',
+  ].join("")
+  for (const [key, value] of Object.entries(current)) {
+    const input = form.elements.namedItem(key)
+    if (input instanceof HTMLInputElement || input instanceof HTMLSelectElement) input.value = String(value)
+  }
+}
+export function predicate(data: Data, form: HTMLFormElement, q: string) {
+  const f = Object.fromEntries(new FormData(form)) as Record<string, string>
+  const count = Object.values(f).filter(Boolean).length
+  const button = document.querySelector<HTMLElement>("#filter-count")!
+  button.textContent = count ? String(count) : ""
+  const proposals = new Map<string, Row[]>()
+  for (const p of data.proposals) {
+    const list = proposals.get(p.opportunity_id) ?? []
+    list.push(p)
+    proposals.set(p.opportunity_id, list)
+  }
+  return {
+    count,
+    test: (r: Row) => {
+      const items = proposals.get(r.id) ?? []
+      if (f.priority && (r.priority == null ? "unset" : String(r.priority)) !== f.priority) return false
+      if (f.policy && (r.ai_policy_status ?? "unknown") !== f.policy) return false
+      if (f.fit && (r.fit ?? "unknown") !== f.fit) return false
+      for (const key of ["title", "benefit", "eligibility"])
+        if (f[key] && !r[key]?.toLowerCase().includes(f[key].trim().toLowerCase())) return false
+      if ((f.source && f.source !== r.found_via) || (f.missing && describe(r, f.missing))) return false
+      if (
+        (f.from && (!r.deadline_date || r.deadline_date < f.from)) ||
+        (f.to && (!r.deadline_date || r.deadline_date > f.to))
+      )
+        return false
+      if (
+        (f.due === "expired" && !r.expired) ||
+        (f.due === "unknown" && r.deadline_date) ||
+        (f.due === "window" && !r.urgent) ||
+        (f.due === "soon" &&
+          (!r.urgent || Date.parse(r.deadline_date) - Date.parse(data.today) >= 14 * 86400000))
+      )
+        return false
+      if (f.stage === "empty" && items.length) return false
+      const matching = f.stage && f.stage !== "empty" ? items.filter((p) => p.status === f.stage) : items
+      if (f.stage && f.stage !== "empty" && !matching.length) return false
+      const people: Applicant[] = [
+        ...(f.stage && f.stage !== "empty" ? [] : r.applicants),
+        ...matching.flatMap((p) => p.applicants),
+      ]
+      if (f.person === "unassigned" && people.length) return false
+      if (
+        (f.kind || (f.person && f.person !== "unassigned")) &&
+        !people.some((a) => (!f.kind || a.kind === f.kind) && (!f.person || applicantLabel(a) === f.person))
+      )
+        return false
+      return (
+        !q ||
+        [
+          r.title,
+          r.next_action,
+          r.condition,
+          r.link,
+          ...factKeys.map((k) => describe(r, k)),
+          names(people),
+          ...items.map((p) => p.title),
+          ...data.rubrics.filter((x) => r.rubrics.includes(x.id)).map((x) => x.title),
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(q)
+      )
+    },
+  }
+}

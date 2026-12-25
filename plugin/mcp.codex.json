@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "opportunities": {
+      "command": "./bridge.ts",
+      "cwd": ".",
+      "env_vars": ["HOME", "PATH", "OPPORTUNITY_CLIENT"]
+    }
+  }
+}

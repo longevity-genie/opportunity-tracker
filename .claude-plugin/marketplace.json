@@ -1,0 +1,17 @@
+{
+  "name": "longevity-genie",
+  "owner": {
+    "name": "Longevity Genie"
+  },
+  "plugins": [
+    {
+      "name": "opportunity-tracker",
+      "source": "./plugin",
+      "description": "Review opportunities and work through verified source checks with your own browser.",
+      "version": "0.2.1"
+    }
+  ],
+  "metadata": {
+    "description": "Track calls and deadlines with your own Claude Code agent."
+  }
+}
