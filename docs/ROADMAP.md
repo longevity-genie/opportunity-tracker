@@ -4,7 +4,7 @@ Open work only, in order; the handoff and setup are in [the root ROADMAP.md](../
 
 ## RM3 — Put the shared dashboard into service
 
-**State:** building: the core runs headless on the server; the HTTPS proxy, the OAuth app and the sign-in allowlist wait on the maintainer, asked in the chat 2026-12-26
+**State:** blocked: desk #268 (the HTTPS proxy is root's; the core runs headless on the server meanwhile)
 **Owner:** lead
 
 - [ ] Follow the [shared server guide](../README.md#shared-server-with-github-sign-in) on a staging host. Test an allowed and a denied GitHub account, then check concurrent edits from two browsers.
@@ -24,7 +24,7 @@ Use [source setup](../README.md#adding-and-scanning-a-source), [the worker skill
 
 ## RM1 — Bring existing applications over safely
 
-**State:** unattended, after the shared core is in service (RM3)
+**State:** unattended
 **Owner:** lead
 
 Start in [src/import.ts](../src/import.ts), [src/legacy.ts](../src/legacy.ts) and [tests/import.test.ts](../tests/import.test.ts). The current importer creates opportunities from numbered Sheet tabs. Separate submission records, draft links and outcomes still need reconciliation.
