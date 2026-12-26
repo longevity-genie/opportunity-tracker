@@ -42,6 +42,15 @@ export async function mcp(req: Request, core: Tracker, actor: Actor, connection:
     (a) => reply(() => core.claim(actor, a.browser_only, a.source_id)),
   )
   server.registerTool(
+    "queue_status",
+    {
+      description:
+        "Count the jobs claim_job would find for this client now, and those waiting for a later time. Claims, leases and schedules nothing.",
+      inputSchema: { browser_only: z.boolean().default(false) },
+    },
+    (a) => reply(() => core.pending(actor, a.browser_only)),
+  )
+  server.registerTool(
     "renew_lease",
     { description: "Extend a current lease by 15 minutes.", inputSchema: lease },
     (a) => reply(() => core.renew(actor, a)),

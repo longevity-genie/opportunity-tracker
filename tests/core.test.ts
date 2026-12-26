@@ -9,11 +9,20 @@ import { catalogSchema } from "../src/model"
 test("scope, offline browser handoff, lease expiration and stale writes", () => {
   using f = fixture()
   const c = f.core
+  c.tick()
+  // pending() counts what claim() finds and leases nothing: asking twice changes nothing.
+  const before = { server: c.pending(server).open, laptop: c.pending(laptop).open }
+  expect(before.server).toBeGreaterThan(0)
+  expect(c.pending(server).open).toBe(before.server)
+  expect(c.pending(server, true)).toEqual({ open: 0, waiting: 0, next_available: null })
+  expect(c.pending({ role: "browser", name: "other" }).open).toBe(0)
   const j = c.claim(server)!,
     privateJob = c.claim(laptop)!
   expect(j.capability).toBe("public")
   expect(privateJob.capability).toBe("browser_session")
   expect(c.claim(server)).toBeNull()
+  expect(c.pending(server).open).toBe(before.server - 1)
+  expect(c.pending(laptop).open).toBe(before.laptop - 1)
   expect(c.claim({ role: "browser", name: "other" })).toBeNull()
   expect(() => c.observe(laptop, record(j))).toThrow()
   expect(c.observe(server, record(j, { outcome: "shell_only" })).next).toBe("headless")

@@ -129,7 +129,7 @@ The core checks OAuth state and PKCE, verifies the [authenticated GitHub account
 
 ### Scheduling
 
-The core checks due work every minute. A headless Claude Code or Codex session can run the worker skill on a timer. The [systemd examples](deploy/) use a user service for the core and an optional hourly Codex timer. Review paths, CLI availability, model usage and connector permissions before enabling. The worker runs in its own empty directory. Put the server token only in its client file. Keep the core environment file private to the core service.
+The core checks due work every minute. A worker that should wake only when its jobs are due can run `bun scripts/watch-queue.ts` (with `OPPORTUNITY_CLIENT` naming its client file): it prints a line when jobs it may claim appear, using the read-only `queue_status` tool. A headless Claude Code or Codex session can run the worker skill on a timer. The [systemd examples](deploy/) use a user service for the core and an optional hourly Codex timer. Review paths, CLI availability, model usage and connector permissions before enabling. The worker runs in its own empty directory. Put the server token only in its client file. Keep the core environment file private to the core service.
 
 ```sh
 mkdir -p ~/.config/systemd/user ~/.config/opportunity-tracker ~/.local/share/opportunity-worker

@@ -32,10 +32,14 @@ test("split mode is closed to unauthenticated requests and scopes browser tools"
   const browser = await route(rpc("tools/list", {}, "l".repeat(32)))
   expect(((await browser.json()) as any).result.tools.map((x: any) => x.name)).toEqual([
     "claim_job",
+    "queue_status",
     "renew_lease",
     "record_attempt",
     "tracker_connection",
   ])
+  f.core.tick()
+  const queued = await route(rpc("tools/call", { name: "queue_status", arguments: {} }, "l".repeat(32)))
+  expect(JSON.parse(((await queued.json()) as any).result.content[0].text)).toMatchObject({ open: 1 })
   const blocked = await route(
     rpc("tools/call", { name: "list_opportunities", arguments: {} }, "l".repeat(32)),
   )

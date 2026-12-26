@@ -111,18 +111,39 @@ export class Tracker extends Store {
       j.opportunity_id,
     )
   }
+  private scope(actor: Actor, browserOnly: boolean) {
+    const sql =
+      actor.role === "browser"
+        ? "capability='browser_session' AND owner=?"
+        : actor.role === "server"
+          ? "owner='server'"
+          : browserOnly
+            ? "capability='browser_session'"
+            : "1=1"
+    return { sql, args: actor.role === "browser" ? [actor.name] : [] }
+  }
+  // Read-only: what claim_job would find for this client now, without leasing or scheduling anything.
+  pending(actor: Actor, browserOnly = false) {
+    if (browserOnly && actor.role === "server") return { open: 0, waiting: 0, next_available: null }
+    const { sql, args } = this.scope(actor, browserOnly),
+      now = this.now()
+    const row = this.get(
+      "SELECT sum(CASE WHEN available IS NULL OR available<=? THEN 1 ELSE 0 END) AS open," +
+        " sum(CASE WHEN available>? THEN 1 ELSE 0 END) AS waiting, min(CASE WHEN available>? THEN available END) AS next" +
+        " FROM job WHERE status='open' AND " +
+        sql,
+      now,
+      now,
+      now,
+      ...args,
+    )
+    return { open: row?.open ?? 0, waiting: row?.waiting ?? 0, next_available: row?.next ?? null }
+  }
   claim(actor: Actor, browserOnly = false, sourceId?: string) {
     if (browserOnly && actor.role === "server") return null
     this.tick()
     return this.atomic(() => {
-      const scope =
-        actor.role === "browser"
-          ? "capability='browser_session' AND owner=?"
-          : actor.role === "server"
-            ? "owner='server'"
-            : browserOnly
-              ? "capability='browser_session'"
-              : "1=1"
+      const { sql: scope, args } = this.scope(actor, browserOnly)
       const j = this.get(
         "SELECT * FROM job WHERE status='open' AND (available IS NULL OR available<=?) AND (? IS NULL OR source_id=?) AND " +
           scope +
@@ -130,7 +151,7 @@ export class Tracker extends Store {
         this.now(),
         sourceId,
         sourceId,
-        ...(actor.role === "browser" ? [actor.name] : []),
+        ...args,
       )
       if (!j) return null
       const expires = shift(this.clock(), 15),
