@@ -18,6 +18,8 @@ Seated 2026-12-26. First-seating handoff in progress.
 
 ## Next
 
+RM1's own format, preview, apply and replay landed (e397e75); its adapter waits on desk #269. RM4 next.
+
 Handoff item 3 (the catalog's `fallback` routing to `laptop`) once a catalog exists; then ROADMAP milestone 1.
 
 ## Plan and duties
