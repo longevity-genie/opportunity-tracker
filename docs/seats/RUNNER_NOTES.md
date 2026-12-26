@@ -14,8 +14,9 @@ One line per run, newest first: when (UTC), jobs claimed, ok, escalated, failed,
 1. The HTTPS proxy, the maintainer's (docs/ROADMAP.md, RM3). Never bypassed by pointing the client at loopback.
 2. Then, this seat: `bun run connect server ORIGIN CLIENT_FILE` with the paired `server` client, the tracker plugin
    installed for this session (it is not yet), and `tracker_connection` showing the server role and no demo flag.
-3. Asked of the lead: what wakes this seat when a job falls due. The core queues work every minute but wakes nobody,
-   and the seat table has no watcher for the queue.
+3. Done 2026-12-26: the lead's queue watcher (`scripts/watch-queue.ts`, 16e3f9a) wakes this seat when a job is ready to
+   claim. It runs, and says `queue: unknown` (HTTP 403) until step 2 is done; it reads the client afresh at each check,
+   so it needs no restart then.
 4. Then the RM2 pilot with the lead: one approved public source, checked twice, the second pass adding no duplicate.
 
 ## Failed on the server, for chrome
