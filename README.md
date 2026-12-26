@@ -24,6 +24,7 @@ Open [the dashboard](http://127.0.0.1:4317). The demo has 12 fictional calls and
 | `bun run dev` | Dashboard with Bun process watching enabled |
 | `bun run build` | Bundle the browser code, fonts, icons and Tabulator locally into `dist/` |
 | `bun run import-sheet /path/to/sheet-final-placements.json` | Preview a legacy snapshot without opening a database |
+| `bun run import-register /path/to/register.json` | Preview proposals from an application register against the board |
 
 The local identity is shared by everyone with access to the machine. Keep this mode on a trusted single-user computer. Chrome, public sites and connected services still require their own access. Running the core schedules jobs. Running the plugin’s worker skill performs the checks.
 
@@ -192,6 +193,38 @@ TRACKER_DATA=.data/staging bun run start --dashboard
 ```
 
 Use the same optional `--report` argument with `--apply`. Only exact title and URL pairs from numbered report sections are used. Matching Sheet readbacks take precedence. Review the field counts and the source report date first. The import is additive and skips previously imported title/link pairs. It does not update the live Sheet or sync changes back. Preserve the original snapshot for archive and note reconciliation.
+
+### Bring over existing applications
+
+Proposals, submission dates, receipts, draft links and outcomes come from an application register in the tracker's own JSON format, after their rounds are on the board. Each entry names its round by `id`, else by exact `link`, and carries the register's own stable `proposal_id`:
+
+```json
+{
+  "version": 1,
+  "proposals": [
+    {
+      "round": { "link": "https://funder.example/call-2027" },
+      "proposal_id": "A-1",
+      "title": "Lab proposal",
+      "status": "submitted",
+      "submitted": "2026-11-02",
+      "receipt": "REF-001",
+      "applicants": [{ "kind": "team", "name": "Our lab" }],
+      "drafts": [{ "label": "Draft", "url": "https://docs.example/draft" }]
+    }
+  ]
+}
+```
+
+`status` is a proposal stage (`draft`, `in_review`, `ready`, `submitted`, `waitlisted`, `accepted`, `rejected`, `withdrawn`). Optional fields are `channel`, `decision_from`, `decision_to`, `next_check` and `notes`. A missing date or outcome stays unset.
+
+```sh
+TRACKER_DATA=.data/staging bun run import-register /path/to/register.json
+# After reviewing the preview, stop the core for the target data directory.
+TRACKER_DATA=.data/staging bun run import-register /path/to/register.json --apply
+```
+
+The preview lists the proposals it would create and those already imported. It also lists the entries left for review: a round matched by title only, which may be another edition; no matching round; no stable proposal id; no stage; or invalid fields. Apply creates only new proposals, each under an id derived from its round and `proposal_id`. Running it again adds nothing and leaves dashboard edits and draft links as they are.
 
 ## Storage and verification
 

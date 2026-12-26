@@ -158,11 +158,18 @@ export class Store {
       drafts: links.filter((l) => l.proposal_id === p.id).map(({ label, url }) => ({ label, url })),
     }))
   }
-  private saveProposal(user: string, m: Extract<Mutation, { type: "proposal" }>) {
-    const id = m.proposal_id ?? crypto.randomUUID()
+  // An import creates a proposal under its own stable id, once; an existing one is never touched here.
+  importProposal(user: string, m: Extract<Mutation, { type: "proposal" }>, id: string) {
+    check(!m.proposal_id && m.revision === 0, "An imported proposal is new")
+    check(!this.get("SELECT id FROM proposal WHERE id=?", id), "Proposal exists", 409)
+    check(this.get("SELECT id FROM opportunity WHERE id=? AND state='confirmed'", m.id), "Unknown round")
+    return this.saveProposal(user, m, id)
+  }
+  private saveProposal(user: string, m: Extract<Mutation, { type: "proposal" }>, newId?: string) {
+    const id = m.proposal_id ?? newId ?? crypto.randomUUID()
     const old = this.get("SELECT * FROM proposal WHERE id=?", id)
     check(
-      m.proposal_id ? old?.opportunity_id === m.id && old?.revision === m.revision : m.revision === 0,
+      m.proposal_id ? old?.opportunity_id === m.id && old?.revision === m.revision : m.revision === 0 && !old,
       "Proposal changed. Refresh first.",
       409,
     )

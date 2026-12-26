@@ -24,14 +24,13 @@ Use [source setup](../README.md#adding-and-scanning-a-source), [the worker skill
 
 ## RM1 — Bring existing applications over safely
 
-**State:** unattended
+**State:** blocked: desk #269 (the real register's shape, for an adapter)
 **Owner:** lead
 
-Start in [src/import.ts](../src/import.ts), [src/legacy.ts](../src/legacy.ts) and [tests/import.test.ts](../tests/import.test.ts). The current importer creates opportunities from numbered Sheet tabs. Separate submission records, draft links and outcomes still need reconciliation.
-
-- [ ] Add a preview for an existing application register such as `state/decision-monitoring.json`. Use a synthetic fixture with two proposals for the same funding round, an ambiguous match and a missing submission date.
-- [ ] Match by stable round and proposal identifiers where available. Show unresolved editions for review. Keep unknown dates and outcomes unset.
-- [ ] Add explicit apply and replay tests. Re-importing the fixture should leave two distinct proposals on one round, preserve manual edits, and create no duplicate receipts or draft links.
+The tracker's own register format, its preview (match by round id or exact link, editions and missing ids listed for
+review, unknown dates unset), apply and replay tests landed (`src/register.ts`, `tests/register.test.ts`). Left: an
+adapter from the team's existing register (such as `state/decision-monitoring.json`) into that format, once its shape
+is known, tested on a synthetic copy of it.
 
 ## RM4 — Improve proposal follow-up
 

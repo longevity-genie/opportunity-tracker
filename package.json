@@ -13,6 +13,7 @@
     "test": "bun test tests",
     "test:ui": "bun scripts/ui-test.ts",
     "import-sheet": "bun src/import.ts",
+    "import-register": "bun src/register.ts",
     "format": "prettier --write src/*.ts plugin/*.ts web/*.{ts,css,html} scripts/*.ts tests/*.ts",
     "connect": "bun --no-env-file plugin/connect.ts",
     "pair": "bun scripts/pair.ts",
