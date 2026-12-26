@@ -17,3 +17,16 @@ Seated 2026-12-26. First-seating handoff in progress.
 ## Next
 
 Handoff item 3 (the catalog's `fallback` routing to `laptop`) once a catalog exists; then ROADMAP milestone 1.
+
+## Plan and duties
+
+- The plan is `docs/ROADMAP.md` (RM1–RM4 with states); the root `ROADMAP.md` is the handoff. The plan watcher reads it clean.
+- Acting duties (no pm, no liaison): `milestones` (the `state` post, source `LEAD_STATE.md`), `upstream-index`
+  (no npm driver in the kit: nothing to run; filed below once filing works).
+
+## To file on the kit (unattended)
+
+- `report-to-kit.py` finds no kit repository from this clone (no marketplace in its local or user settings; the
+  plugin is enabled at user scope), and `--to` refuses the kit: both reports wait in the session scratchpad.
+  1. The adoption retro (behavior, `adoption:`).
+  2. upstream-index: no npm registry driver; the duty is assigned with nothing to run.
