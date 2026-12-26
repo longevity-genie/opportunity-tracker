@@ -13,7 +13,7 @@ Obligatory. Read them yourself. **Do not delegate a document you are about to ju
 against**: a subagent returns a summary, and a summary of a rule drops the qualifier the decision
 turned on. Delegation is for finding things, never for deciding them.
 
-1. **ROADMAP.md** (at the root) — the handoff and the open milestones, in order.
+1. **docs/ROADMAP.md** — the open milestones, in order; the root **ROADMAP.md** is the handoff and setup.
 2. **docs/CHANGELOG.md** — what actually landed, newest first.
 3. **docs/DECISIONS.md** — the calls settled with the maintainer, each with the alternative it
    rejected.
@@ -163,7 +163,7 @@ needs an interactive terminal: then hand over the exact line.
   named in UPPER_SNAKE; directories stay lowercase.
 - **`docs/` is the ground truth.** This file repeats from it only what orients a reader, and every
   prohibition lives here in full: a "don't" behind a link does not get read.
-- **`ROADMAP.md` holds the handoff and open work only.** Done items leave it; the changelog says what landed.
+- **`docs/ROADMAP.md` holds open work only**, the root `ROADMAP.md` the handoff. Done items leave it; the changelog says what landed.
 - **`docs/CHANGELOG.md`** records what landed, newest first, in the same commit as the change,
   including a change made here to follow a repository this one consumes.
 - **Update the affected docs in the same commit as the change**, never after.
@@ -192,7 +192,8 @@ kit's duty catalogue, `every` (every seat) or `subagent` (every subagent of a se
 seat's session each reference tagged for it whole, at its start, and a subagent each tagged `subagent`; an untagged
 one is only listed here. Keep the heading as it is: the kit finds the list by it.
 
-- `ROADMAP.md`: the handoff and the open milestones, in order. tags: every
+- `docs/ROADMAP.md`: the open milestones, in order. tags: every
+- `ROADMAP.md`: the handoff and setup on a new machine.
 - `docs/CHANGELOG.md`: what landed, newest first.
 - `docs/DECISIONS.md`: the calls settled with the maintainer, each with the alternative it rejected.
 

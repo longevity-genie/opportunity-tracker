@@ -1,6 +1,6 @@
 # Roadmap and handoff
 
-The current baseline is **0.2.1**, with database schema **2**. The first task for a new contributor is to run the demo and check the two proposals under **Open Science Infrastructure Fund**. The next suggested development task is [importing existing applications](#1-bring-existing-applications-over-safely).
+The current baseline is **0.2.1**, with database schema **2**. The first task for a new contributor is to run the demo and check the two proposals under **Open Science Infrastructure Fund**. The next suggested development task is [importing existing applications](docs/ROADMAP.md#rm1--bring-existing-applications-over-safely).
 
 ## Resume on another machine
 
@@ -38,35 +38,6 @@ Open [the local dashboard](http://127.0.0.1:4317/). In a second terminal in the 
 - The local or server worker can preview and apply versioned fact updates. Source definitions control where, how and when to look. A paired Chrome worker handles assigned browser jobs. The core queues work. An authenticated worker must run to read a channel.
 - Import tools can preview a Sheet snapshot, enrich exact matches from a Markdown report and prepare a paused source catalog. [Migration instructions](README.md#bring-over-an-existing-tracker) cover the inputs and the separate apply step.
 
-## Proposed next milestones
-
-### 1. Bring existing applications over safely
-
-Start in [src/import.ts](src/import.ts), [src/legacy.ts](src/legacy.ts) and [tests/import.test.ts](tests/import.test.ts). The current importer creates opportunities from numbered Sheet tabs. Separate submission records, draft links and outcomes still need reconciliation.
-
-- [ ] Add a preview for an existing application register such as `state/decision-monitoring.json`. Use a synthetic fixture with two proposals for the same funding round, an ambiguous match and a missing submission date.
-- [ ] Match by stable round and proposal identifiers where available. Show unresolved editions for review. Keep unknown dates and outcomes unset.
-- [ ] Add explicit apply and replay tests. Re-importing the fixture should leave two distinct proposals on one round, preserve manual edits, and create no duplicate receipts or draft links.
-
-### 2. Verify channel updates with a real worker
-
-Use [source setup](README.md#adding-and-scanning-a-source), [the worker skill](plugin/skills/tracker-run/SKILL.md) and [the update logic](src/updates.ts). Run a small pilot before enabling the [timer](README.md#scheduling).
-
-- [ ] Review the paused catalog and resolve shared URLs, account labels, group access and initial checkpoints. Enable one approved public source and one authorized email or messaging channel.
-- [ ] Run a targeted check, inspect the evidence and repeat it. The second pass should produce no duplicate update. An interrupted scan must leave the last complete checkpoint intact.
-- [ ] Confirm an update preserves priorities, applicants, comments and drafts. Record connector-specific recovery steps for expired access.
-
-### 3. Put the shared dashboard into service
-
-- [ ] Follow the [shared server guide](README.md#shared-server-with-github-sign-in) on a staging host. Test an allowed and a denied GitHub account, then check concurrent edits from two browsers.
-- [ ] Pair a Chrome worker on a second machine. Verify its role, queue an assigned login source and confirm that the result appears after refreshing the shared board.
-- [ ] Restore a private backup into an isolated directory and check proposals, evidence and source checkpoints before relying on scheduled runs.
-
-### 4. Improve proposal follow-up
-
-- [ ] Add per-proposal calendar reminders. The current calendar follows the round. Test that resolving one submission leaves its sibling's reminder intact.
-- [ ] Link follow-up questions to the relevant proposal and close obsolete reminders when an outcome is confirmed. Keep the decision history visible.
-
 ## Where to change things
 
 | Area | Entry points |
@@ -78,3 +49,7 @@ Use [source setup](README.md#adding-and-scanning-a-source), [the worker skill](p
 | Verification | [tests](tests/), [desktop and mobile checks](scripts/ui-test.ts) |
 
 When changing storage, add a new migration and test the upgrade from an existing database. Keep test inputs synthetic. Run the checks above and update this roadmap when a milestone is complete.
+
+## Next milestones
+
+The open milestones, each with its state and owner, are in [docs/ROADMAP.md](docs/ROADMAP.md): the shared dashboard in service (RM3), a real worker verified on channel updates (RM2), existing applications brought over (RM1) and per-proposal follow-up (RM4).
