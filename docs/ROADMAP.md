@@ -4,7 +4,7 @@ Open work only, in order; the handoff and setup are in [the root ROADMAP.md](../
 
 ## RM3 — Put the shared dashboard into service
 
-**State:** blocked: desk #268 (the HTTPS proxy is root's; the core runs headless on the server meanwhile)
+**State:** waits until 2026-12-27: desk #268 was closed with no answer and the HTTPS proxy is still not in (checked 2026-12-26 23:10 UTC); asked again in person on the maintainer's return
 **Owner:** lead
 
 - [ ] Follow the [shared server guide](../README.md#shared-server-with-github-sign-in) on a staging host. Test an allowed and a denied GitHub account, then check concurrent edits from two browsers.
@@ -24,7 +24,7 @@ Use [source setup](../README.md#adding-and-scanning-a-source), [the worker skill
 
 ## RM1 — Bring existing applications over safely
 
-**State:** blocked: desk #269 (the real register's shape, for an adapter)
+**State:** waits until 2026-12-27: desk #269 was closed with no answer; the adapter needs a sample of the team's register, asked in person on the maintainer's return
 **Owner:** lead
 
 The tracker's own register format, its preview (match by round id or exact link, editions and missing ids listed for
