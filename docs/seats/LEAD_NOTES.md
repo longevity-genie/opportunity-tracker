@@ -14,11 +14,12 @@ Seated 2026-12-26. First-seating handoff in progress.
   board moves over). Default meanwhile: an empty board, headless.
 - The runner's queue watcher (`scripts/watch-queue.ts`, read-only `queue_status`) is in its table and alive; it says
   unknown until the address answers.
-- Not yet: a backup of the data directory before the first upgrade.
 
 ## Next
 
-RM1's own format, preview, apply and replay landed (e397e75); its adapter waits on desk #269. RM4 next.
+RM1's own format, preview, apply and replay landed (e397e75); its adapter waits on desk #269. RM4 landed
+(34d57e8, schema 3); the live database was backed up (schema 2) into the data folder's `backups/` before the upgrade.
+Nothing unblocked is left in the plan: RM3 waits on desk #268, RM2 after it, RM1's adapter on desk #269.
 
 Handoff item 3 (the catalog's `fallback` routing to `laptop`) once a catalog exists; then ROADMAP milestone 1.
 
