@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- Per-proposal follow-up (schema 3): each submitted or waitlisted proposal keeps its own decision and follow-up
+  calendar events, and its result questions carry the proposal. Resolving one proposal removes only its own events and
+  closes its open questions with the recorded outcome; its siblings' stay.
+
 - `import-register`: proposals, submission dates, receipts, draft links and outcomes from an application register in the
   tracker's own JSON format. The preview matches rounds by id or exact link and lists title-only matches (another
   edition, perhaps), missing ids and invalid entries for review; apply creates new proposals under stable ids, so a

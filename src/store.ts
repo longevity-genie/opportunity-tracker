@@ -38,12 +38,13 @@ export class Store {
     this.team = config.audience.id
     this.db.exec("PRAGMA foreign_keys=ON")
     const version = this.get("PRAGMA user_version")!.user_version
-    check([0, 1, 2].includes(version), "Unsupported database version")
-    if (version < 2)
+    check([0, 1, 2, 3].includes(version), "Unsupported database version")
+    if (version < 3)
       this.atomic(() => {
         if (!version) this.db.exec(readFileSync(join(import.meta.dir, "schema.sql"), "utf8"))
-        this.db.exec(readFileSync(join(import.meta.dir, "migrations/002.sql"), "utf8"))
-        this.db.exec("PRAGMA user_version=2")
+        if (version < 2) this.db.exec(readFileSync(join(import.meta.dir, "migrations/002.sql"), "utf8"))
+        this.db.exec(readFileSync(join(import.meta.dir, "migrations/003.sql"), "utf8"))
+        this.db.exec("PRAGMA user_version=3")
       })
     this.atomic(() => {
       const { id, title, timezone } = config.audience
@@ -387,6 +388,7 @@ export class Store {
     opportunity?: string,
     due?: string,
     owner?: string,
+    proposal?: string,
   ) {
     if (
       this.get(
@@ -409,7 +411,7 @@ export class Store {
     )
       return
     return this.run(
-      "INSERT INTO question(audience_id,opportunity_id,kind,body,reason,owner,due,raised_by,created) VALUES(?,?,?,?,?,?,?,?,?)",
+      "INSERT INTO question(audience_id,opportunity_id,kind,body,reason,owner,due,raised_by,created,proposal_id) VALUES(?,?,?,?,?,?,?,?,?,?)",
       this.team,
       opportunity,
       kind,
@@ -419,7 +421,21 @@ export class Store {
       due,
       raisedBy,
       this.now(),
+      proposal ?? null,
     )
+  }
+  // A proposal with a confirmed outcome needs no more follow-up: its open questions are closed, answered by the
+  // record of that outcome, so the history stays readable.
+  closeFollowUps(proposal: Row) {
+    for (const q of this.all("SELECT id FROM open_question WHERE proposal_id=?", proposal.id))
+      this.run(
+        "INSERT INTO answer(question_id,author,body,verdict,created) VALUES(?,?,?,?,?)",
+        q.id,
+        "coordinator",
+        "Outcome recorded: " + proposal.status + " (by " + proposal.updated_by + ")",
+        "dismissed",
+        this.now(),
+      )
   }
   directory(): Profile[] {
     const links = this.all("SELECT * FROM membership")

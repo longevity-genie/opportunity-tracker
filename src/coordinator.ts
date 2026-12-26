@@ -527,8 +527,54 @@ export class Tracker extends Store {
     const today = this.today(),
       soon = addDays(today, 7),
       keep = new Set<string>()
+    // One calendar event per round and kind, or per proposal and kind; a retry moves it, never doubles it.
+    const event = (opportunity: string, title: string, kind: string, starts: string, proposal?: Row) => {
+      const operation_id = hash(
+        JSON.stringify(
+          proposal ? [this.team, opportunity, kind, proposal.id] : [this.team, opportunity, kind],
+        ),
+      )
+      keep.add(operation_id)
+      const prev = this.get("SELECT * FROM calendar_event WHERE operation_id=?", operation_id)
+      if (
+        prev &&
+        prev.starts === starts &&
+        prev.state !== "removed" &&
+        (!this.calendarSync ||
+          prev.state === "written" ||
+          this.get("SELECT id FROM job WHERE url=? AND status IN ('open','leased','gave_up')", operation_id))
+      )
+        return
+      this.run(
+        `INSERT INTO calendar_event(operation_id,audience_id,opportunity_id,kind,starts,proposal_id) VALUES(?,?,?,?,?,?)
+     ON CONFLICT(operation_id) DO UPDATE SET starts=excluded.starts,state='pending'`,
+        operation_id,
+        this.team,
+        opportunity,
+        kind,
+        starts,
+        proposal?.id ?? null,
+      )
+      this.calendarJob(operation_id, opportunity, {
+        operation_id,
+        event_kind: kind,
+        starts,
+        title: proposal ? title + " — " + proposal.title : title,
+        provider_event_id: prev?.provider_event_id,
+        action: "upsert",
+      })
+    }
+    const rounds = new Map(this.board("").map((r) => [r.id, r]))
     for (const p of this.proposals()) {
+      if (["accepted", "rejected", "withdrawn"].includes(p.status)) {
+        this.closeFollowUps(p)
+        continue
+      }
       if (!["submitted", "waitlisted"].includes(p.status)) continue
+      const roundTitle = rounds.get(p.opportunity_id)?.title ?? p.title
+      if (p.decision_from ?? p.decision_to)
+        event(p.opportunity_id, roundTitle, "decision", p.decision_from ?? p.decision_to, p)
+      if (p.next_check) event(p.opportunity_id, roundTitle, "follow_up", p.next_check, p)
       const due = p.next_check ?? p.decision_from ?? p.decision_to
       if (due && due <= today)
         this.question(
@@ -538,57 +584,25 @@ export class Tracker extends Store {
           p.channel ?? "Proposal follow-up",
           p.opportunity_id,
           due,
+          undefined,
+          p.id,
         )
       if (p.decision_to && p.decision_to < today)
         this.alert(p.opportunity_id, "decision_overdue", p.id + "/" + p.decision_to)
       else if (p.decision_from && p.decision_from <= addDays(today, 14))
         this.alert(p.opportunity_id, "decision_soon", p.id + "/" + p.decision_from)
     }
-    for (const r of this.board("")) {
-      const event = (kind: string, starts: string) => {
-        const operation_id = hash(JSON.stringify([this.team, r.id, kind]))
-        keep.add(operation_id)
-        const prev = this.get("SELECT * FROM calendar_event WHERE operation_id=?", operation_id)
-        if (
-          prev &&
-          prev.starts === starts &&
-          prev.state !== "removed" &&
-          (!this.calendarSync ||
-            prev.state === "written" ||
-            this.get(
-              "SELECT id FROM job WHERE url=? AND status IN ('open','leased','gave_up')",
-              operation_id,
-            ))
-        )
-          return
-        this.run(
-          `INSERT INTO calendar_event(operation_id,audience_id,opportunity_id,kind,starts) VALUES(?,?,?,?,?)
-     ON CONFLICT(operation_id) DO UPDATE SET starts=excluded.starts,state='pending'`,
-          operation_id,
-          this.team,
-          r.id,
-          kind,
-          starts,
-        )
-        this.calendarJob(operation_id, r.id, {
-          operation_id,
-          event_kind: kind,
-          starts,
-          title: r.title,
-          provider_event_id: prev?.provider_event_id,
-          action: "upsert",
-        })
-      }
+    for (const r of rounds.values()) {
       if (r.actionable && r.deadline_date) {
-        event("deadline", r.deadline_utc ?? r.deadline_date)
+        event(r.id, r.title, "deadline", r.deadline_utc ?? r.deadline_date)
         if (r.deadline_date <= soon) this.alert(r.id, "deadline_soon", r.deadline_utc ?? r.deadline_date)
       }
       if (r.status !== "submitted") continue
       const decision = r.decision_from ?? r.decision_to,
         end = r.decision_to ?? decision
       const internal = r.decision_basis !== "organiser"
-      if (decision) event(internal ? "follow_up" : "decision", decision)
-      if (r.next_check && (!internal || !decision)) event("follow_up", r.next_check)
+      if (decision) event(r.id, r.title, internal ? "follow_up" : "decision", decision)
+      if (r.next_check && (!internal || !decision)) event(r.id, r.title, "follow_up", r.next_check)
       if (!internal && decision && decision <= soon && end >= today)
         this.alert(r.id, "decision_soon", decision)
       if (!internal && end && end < today) this.alert(r.id, "decision_overdue", end)

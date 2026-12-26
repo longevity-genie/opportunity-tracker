@@ -1,6 +1,6 @@
 # Roadmap and handoff
 
-The current baseline is **0.2.1**, with database schema **2**. The first task for a new contributor is to run the demo and check the two proposals under **Open Science Infrastructure Fund**. The next suggested development task is [importing existing applications](docs/ROADMAP.md#rm1--bring-existing-applications-over-safely).
+The current baseline is **0.2.1**, with database schema **3**. The first task for a new contributor is to run the demo and check the two proposals under **Open Science Infrastructure Fund**. The next suggested development task is [importing existing applications](docs/ROADMAP.md#rm1--bring-existing-applications-over-safely).
 
 ## Resume on another machine
 
@@ -52,4 +52,4 @@ When changing storage, add a new migration and test the upgrade from an existing
 
 ## Next milestones
 
-The open milestones, each with its state and owner, are in [docs/ROADMAP.md](docs/ROADMAP.md): the shared dashboard in service (RM3), a real worker verified on channel updates (RM2), existing applications brought over (RM1) and per-proposal follow-up (RM4).
+The open milestones, each with its state and owner, are in [docs/ROADMAP.md](docs/ROADMAP.md): the shared dashboard in service (RM3), a real worker verified on channel updates (RM2) and existing applications brought over (RM1).

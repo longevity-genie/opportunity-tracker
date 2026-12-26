@@ -142,7 +142,7 @@ function fold(line: string) {
 export function calendar(core: Tracker) {
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Opportunity Tracker//EN", "CALSCALE:GREGORIAN"]
   for (const e of core.all(
-    "SELECT c.*,o.title,o.link FROM calendar_event c JOIN opportunity o ON o.id=c.opportunity_id WHERE c.state!='removed' ORDER BY starts",
+    "SELECT c.*,o.title,o.link,p.title AS proposal FROM calendar_event c JOIN opportunity o ON o.id=c.opportunity_id LEFT JOIN proposal p ON p.id=c.proposal_id WHERE c.state!='removed' ORDER BY starts",
   )) {
     lines.push(
       "BEGIN:VEVENT",
@@ -159,7 +159,8 @@ export function calendar(core: Tracker) {
             } as Record<string, string>
           )[e.kind] +
             " — " +
-            e.title,
+            e.title +
+            (e.proposal ? " — " + e.proposal : ""),
         ),
       "URL:" + clean(e.link),
       "END:VEVENT",

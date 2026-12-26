@@ -31,11 +31,3 @@ The tracker's own register format, its preview (match by round id or exact link,
 review, unknown dates unset), apply and replay tests landed (`src/register.ts`, `tests/register.test.ts`). Left: an
 adapter from the team's existing register (such as `state/decision-monitoring.json`) into that format, once its shape
 is known, tested on a synthetic copy of it.
-
-## RM4 — Improve proposal follow-up
-
-**State:** unattended
-**Owner:** lead
-
-- [ ] Add per-proposal calendar reminders. The current calendar follows the round. Test that resolving one submission leaves its sibling's reminder intact.
-- [ ] Link follow-up questions to the relevant proposal and close obsolete reminders when an outcome is confirmed. Keep the decision history visible.
