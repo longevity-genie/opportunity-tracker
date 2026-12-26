@@ -4,7 +4,7 @@ Open work only, in order; the handoff and setup are in [the root ROADMAP.md](../
 
 ## RM3 — Put the shared dashboard into service
 
-**State:** waits until 2026-12-27: desk #268 was closed with no answer and the HTTPS proxy is still not in (checked 2026-12-26 23:10 UTC); asked again in person on the maintainer's return
+**State:** building: the shared core answers at its HTTPS address; left: the GitHub OAuth app and sign-in allowlist for the dashboard, the laptop's client installed, and a backup restore check
 **Owner:** lead
 
 - [ ] Follow the [shared server guide](../README.md#shared-server-with-github-sign-in) on a staging host. Test an allowed and a denied GitHub account, then check concurrent edits from two browsers.

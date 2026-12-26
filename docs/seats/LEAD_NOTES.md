@@ -10,7 +10,7 @@ Seated 2026-12-26. First-seating handoff in progress.
   re-pairing (`bun run pair`) and a new OAuth callback.
 - Paired clients: `server`, `laptop` (the name chrome uses; its client file reaches the laptop privately, never by
   git or the chat).
-- Open, the maintainer's: desk #268 (the Caddy site block, root; then the OAuth app and allowlist; whether an old
+- Live at its HTTPS address since 2026-12-27 (Caddy site added by the maintainer). Open, the maintainer's: the OAuth app and
   board moves over). Default meanwhile: an empty board, headless.
 - The runner's queue watcher (`scripts/watch-queue.ts`, read-only `queue_status`) is in its table and alive; it says
   unknown until the address answers.
