@@ -6,7 +6,7 @@ Seated 2026-12-26. First-seating handoff in progress.
 
 - Running as a user service (unit in the account's systemd user config, copied from `deploy/tracker.service` with
   this clone's path), split mode, dashboard off, data and client files outside the clone, mode 0600.
-- Origin: the server's sslip.io name, the default while the maintainer has not named a domain. Changing it means
+- Origin: opportunities.glucosedao.org (the maintainer, 2026-12-27). Changing it means
   re-pairing (`bun run pair`) and a new OAuth callback.
 - Paired clients: `server`, `laptop` (the name chrome uses; its client file reaches the laptop privately, never by
   git or the chat).
