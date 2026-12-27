@@ -243,6 +243,19 @@ test("doubtful records wait for a person and leave no trace", () => {
   expect(b.core.get("SELECT id FROM opportunity WHERE id='late'")).toBeUndefined()
 })
 
+test("two rounds of one page both arrive, and a round the server already has there is still questioned", () => {
+  using a = fixture()
+  using b = fixture()
+  a.core.manual({ ...round, id: "track-a", title: "Track A" }, "local")
+  a.core.manual({ ...round, id: "track-b", title: "Track B" }, "local")
+  const { records } = everything(a.core)
+  expect(importRecords(b.core, importer, records, false).summary).toMatchObject({ created: 2, review: 0 })
+  expect(importRecords(b.core, importer, records, false).summary).toMatchObject({ unchanged: 2, review: 0 })
+  using c = fixture()
+  c.core.manual({ ...round, id: "older", title: "Track A, 2025" }, "ann")
+  expect(importRecords(c.core, importer, records, false).summary).toMatchObject({ created: 0, review: 2 })
+})
+
 test("a mailbox source arrives paused, with the checkpoint the local reader reached", () => {
   using a = fixture()
   using b = fixture()

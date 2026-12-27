@@ -369,14 +369,23 @@ function addSource(core: Store, by: string, r: z.infer<typeof sourceRecord>): Ou
   }
 }
 
-function addOpportunity(core: Store, by: string, r: Opportunity, dryRun: boolean): Outcome {
+function addOpportunity(
+  core: Store,
+  by: string,
+  r: Opportunity,
+  dryRun: boolean,
+  sent: Set<string>,
+): Outcome {
   const out = { type: r.type, id: r.id, title: r.title }
   const review = (reason: string): Outcome => ({ ...out, status: "review", reason })
   const unknown = r.rubrics.filter((k) => !core.config.rubrics.some((x) => x.id === k))
   if (unknown.length) return review("Category not configured here: " + unknown.join(", "))
   const own = core.get("SELECT * FROM opportunity WHERE id=?", r.id)
   if (own && own.link !== r.link) return review("This id belongs to another link here")
-  const byLink = own ? [own] : core.all("SELECT * FROM opportunity WHERE link=?", r.link)
+  // Rounds the sender itself lists beside this one share its link on purpose, such as two tracks of one page.
+  const byLink = own
+    ? [own]
+    : core.all("SELECT * FROM opportunity WHERE link=?", r.link).filter((x) => !sent.has(x.id))
   // One link can serve several editions, so a different title is a person's call.
   const matches = own ? byLink : byLink.filter((x) => x.title.trim() === r.title)
   if (byLink.length && matches.length !== 1)
@@ -557,13 +566,14 @@ class Undo extends Error {}
 export function importRecords(core: Store, actor: Actor, input: unknown[], dryRun = true) {
   if (core.db.inTransaction) throw new Error("A transfer needs a transaction of its own")
   const records = input.map((r) => transferRecord.parse(r))
+  const sent = new Set(records.flatMap((r) => (r.type === "opportunity" ? [r.id] : [])))
   const refused = new Map<TransferRecord, Outcome>()
   const add = (r: TransferRecord): Outcome =>
     r.type === "profile"
       ? addProfile(core, actor.name, r)
       : r.type === "source"
         ? addSource(core, actor.name, r)
-        : addOpportunity(core, actor.name, r, dryRun)
+        : addOpportunity(core, actor.name, r, dryRun, sent)
   const pass = () => {
     let results: Outcome[] | undefined
     try {
