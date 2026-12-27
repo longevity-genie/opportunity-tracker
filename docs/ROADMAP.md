@@ -2,18 +2,6 @@
 
 Open work only, in order; the handoff and setup are in [the root ROADMAP.md](../ROADMAP.md). Each item is `## RMn — title` with its state and owner (the seats kit's plan watcher reads them). A done item leaves this file; [the changelog](CHANGELOG.md) says what landed.
 
-## RM6 — The data model, from the first real move
-
-**State:** building: one status per call, the turned-down reason and proposal outcomes live 2026-12-27; next profile links, then directions and past projects
-**Owner:** lead
-
-The maintainer, 2026-12-27: "based on our session you together with the server lead should think about updating
-plugin prompts, database structure and so on as well as UI". Database, in order: one status per call that follows its
-furthest proposal (computed, never written over a person's status); the reason a call was turned down, as a field;
-proposal outcomes that can be "not recorded" or "reported by a person, no receipt", with amount, conditions and tasks
-due; profile links as fields; directions and past projects as records linked to people, calls and proposals. Each with
-a migration and an upgrade test.
-
 ## RM7 — Applications, Team and Directions pages
 
 **State:** building: Applications and Team landed 2026-12-27; left: Directions once its records exist
