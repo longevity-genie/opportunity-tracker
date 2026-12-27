@@ -103,7 +103,7 @@ reason gets argued away at 2 a.m.
 src/         the core: model, store, migrations, coordinator (jobs, evidence), MCP and HTTP server, auth
 web/         the dashboard (Tabulator board, forms, table controls)
 plugin/      the Claude Code and Codex plugin: MCP bridge, connect.ts, skills tracker-run, tracker-chrome,
-             tracker-setup, tracker-update
+             tracker-setup, tracker-update, tracker-fill
 config/      shared rubrics and the example profile; a team's real catalog and profile stay outside git
 scripts/     build, UI test, pairing, source preparation
 tests/       bun tests on synthetic fixtures

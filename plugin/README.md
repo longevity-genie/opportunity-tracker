@@ -14,4 +14,6 @@ From a published checkout, Claude Code can install the plugin with the following
 
 To join a team after working alone, ask tracker-setup to move your local tracker to the shared server. You see a preview first, and nothing the server already has is changed.
 
+To start with what your team already has, ask tracker-fill to read its folders, old lists and public profiles. It imports the people, projects and past applications, including the rejected ones.
+
 Use tracker-update to apply a specific change to a list or reconcile a message with an existing opportunity. The tracker-run skill uses the same matching and evidence rules for scheduled server sources.

@@ -1,0 +1,47 @@
+---
+name: tracker-fill
+description: Fill an opportunity tracker from what a team already has. Read its Drive folder, old spreadsheet, earlier tracker, GitHub organisations and public profiles, then import the team, its projects and its submitted, won, rejected and turned-down applications.
+---
+
+Use this when a team starts with the tracker or says its people, projects or past applications are missing. For changing a few known rows use tracker-update. For moving a whole local tracker use tracker-setup.
+
+The user's request covers the whole job. Read, prepare, preview, import and read back without stopping for permission. Keep the questions for the end, in one short list, and only for facts nothing you can read settles.
+
+1. Check tracker_connection. An import needs an import client file, by default ~/.config/opportunity-tracker/importer.json. Never display it. If it is missing, name the command in tracker-setup that makes one.
+2. Collect. Read everything the user pointed to before asking about any of it.
+   - Folders of applications: list every folder, then open the documents. A folder name such as "submitted" or "won" is evidence of status, weaker than a receipt or an organiser's message.
+   - An old sheet or tracker: read archive and hidden tabs too. Rejected and turned-down calls live there, with the reasons people wrote.
+   - The team: applications name the applicants. Members and recent contributors of the team's GitHub organisations show who is active. LinkedIn and Google Scholar add roles and publications, read through the user's own browser session if they offered it. Someone with a similar name is not a match until a second fact agrees.
+3. Decide what each record says.
+   - One opportunity per call and edition, with the organiser's link. Search for a missing link. If none is found, list the call at the end and leave it out.
+   - One proposal per project submitted to it, with its own status, applicants, draft links, submission date and next check.
+   - Leave an unknown date empty and say "not recorded" in the notes. Say who reported a fact that has no receipt. Silence from an organiser is not a rejection.
+   - A call the team turned down is an opportunity with status `excluded` (cannot apply) or `passed` (chose not to), its reason in `condition` and the team's own comment as a note.
+   - Projects and lines of work, scientific and artistic, are profiles of kind `team`. In `expertise` write what is done, in `notes` what it could connect to. Link the people to them through `groups`.
+   - Leave out phone numbers, addresses, health details, mailbox ids and anything private about a person.
+4. Write the records to one JSON file outside version control and preview it:
+
+   ```sh
+   bun --no-env-file /absolute/path/to/plugin/move.ts preview --file /absolute/path/records.json
+   ```
+
+   Check that calls already on the board show as completed rather than new. Fix what is left for review: usually the same link under another title, so take the board's own title and id from list_opportunities.
+5. Run it again with `apply`. The import only adds, and the same file sent twice adds nothing. If the server is set to ask for approval, a person gives it on the dashboard. Never approve for them.
+6. Report in a few lines: people, submitted, won, rejected, turned down, and what you left out. Then the questions that are left.
+
+## Records
+
+A JSON list with profiles first, groups before the people in them. Leave out whatever is empty. Rubric ids come from tracker_context or the server's catalog. Ids are made from names, links and titles, so keep those the same between runs, or give an `id` yourself.
+
+Proposal statuses are draft, in_review, ready, submitted, waitlisted, accepted, rejected and withdrawn. Dates are YYYY-MM-DD. This example is fictional.
+
+```json
+[
+  {"type":"profile","id":"team-tides","kind":"team","name":"Tide Lab","expertise":"Low-cost water sensors","notes":"Connects to: citizen science, coastal art","rubrics":["research"]},
+  {"type":"profile","kind":"member","name":"Mara Example","affiliation":"Example University","groups":[{"id":"team-tides","kind":"team","name":"Tide Lab"}]},
+  {"type":"opportunity","title":"Coast Fund 2027","link":"https://example.org/coast-2027","rubrics":["research"],
+   "tracking":{"status":"submitted"},
+   "proposals":[{"title":"Sensors for small harbours","status":"submitted","submitted":"2026-11-03","decision_to":"2027-02-28","next_check":"2027-02-14",
+     "applicants":[{"kind":"member","name":"Mara Example"}],"drafts":[{"label":"Drive folder","url":"https://example.org/drafts"}],"notes":"Receipt of 3 November 2026."}]}
+]
+```

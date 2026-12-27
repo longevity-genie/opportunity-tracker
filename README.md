@@ -179,6 +179,10 @@ TRACKER_CATALOG=.data/catalog.json TRACKER_DATA=.data/staging bun run start --da
 
 Review the suggested category sets, frequency and access rules before enabling a source. Compound schedules retain the original wording in the instructions. Shared roots, unconfirmed connector targets and retired records are flagged for reconciliation. The converter does not copy active account sessions or assume a complete historical scan.
 
+## Fill the tracker from what a team already has
+
+Ask Claude Code or Codex to use **tracker-fill** and name the places to read, such as a Drive folder of applications, an old spreadsheet or your GitHub organisations. It writes people, projects and past applications to one JSON file and imports that with `bun run move preview --file /absolute/path/records.json`, then `apply`. [The skill](plugin/skills/tracker-fill/SKILL.md) shows the format. This needs the import client described below. Keep the file outside git.
+
 ## Move a local tracker to a shared server
 
 You can start alone with a local tracker and join a team's server later. The move reads the local tracker, shows what would change on the shared board, then adds what the server lacks. It never changes an entry the server already has, and never changes the local tracker.

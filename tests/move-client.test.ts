@@ -129,6 +129,29 @@ test("a move over TLS with the real client: preview, approval, apply, read back,
     const direct = await move("apply")
     expect(direct.err).toBe("")
     expect(direct.out).toContain("Read back: 131 of 131")
+
+    // The records shown in the tracker-fill skill, sent as a file: short records are completed, a replay adds nothing.
+    const skill = readFileSync(join(import.meta.dir, "../plugin/skills/tracker-fill/SKILL.md"), "utf8")
+    const records = JSON.parse(skill.match(/```json\n([\s\S]+?)```/)![1])
+    for (const r of records) if (r.rubrics) r.rubrics = ["calls"]
+    const prepared = join(shared.folder, "records.json")
+    writeFileSync(prepared, JSON.stringify(records))
+    const fill = (command: string) => plugin("move.ts", command, "--file", prepared, "--to", file("importer"))
+    const shown = await fill("preview")
+    expect(shown.err).toBe("")
+    expect(shown.out).toContain(records.length + " new, 0 completed")
+    expect((await fill("apply")).out).toContain("Read back: 1 of 1")
+    expect(shared.core.proposals()).toMatchObject([
+      { title: records[2].proposals[0].title, status: "submitted", submitted: "2026-11-03" },
+    ])
+    const mara = shared.core.directory().find((p) => p.name === records[1].name)!
+    expect(mara.groups).toEqual([records[0].id])
+    expect((await fill("preview")).out).toContain(`0 new, 0 completed, ${records.length} already there`)
+    writeFileSync(prepared, "{}")
+    expect((await fill("preview")).err).toContain("JSON list")
+    expect((await plugin("move.ts", "preview", "--file", prepared, "--from", local.origin)).err).toContain(
+      "not both",
+    )
   } finally {
     await Promise.all([here.stop(true), there.stop(true)])
   }

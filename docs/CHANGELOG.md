@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- A new skill, tracker-fill (0.4.0), fills a tracker from what a team already has: its folders, old lists, GitHub
+  organisations and public profiles give the people, projects and applications, with the rejected and turned-down ones.
+  `move preview --file` and `move apply --file` send a prepared JSON list of records straight to the server, fill in
+  what the list leaves empty, and add nothing twice when it is sent again.
+
 - Imports need no approval by default: a client previews, then applies. `TRACKER_IMPORT_APPROVAL=1` on the server turns
   approval on, and its question then names what would be added, completed, left alone or set aside instead of giving
   counts only. A question still waiting closes when its import is applied, and an import a person declined stays
