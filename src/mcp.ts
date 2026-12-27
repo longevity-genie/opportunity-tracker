@@ -33,7 +33,7 @@ type Connection = {
 }
 
 export async function mcp(req: Request, core: Tracker, actor: Actor, connection: Connection) {
-  const server = new McpServer({ name: "opportunity-tracker", version: "0.4.0" })
+  const server = new McpServer({ name: "opportunity-tracker", version: "0.4.1" })
   if (actor.role !== "import") {
     server.registerTool(
       "claim_job",
@@ -82,7 +82,7 @@ export async function mcp(req: Request, core: Tracker, actor: Actor, connection:
       "tracker_context",
       {
         description:
-          "Read configured rubrics, team profiles, source coverage and unanswered human questions.",
+          "Read configured rubrics, team profiles and projects, calls the team turned down and why, earlier results, source coverage and unanswered human questions.",
         inputSchema: {},
       },
       () =>
@@ -115,6 +115,7 @@ export async function mcp(req: Request, core: Tracker, actor: Actor, connection:
                 channel,
               }),
             ),
+          ...core.experience(),
           rubrics: core.config.rubrics,
           profiles: core.activeProfiles,
           sources: core.health(),

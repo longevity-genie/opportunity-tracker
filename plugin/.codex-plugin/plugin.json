@@ -1,6 +1,6 @@
 {
   "name": "opportunity-tracker",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Run scheduled opportunity checks, verify leads and use Chrome for assigned sources.",
   "author": {"name": "Longevity Genie"},
   "license": "AGPL-3.0-only",

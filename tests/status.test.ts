@@ -65,3 +65,39 @@ test("the reason a call was turned down is kept, shown on the board and carried 
   c.change("me", { type: "track", id: again.id, revision: again.revision, status: "passed", priority: 2 })
   expect(c.board("me")[0].declined_reason).toBe("Needs a US entity")
 })
+
+test("a search is given the refused calls with their reasons, and how earlier proposals ended", () => {
+  using f = fixture()
+  const c = f.core
+  const add = (n: number, track: Record<string, unknown>, comment?: string) => {
+    const id = "call-" + n
+    c.manual({ ...round, id, title: "Call " + n, link: "https://example.org/call/" + n }, "me")
+    c.change("me", { type: "track", id, revision: 0, ...track } as any)
+    if (comment) c.change("me", { type: "comment", id, body: comment })
+    f.advance(1)
+  }
+  add(1, { status: "passed", declined_reason: "Needs relocation", condition: "Old note" })
+  add(2, { status: "excluded", condition: "Needs co-funding" })
+  add(3, { status: "passed" }, "No cash and no date")
+  add(4, { status: "new", condition: "Check the age limit" })
+  const propose = (id: string, title: string, status: string) =>
+    c.change("me", { type: "proposal", id, revision: 0, title, status, applicants: [], drafts: [] } as any)
+  propose("call-4", "Won one", "accepted")
+  propose("call-4", "Lost one", "rejected")
+  propose("call-4", "Still a draft", "draft")
+
+  const e = c.experience()
+  expect(e.turned_down.map((r) => [r.id, r.reason, r.comments])).toEqual([
+    ["call-3", null, ["No cash and no date"]],
+    ["call-2", "Needs co-funding", []],
+    ["call-1", "Needs relocation", []],
+  ])
+  expect(e.decided_proposals.map((p) => [p.call, p.title, p.status]).sort()).toEqual([
+    ["Call 4", "Lost one", "rejected"],
+    ["Call 4", "Won one", "accepted"],
+  ])
+  const short = c.experience(1)
+  expect(short.turned_down).toHaveLength(1)
+  expect(short.turned_down_total).toBe(3)
+  expect(short.decided_total).toBe(2)
+})

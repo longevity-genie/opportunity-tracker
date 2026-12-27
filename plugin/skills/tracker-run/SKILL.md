@@ -14,7 +14,17 @@ Check tracker_connection before working. If the user named another destination, 
 5. For each validated read send record_attempt with validated true, outcome ok, item count, complete cursor if known, and structured calls. Use a stable id per organiser, programme and round. Reuse an existing id for updates. Apply the source's rubric ids. Keep discovery titles as leads until a primary source verifies them. Use only observed fields. Use deadline_date for an untimed date, deadline_utc for a known instant, and deadline_local for the published wording. Preserve uncertainty and mark internal follow-ups. Missing eligibility information gives unknown. Use assess_fit to evaluate confirmed rounds collected by Chrome. Keep fits separate from human tracking. Use known project ids from tracker_context. Report observations of results using result on check_outcome. Silence never implies rejection.
 6. Respect may_leave. For facts send structured facts only. For facts+excerpt include at most 1,500 relevant characters. For full, exclude credentials and unrelated personal data. Never copy session data. Use ask_team for a decision only a human can make.
 7. For an explicitly enabled calendar job, confirm access to the authorized target calendar. Reconcile by operation_id before any write, use the same event id for changes or removals, and call confirm_operation with the provider id. When access or authorization is missing, raise a question and stop. Never send reports or contact people unless the user authorized that action.
-8. Summarize urgent and submitted calls, changes, open questions, source coverage and pending Chrome jobs. Respect the requested run budget and leave other jobs in the queue.
+8. Finish the run without asking for permission for steps this skill already gives. Ask only what no source settles, with ask_team, once. Use call_status when saying where a call stands. Summarize urgent and submitted calls, changes, open questions, source coverage and pending Chrome jobs. Respect the requested run budget and leave other jobs in the queue.
+
+## Match calls to what the team does
+
+Read three parts of tracker_context before judging a call.
+
+* `directory`: groups of kind `team` are the team's projects and lines of work, scientific and artistic. `expertise` says what is done and `notes` what it could connect to. Name the project a call fits, and the people linked to it, in the reason of assess_fit. A call that joins two projects, such as science and art, is worth saying so.
+* `turned_down`: calls the team refused, with its reason or comments. Apply a reason only where the new call has the same obstacle, checked on its own page: a required relocation, a fee, co-funding the team cannot raise, a career stage. Then record the call with that obstacle and name the earlier call it resembles. Never drop a call silently, and never treat a refusal of one edition as a refusal of the programme when the obstacle is gone.
+* `decided_proposals`: what was accepted or rejected before. A win shows a kind of funder worth searching for more. A rejection is no reason to skip the next edition.
+
+The lists hold the newest entries. When `turned_down_total` or `decided_total` is larger, look up the rest with list_opportunities. An empty reason means unknown, so do not invent one.
 
 ## Call records and channel updates
 

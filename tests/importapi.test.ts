@@ -82,6 +82,8 @@ test("roles are set per client; an import client gets import tools only and neve
   expect(browser).not.toContain("list_opportunities")
   expect(browser).not.toContain("import_upload")
   expect(await tools("s".repeat(32))).not.toContain("import_apply")
+  const context = await call(route, "s".repeat(32), "tools/call", { name: "tracker_context", arguments: {} })
+  expect(JSON.parse(context.result.content[0].text)).toMatchObject({ turned_down: [], decided_total: 0 })
   f.core.tick()
   expect(f.core.claim(importer)).toBeNull()
   expect(f.core.pending(importer).open).toBe(0)
