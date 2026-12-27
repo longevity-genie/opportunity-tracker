@@ -451,8 +451,17 @@ export class Store {
         }) as Profile,
     )
   }
-  private profileChange(user: string, m: Extract<Mutation, { type: "profile" | "remove_profile" }>) {
-    const id = m.id ?? crypto.randomUUID()
+  // A transfer keeps the entry's own id, so applicants and later transfers still find it.
+  importProfile(user: string, m: Extract<Mutation, { type: "profile" }>, id: string) {
+    check(!m.id && !this.get("SELECT id FROM directory WHERE id=?", id), "Directory entry exists", 409)
+    return this.profileChange(user, m, id)
+  }
+  private profileChange(
+    user: string,
+    m: Extract<Mutation, { type: "profile" | "remove_profile" }>,
+    newId?: string,
+  ) {
+    const id = m.id ?? newId ?? crypto.randomUUID()
     const old = this.get("SELECT * FROM directory WHERE id=?", id)
     check(
       m.id ? old?.revision === m.revision : m.revision === 0,

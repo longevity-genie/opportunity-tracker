@@ -4,6 +4,13 @@ Newest first.
 
 ## Unreleased
 
+- Moving a tracker's data into another one, the core of it (`src/transfer.ts`; not yet reachable over the API).
+  `exportRecords` reads people and groups, dashboard sources with the checkpoint they reached, and each opportunity
+  whole: current facts, tracking, submissions, comments, feedback, fit, proposals with drafts, questions with answers.
+  `importRecords` adds what the receiver lacks and never changes what it has; it reports each record as created, merged,
+  unchanged, kept or for review. A preview is the same import rolled back, a replay adds nothing, mailbox and sign-in
+  sources arrive paused, and comment authors are marked with the client that sent them. What stays behind is counted:
+  personal saved marks, calendar events, earlier versions of facts, questions about no opportunity, catalog sources.
 - Import over the API while the core runs (schema 4). A client's role is set per client in the clients file
   (`{ "sha256": ..., "role": "import" }`; a bare hash keeps the old rule), and `bun run pair --add ORIGIN
   importer:import --clients FILE` adds one without re-keying the rest. An import client gets `import_upload`,
