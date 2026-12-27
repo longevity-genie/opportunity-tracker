@@ -34,11 +34,12 @@ One line per run, newest first: when (UTC), jobs claimed, ok, escalated, failed,
   Nebius grants, open all year with monthly reviews, since a date would show the call as closed.
 - The board lists at most 100 rows a page: page to `total` before saying a call is missing.
 - To repeat a check now: `schedule_check` with the `source_id`, which the server client has.
-- Open, with the lead: the `fallback` still needs a source that really blocks the server.
+- The `fallback` works on real sources: a page refused over HTTP and in the clean browser went to the laptop by itself.
 
 ## Failed on the server, for chrome
 
-None yet. One line each: source, outcome, method tried, whether a `fallback` took it.
+59 of the 500 public sources, 2026-12-27: all are open `browser_session` jobs in the queue, which is the list. Most are
+security checks; seven only gave a shell, three broke the connection for an unknown reason, two profiles need an account.
 
 ## How a failed public read moves on (src/coordinator.ts, read 2026-12-26)
 
@@ -55,3 +56,17 @@ None yet. One line each: source, outcome, method tried, whether a `fallback` too
 - `deploy/tracker-worker.timer` and `.service` (an hourly Codex worker): kept in the repository as the product's
   example for other installations, not installed here. Beside this seat it would be a second worker on one queue.
 - Nothing else of this seat's to retire or move: no `.claude/` hooks, wakers or inbox scripts.
+
+## The run over the 500 public sources, 2026-12-27
+
+- 493 done: 434 read, 59 to the laptop, none failed. 33 new calls on the board and 7 leads; no older call changed.
+- Seven left open on purpose, for the lead: an attempt would only burn the four claims. The address is gone:
+  Edinburgh Responsible NLP (now /how-to-apply/), Creative Europe (now /funding/calls), Wissenschaftskolleg (now
+  /en/becoming-a-fellow/wiko-early-career-calls), Camargo (now /fr/residences/programmes), Anthropic Fellows (no new
+  address found). Offline over the holidays: Knowledge4Policy, New European Bauhaus Prizes (until 3 January).
+- The EU portal's bare list is over 10,000 rows and shows nothing useful. Filter it in the address: `keywords`,
+  `status=31094501,31094502` (open and coming), `sortBy=deadlineDate`, `pageSize=50`, in the clean browser. Its
+  `competitive-calls` list is an archive that ends in 2024.
+- Many list pages were read on their first page only; the job's detail says so each time. That is not "nothing new".
+- Before adding a lead, search the board by title as well as by link: three of mine were calls already there under
+  another link. A lead can be closed with `state: duplicate` and `duplicate_of`, by a job of a non-discovery source.
