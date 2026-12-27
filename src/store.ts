@@ -40,7 +40,7 @@ export class Store {
     this.team = config.audience.id
     this.db.exec("PRAGMA foreign_keys=ON")
     const version = this.get("PRAGMA user_version")!.user_version
-    const latest = 8
+    const latest = 9
     check(version >= 0 && version <= latest, "Unsupported database version")
     if (version < latest)
       this.atomic(() => {
@@ -497,12 +497,13 @@ export class Store {
   directory(): Profile[] {
     const links = this.all("SELECT * FROM membership")
     return this.all(
-      "SELECT id,kind,name,affiliation,expertise,notes,rubrics,revision FROM directory ORDER BY name",
+      "SELECT id,kind,name,affiliation,expertise,notes,rubrics,links,revision FROM directory ORDER BY name",
     ).map(
       (r) =>
         ({
           ...r,
           rubrics: JSON.parse(r.rubrics),
+          links: JSON.parse(r.links ?? "[]"),
           groups: links.filter((l) => l.member_id === r.id).map((l) => l.group_id),
         }) as Profile,
     )
@@ -541,9 +542,9 @@ export class Store {
       )
       check(m.kind === "member" || !m.groups.length, "Only people can be assigned to groups")
       this.run(
-        `INSERT INTO directory(id,kind,name,affiliation,expertise,notes,rubrics,revision,updated_by,updated) VALUES(?,?,?,?,?,?,?,?,?,?)
+        `INSERT INTO directory(id,kind,name,affiliation,expertise,notes,rubrics,revision,updated_by,updated,links) VALUES(?,?,?,?,?,?,?,?,?,?,?)
        ON CONFLICT(id) DO UPDATE SET name=excluded.name,affiliation=excluded.affiliation,expertise=excluded.expertise,notes=excluded.notes,
-       rubrics=excluded.rubrics,revision=excluded.revision,updated_by=excluded.updated_by,updated=excluded.updated`,
+       rubrics=excluded.rubrics,revision=excluded.revision,updated_by=excluded.updated_by,updated=excluded.updated,links=excluded.links`,
         id,
         m.kind,
         m.name,
@@ -554,6 +555,7 @@ export class Store {
         m.revision + 1,
         user,
         this.now(),
+        m.links ? JSON.stringify(m.links) : (old?.links ?? "[]"),
       )
       this.run("DELETE FROM membership WHERE member_id=?", id)
       for (const group of new Set(m.groups)) {

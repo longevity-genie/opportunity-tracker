@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import { exportRecords, importRecords } from "../src/transfer"
+import { mutation } from "../src/model"
 import { fixture, round } from "./fixture"
 
 const won = {
@@ -59,4 +60,48 @@ test("outcome fields travel with a tracker's export into another one", () => {
   // Sent again, the same proposal reads as unchanged.
   const again = importRecords(b.core, { name: "importer", role: "import" }, records, true)
   expect(again.summary.created + again.summary.kept).toBe(0)
+})
+
+test("a person's links are fields, kept by an edit that omits them, and carried in an export", () => {
+  using a = fixture()
+  using b = fixture()
+  const links = [
+    { kind: "github" as const, url: "https://github.com/someone" },
+    { kind: "scholar" as const, url: "https://scholar.google.com/citations?user=x" },
+  ]
+  const id = a.core.change("me", {
+    type: "profile",
+    revision: 0,
+    kind: "member",
+    name: "Ann",
+    groups: [],
+    rubrics: [],
+    links,
+  }) as string
+  expect(a.core.directory().find((p) => p.id === id)!.links).toEqual(links)
+  a.core.change("me", {
+    type: "profile",
+    id,
+    revision: 1,
+    kind: "member",
+    name: "Ann",
+    groups: [],
+    rubrics: [],
+    affiliation: "Lab",
+  })
+  expect(a.core.directory().find((p) => p.id === id)!.links).toEqual(links)
+  expect(() =>
+    mutation.parse({
+      type: "profile",
+      id,
+      revision: 2,
+      kind: "member",
+      name: "Ann",
+      groups: [],
+      rubrics: [],
+      links: [{ kind: "github", url: "not a url" }],
+    }),
+  ).toThrow()
+  importRecords(b.core, { name: "importer", role: "import" }, exportRecords(a.core, 0, 50).records, false)
+  expect(b.core.directory().find((p) => p.name === "Ann")!.links).toEqual(links)
 })

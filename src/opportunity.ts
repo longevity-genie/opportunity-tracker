@@ -35,6 +35,7 @@ export type Applicant = { kind: keyof typeof applicantKinds; name: string; profi
 export type Profile = Applicant & {
   id: string
   revision: number
+  links?: { kind: string; url: string }[]
   affiliation?: string
   expertise?: string
   notes?: string

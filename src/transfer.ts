@@ -11,6 +11,7 @@ import {
   id,
   mutation,
   Problem,
+  profileLinks,
   proposalResult,
   source,
   statuses,
@@ -34,6 +35,7 @@ const profileRecord = z.strictObject({
   notes: text.optional(),
   rubrics: z.array(id).max(100),
   groups: z.array(z.strictObject({ id, kind, name: text.max(200) })).max(100),
+  links: profileLinks.optional(),
 })
 const sourceRecord = z.strictObject({ type: z.literal("source"), definition: source })
 const proposalRecord = z.strictObject({
@@ -174,6 +176,7 @@ function profileOf(core: Store, key: string) {
   return profileRecord.parse({
     type: "profile",
     ...pick(p, "id", "kind", "name", "affiliation", "expertise", "notes", "rubrics"),
+    ...(p.links?.length ? { links: p.links } : {}),
     groups: all
       .filter((g) => p.groups.includes(g.id))
       .map((g) => pick(g, "id", "kind", "name"))
@@ -355,7 +358,7 @@ function addProfile(core: Store, by: string, r: z.infer<typeof profileRecord>): 
   const m = mutation.parse({
     type: "profile",
     revision: 0,
-    ...pick(r, "kind", "name", "affiliation", "expertise", "notes"),
+    ...pick(r, "kind", "name", "affiliation", "expertise", "notes", "links"),
     rubrics: known,
     groups: groups.filter(Boolean),
   })

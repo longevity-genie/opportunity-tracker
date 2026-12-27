@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- Profile links as fields (RM6, schema 9): a person's or group's `links`, each `{kind, url}` with kind website,
+  linkedin, github, scholar, orcid or other. In the directory form (one address per line, its kind read from the
+  host), `tracker_context`'s directory and tracker exports; an edit that omits them keeps them.
+
 - The Teams page groups people, projects and directions, and partners. Each card shows skills, notes with working links,
   who works in what, and a count of applications by result that opens them. Application cards show the award, its
   conditions, open tasks by date, and say when a submission or result is reported without a receipt.

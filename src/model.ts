@@ -223,6 +223,8 @@ export const proposalResult = {
     .max(50)
     .optional(),
 }
+export const linkKinds = ["website", "linkedin", "github", "scholar", "orcid", "other"] as const
+export const profileLinks = z.array(z.strictObject({ kind: z.enum(linkKinds), url })).max(20)
 export const mutation = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("source"), definition: source, revision: z.int().nonnegative() }),
   z.strictObject({ type: z.literal("check_source"), source_id: id }),
@@ -308,6 +310,7 @@ export const mutation = z.discriminatedUnion("type", [
     notes: text.optional(),
     groups: z.array(id).max(100),
     rubrics: z.array(id).max(100),
+    links: profileLinks.optional(),
   }),
   z.strictObject({
     type: z.literal("remove_profile"),

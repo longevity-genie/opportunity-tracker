@@ -181,6 +181,7 @@ export function editProfile(data: Data, save: Save, p?: Profile) {
  ${input("Affiliation or role", "affiliation", p?.affiliation)}
  ${area("Expertise", "expertise", p?.expertise, "Research areas, creative practice or capabilities")}
  ${area("Eligibility notes", "notes", p?.notes, "Host conditions, qualifications or unconfirmed requirements")}
+ ${area("Links", "links", (p?.links ?? []).map((l: Row) => l.url).join("\n"), "One per line: site, LinkedIn, GitHub, Scholar, ORCID")}
  ${checkboxes("Suggest for these categories", "rubrics", data.rubrics, p?.rubrics)}
  <small>Only the name and type are required. The team and server worker can read this directory.</small>
  ${p ? '<button type="button" data-remove>Remove from directory</button>' : ""}`,
@@ -193,6 +194,7 @@ export function editProfile(data: Data, save: Save, p?: Profile) {
         kind: p?.kind ?? v.kind,
         groups: kind.value === "member" ? fd.getAll("groups") : [],
         rubrics: fd.getAll("rubrics"),
+        links: profileLinks(v.links ?? ""),
       })
     },
   )
@@ -214,6 +216,24 @@ export function editProfile(data: Data, save: Save, p?: Profile) {
         form.querySelector("[role=alert]")!.textContent = (e as Error).message
       }
     }
+}
+// One address per line; its kind read from the host, else "other".
+export function profileLinks(text: string) {
+  const kinds: [RegExp, string][] = [
+    [/(^|\.)linkedin\.com$/, "linkedin"],
+    [/(^|\.)github\.com$/, "github"],
+    [/^scholar\.google\./, "scholar"],
+    [/(^|\.)orcid\.org$/, "orcid"],
+  ]
+  return text
+    .split("\n")
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .map((url) => {
+      const full = /^https?:\/\//.test(url) ? url : "https://" + url
+      const host = URL.parse(full)?.hostname ?? ""
+      return { kind: kinds.find(([re]) => re.test(host))?.[1] ?? "website", url: full }
+    })
 }
 const basisLabels: Record<string, string> = {
   receipt: "Receipt or notice in hand",
