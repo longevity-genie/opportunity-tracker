@@ -1,23 +1,35 @@
 # CHROME notes
 
-First seated 2026-12-27. First-seating handoff in progress; no job claimed, no lease held, no catch-up run yet.
+State on 2026-12-27, late evening. No job claimed, no lease held.
 
 ## Model
 
-- Opus 5.6, not Sonnet: the maintainer, 2026-12-27, "let it be opus 5.6". It amends D3 for this seat only. The seat
-  table still says Sonnet, so punch-in reports a mismatch until the table's master on the desk is changed.
+- Opus 5.6, not Sonnet: the maintainer, "let it be opus 5.6". The seat table still says Sonnet, so punch-in reports a
+  mismatch until the table's master on the desk is changed.
 
-## Moving a local tracker to the server (2026-12-27)
+## Split with the lead
 
-- Split with the lead: this seat owns `src/transfer.ts`, `plugin/move.ts` and the plugin's instructions; the lead owns
-  `src/importapi.ts`, `src/mcp.ts`, migrations and deployment. Live on the server since 9d12275.
-- The old list was rehearsed on the laptop only: 474 of 474 arrive, a second run adds nothing. It goes through a local
-  tracker (`import-sheet --apply`), then `move preview` and `move apply`.
-- Waiting on the maintainer's own yes: fetching the import key, and uploading the old list for a preview. A forwarded
-  message is not that yes. Asked on the desk, longevity-genie/desk#274; the default is that nothing is uploaded.
-- Chrome to the live server works: job 3 (example.org) claimed, read and recorded on 2026-12-27, 0 items. Not proven
-  live yet: a page that lists a call, so a new opportunity reaching the board from Chrome.
+- Lead: database, migrations, deployment. This seat: the skills, the import path (`src/transfer.ts`, `src/importapi.ts`,
+  `plugin/move.ts`) and the dashboard pages. Name a page to the lead before starting it.
+- After a push, ask the lead to deploy, then check the live site from outside before telling the maintainer.
+
+## On the live board
+
+- The old list with its sources (paused), the team, its projects and the past applications. Imports need no approval.
+- The prepared records are private, in `.data/old-list/` (`team.ts` writes `team.json`; `shot.ts` photographs the pages
+  with them on a throwaway copy). An import never changes what the board has; corrections go through the lead.
+
+## Open
+
+- Directions page, once the lead's records for directions and past projects exist; then tracker-run and tracker-fill
+  should read and write those records instead of profiles of kind `team`.
+- Asked of the lead, not yet confirmed: the runner's plugin updated on the server; award, conditions and the task due
+  2027-01-18 set on the ATTD startup grant; links moved out of the notes on ten entries.
+- Not proven live: a page that lists a call, read through Chrome and reaching the board.
+- Sources arrived paused, to be enabled in batches; 101 registry entries were held back for unclear addresses.
+- Unidentified in the team's Drive: the folder "Azuga 20 Nov ai eval" (the maintainer does not know it either).
+
+## Learned
+
 - The embedded database fails to roll back to a savepoint in larger transactions ("page is pinned"): use whole ones.
-- The team, its projects and its past applications are on the live board since 2026-12-27, sent with `move --file`; the
-  prepared records stay in the private `.data/old-list/`. Next: search and matching that read the directions and the
-  turned-down reasons, once the lead's fields exist; then a page (Team, Applications or Directions), claimed with the lead first.
+- The installed kit's auto-mode allow rules are the maintainer's to apply, never this seat's.
