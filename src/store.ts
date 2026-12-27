@@ -26,6 +26,8 @@ export class Store {
   readonly activeProfiles: ReturnType<typeof profiles.parse>
   readonly db: Database
   readonly team: string
+  // Whether an import waits for a person's approval on the dashboard (TRACKER_IMPORT_APPROVAL=1). Off by default.
+  importApproval = false
   constructor(
     readonly folder: string,
     readonly config: Catalog,

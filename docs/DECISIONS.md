@@ -35,3 +35,10 @@ a stopped server and replaces the team's board instead of joining it.
 
 The maintainer, seating it: "let it be opus 5.6". Amends D3 for the chrome seat only; the lead and the runner keep
 their models. Rejected: Sonnet, as D3 had it for this seat.
+
+## D6 — Imports need no approval by default (2026-12-27)
+
+The maintainer: "why the fuck should I approve everything, can we put no-approval mode by default with possibility to
+change it? Also, approval question was useless anyways as it gave very little info". Amends D4, whose approval step
+the seats had added and the maintainer had not asked for. An import only adds, and only an import client can send one.
+`TRACKER_IMPORT_APPROVAL=1` turns approval on. Rejected: approval always on, which stops decided work until someone is there.

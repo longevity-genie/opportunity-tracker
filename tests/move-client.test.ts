@@ -20,6 +20,7 @@ const approve = (core: Core, verdict: "approved" | "declined" = "approved") => {
 test("a move over TLS with the real client: preview, approval, apply, read back, worker roles kept out", async () => {
   using mine = fixture()
   using shared = fixture()
+  shared.core.importApproval = true
   // Long comments make the upload span several requests under the server's 1 MB limit.
   mine.core.atomic(() => {
     for (let i = 0; i < 130; i++) {
@@ -97,6 +98,7 @@ test("a move over TLS with the real client: preview, approval, apply, read back,
     const preview = await move("preview")
     expect(preview.err).toBe("")
     expect(preview.out).toContain("130 new")
+    expect(preview.out).toContain("approve the import on")
     expect(requests).toBeGreaterThan(3)
     expect(shared.core.board("ann")).toHaveLength(0)
     const early = await move("apply")
@@ -119,6 +121,14 @@ test("a move over TLS with the real client: preview, approval, apply, read back,
     // Moving again finds everything in place.
     const again = await move("preview")
     expect(again.out).toContain("0 new, 0 completed, 130 already there")
+
+    // A server left on its default asks nobody: preview, then apply.
+    shared.core.importApproval = false
+    mine.core.manual({ ...round, id: "late", title: "Late call", link: "https://example.org/late" }, "local")
+    expect((await move("preview")).out).toContain("Next: run move apply.")
+    const direct = await move("apply")
+    expect(direct.err).toBe("")
+    expect(direct.out).toContain("Read back: 131 of 131")
   } finally {
     await Promise.all([here.stop(true), there.stop(true)])
   }

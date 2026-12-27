@@ -4,6 +4,12 @@ Newest first.
 
 ## Unreleased
 
+- Imports need no approval by default: a client previews, then applies. `TRACKER_IMPORT_APPROVAL=1` on the server turns
+  approval on, and its question then names what would be added, completed, left alone or set aside instead of giving
+  counts only. A question still waiting closes when its import is applied, and an import a person declined stays
+  declined. The maintainer, 2026-12-27: "why the fuck should I approve everything, can we put no-approval mode by
+  default with possibility to change it? Also, approval question was useless anyways as it gave very little info".
+
 - An entry an import sets aside is asked on the dashboard (schema 6): the Questions page names it, the reason in
   words and the rounds it collided with, with buttons **Same call as …** (its notes, status and comments are added to
   that round where it has none), **Different call: add it** (a round of its own) and **Skip**. The answer is carried

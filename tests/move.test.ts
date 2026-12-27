@@ -46,6 +46,7 @@ const approve = (core: ReturnType<typeof fixture>["core"]) => {
 test("a local tracker moves onto the server: preview writes nothing, apply after approval, replay adds nothing", () => {
   using local = fixture()
   using server = fixture()
+  server.core.importApproval = true
   localBoard(local)
   const records = exported(local.core)
   expect(records.length).toBeGreaterThanOrEqual(2)
@@ -57,6 +58,10 @@ test("a local tracker moves onto the server: preview writes nothing, apply after
 
   const p = previewBatch(server.core, importer, first.batch)
   expect(p.approval).toBe("waiting")
+  // The question names what would change, not only how many.
+  const asked = server.core.get("SELECT * FROM open_question WHERE raised_by='import'")!
+  expect(asked.reason).toContain("New opportunities (2): ")
+  for (const title of ["Round one", "Round two"]) expect(asked.reason).toContain(title)
   expect(server.core.board("alice")).toHaveLength(0)
   expect(server.core.proposals()).toHaveLength(0)
   expect(() => applyBatch(server.core, importer, first.batch)).toThrow("Waiting for approval")
@@ -86,6 +91,7 @@ test("a local tracker moves onto the server: preview writes nothing, apply after
 test("apply refuses when the board changed the result after the approved preview", () => {
   using local = fixture()
   using server = fixture()
+  server.core.importApproval = true
   localBoard(local)
   const records = exported(local.core)
   const b = upload(server.core, importer, { kind: "records", records })
@@ -106,6 +112,7 @@ test("apply refuses when the board changed the result after the approved preview
 test("a new preview replaces a waiting one: only the current approval stays open", () => {
   using local = fixture()
   using server = fixture()
+  server.core.importApproval = true
   localBoard(local)
   const b = upload(server.core, importer, { kind: "records", records: exported(local.core) })
   previewBatch(server.core, importer, b.batch)
@@ -124,6 +131,7 @@ test("an entry set aside by an import is asked on the dashboard and settled by t
   for (const choice of ["same", "separate", "skip"] as const) {
     using local = fixture()
     using server = fixture()
+    server.core.importApproval = true
     localBoard(local)
     // The server already has the same link under another title, found by its own read.
     server.core.manual({ ...round, id: "found-1", title: "Round one, as read" }, "server")
@@ -171,4 +179,49 @@ test("an entry set aside by an import is asked on the dashboard and settled by t
     expect(server.core.all("SELECT * FROM open_question WHERE raised_by='import-review'")).toHaveLength(0)
     expect(resolveReview(server.core, q.id)).toBeNull()
   }
+})
+
+test("by default an import needs no approval: no question, and a board that moved on is no obstacle", () => {
+  using local = fixture()
+  using server = fixture()
+  localBoard(local)
+  const records = exported(local.core)
+  const b = upload(server.core, importer, { kind: "records", records })
+  expect(previewBatch(server.core, importer, b.batch).approval).toBe("not_needed")
+  expect(server.core.all("SELECT * FROM question")).toHaveLength(0)
+  expect(server.core.board("alice")).toHaveLength(0)
+  server.core.manual(round, "alice")
+  expect(applyBatch(server.core, importer, b.batch).already).toBe(false)
+  expect(server.core.board("alice")).toHaveLength(2)
+})
+
+test("changing the approval setting: a waiting question closes on apply, a no stands, turning it on asks", () => {
+  using local = fixture()
+  using server = fixture()
+  localBoard(local)
+  const c = server.core
+  const records = exported(local.core)
+  const open = () => c.all("SELECT * FROM open_question WHERE raised_by='import'")
+
+  c.importApproval = true
+  const declined = upload(c, importer, { kind: "records", records })
+  previewBatch(c, importer, declined.batch)
+  c.change("alice", { type: "answer", question: open()[0].id, body: "no", verdict: "declined" })
+  const waiting = upload(c, importer, { kind: "records", records })
+  previewBatch(c, importer, waiting.batch)
+  expect(open()).toHaveLength(1)
+
+  c.importApproval = false
+  expect(() => applyBatch(c, importer, declined.batch)).toThrow("declined")
+  const later = upload(c, importer, { kind: "records", records })
+  expect(previewBatch(c, importer, later.batch).approval).toBe("not_needed")
+  expect(applyBatch(c, importer, waiting.batch).applied).toBeGreaterThan(0)
+  expect(open()).toHaveLength(0)
+
+  // Previewed again while approval is off, so only the setting differs below, not the result.
+  previewBatch(c, importer, later.batch)
+  c.importApproval = true
+  expect(() => applyBatch(c, importer, later.batch)).toThrow("Waiting for approval")
+  expect(previewBatch(c, importer, later.batch).approval).toBe("waiting")
+  expect(open()).toHaveLength(1)
 })

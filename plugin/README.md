@@ -12,6 +12,6 @@ From a published checkout, Claude Code can install the plugin with the following
 /plugin install opportunity-tracker --marketplace longevity-genie/opportunity-tracker
 ```
 
-To join a team after working alone, ask tracker-setup to move your local tracker to the shared server. You see a preview first, a team member approves it on the server’s dashboard, and nothing the server already has is changed.
+To join a team after working alone, ask tracker-setup to move your local tracker to the shared server. You see a preview first, and nothing the server already has is changed.
 
 Use tracker-update to apply a specific change to a list or reconcile a message with an existing opportunity. The tracker-run skill uses the same matching and evidence rules for scheduled server sources.

@@ -19,8 +19,8 @@ When the user has been working locally and joins a shared server, move the data 
 1. The move needs an import client file from whoever runs the server, by default at ~/.config/opportunity-tracker/importer.json. A worker's file is refused. If it is missing, tell the user which file to ask for. On the server it is minted with `bun run pair --add ORIGIN importer:import --clients FILE`. Never ask for its contents in chat.
 2. Keep the local core running. Run `bun --no-env-file /absolute/path/to/plugin/move.ts preview`, with `--from http://127.0.0.1:PORT` and `--to FILE` if they differ from the defaults. This uploads a copy of the local data to that server for the preview, so confirm the destination with the user first. The board itself does not change.
 3. Show the user the counts, everything left for review and what stays on the computer. An unknown category must be added to the server's catalog. A link used there under another title may be another edition, so ask instead of guessing. Fix these and preview again.
-4. A person approves the import on the server's dashboard. Never approve it for them.
-5. Run the same command with `apply`. If it says the board changed, preview again for a new approval. Report the read-back count and every entry it names as missing.
+4. Do what the preview's last line says. Most servers ask for no approval, so go straight to `apply`. If the server is set to ask, a person approves the import on its dashboard. Never approve it for them.
+5. Run the same command with `apply`. If it says the board changed since the approval, preview again. Report the read-back count and every entry it names as missing.
 6. Then select the server with `server` and this computer's own worker file. Leave the local data directory in place as the archive. Sources that arrived paused need an account on the server, or this computer's Chrome worker as their reader, before they are resumed.
 
 The move only adds. Run it again after an interruption, or for data added locally since.
