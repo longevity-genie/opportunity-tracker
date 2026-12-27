@@ -112,7 +112,9 @@ function previewRecords(core: Store, actor: Actor, b: Record<string, any>) {
   const run = dryRun(core, actor, b)
   const resultHash = hash(JSON.stringify(run.results))
   const digest = digestOf(b)
-  const notable = run.results.filter((r) => r.status !== "created" && r.status !== "unchanged")
+  const notable = run.results.filter(
+    (r) => (r.status !== "created" && r.status !== "unchanged") || "reason" in r,
+  )
   const out = { batch: b.id, kind: "records", summary: run.summary, results: notable }
   if (b.previewed && b.digest === digest && b.result_hash === resultHash)
     return { ...out, approval: approval(core, b) }
@@ -123,6 +125,16 @@ function previewRecords(core: Store, actor: Actor, b: Record<string, any>) {
     `${s.created} new, ${s.merged} merged, ${s.unchanged} unchanged, ${s.kept} kept as on the board, ` +
     `${s.review} for review (preview ${resultHash.slice(0, 8)})`
   return core.atomic(() => {
+    // A new preview replaces one still waiting: its question is closed, so only the current one can be approved.
+    if (b.question_id && approval(core, b) === "waiting")
+      core.run(
+        "INSERT INTO answer(question_id,author,body,verdict,created) VALUES(?,?,?,?,?)",
+        b.question_id,
+        "import",
+        "Replaced by a newer preview of this batch",
+        "dismissed",
+        core.now(),
+      )
     const q = core.question(
       body,
       "other",

@@ -102,3 +102,20 @@ test("apply refuses when the board changed the result after the approved preview
   approve(server.core)
   expect(applyBatch(server.core, importer, b.batch).already).toBe(false)
 })
+
+test("a new preview replaces a waiting one: only the current approval stays open", () => {
+  using local = fixture()
+  using server = fixture()
+  localBoard(local)
+  const b = upload(server.core, importer, { kind: "records", records: exported(local.core) })
+  previewBatch(server.core, importer, b.batch)
+  server.core.manual(round, "alice")
+  previewBatch(server.core, importer, b.batch)
+  const open = server.core.all("SELECT * FROM open_question WHERE raised_by='import'")
+  expect(open).toHaveLength(1)
+  expect(server.core.all("SELECT * FROM answer WHERE author='import'")).toMatchObject([
+    { verdict: "dismissed", body: "Replaced by a newer preview of this batch" },
+  ])
+  approve(server.core)
+  expect(applyBatch(server.core, importer, b.batch).already).toBe(false)
+})
