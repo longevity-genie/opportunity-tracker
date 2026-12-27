@@ -8,6 +8,8 @@ Newest first.
   alone: they read the local tracker, upload it in parts, show what would change, wait for approval on the dashboard,
   apply, and read the shared board back. A demo board, a worker's client file and an import client chosen as the default
   target are refused. tracker-setup and the README explain the move and what stays behind.
+- Opportunities that share one link in the sender's own list, such as two tracks of a page, are all moved. Only a link
+  the server already uses under another title is left for review.
 - A refused entry no longer breaks a larger move. The embedded database fails to roll back to a savepoint once a
   transaction grows, so the merge undoes the whole pass and repeats it without the refused entry. Calling it inside
   another transaction is now an error, since a preview would then have been saved.
