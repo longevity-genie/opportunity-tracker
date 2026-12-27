@@ -6,6 +6,9 @@ First seated 2026-12-26. First jobs worked 2026-12-27. No lease held.
 
 One line per run, newest first: when (UTC), jobs claimed, ok, escalated, failed, and why.
 
+- 2026-12-27 03:39: claimed 1, ok 1, escalated 0, failed 0. `nlnet`, the pilot's second pass: ten pages re-read,
+  byte-identical. No duplicate round or alert, and every fact of the 3 calls unchanged. The lead `nlnet-geocommons-2027`
+  became a confirmed call with its deadline (3 March 2027), from its own page, which the first pass had not opened.
 - 2026-12-27 03:37 to 03:38: claimed 2, ok 2, escalated 0, failed 0. `nlnet`: 3 calls and 1 lead. `eit`: 1 call. Both
   read over HTTP with no barrier, so the `fallback` to the laptop was not exercised.
 - 2026-12-26 20:15 to 20:30: no run. The core answers on the server's loopback address, but its HTTPS address fails the
@@ -18,8 +21,11 @@ One line per run, newest first: when (UTC), jobs claimed, ok, escalated, failed,
 - The queue watcher (`scripts/watch-queue.ts`) is armed. The two jobs of 2026-12-27 did not wake this seat: the client was
   not connected yet, the lead's notice that the address answered opened with `info:`, which does not wake, and from 85 %
   of the quota window the kit holds watcher lines. While held, look at `queue_status` at each prompt.
-- Open, with the lead: the pilot's second pass (docs/ROADMAP.md, RM2), which must add no duplicate. Both sources are
-  weekly, and a repeat now needs `check_source`, which a worker client has no tool for.
+- Reported to the lead 2026-12-27, not fixed yet, both reproduced on the synthetic fixture:
+  1. A re-read with identical facts still adds a row to `opportunity_version` (`appendFacts`, src/store.ts).
+  2. The board's `changed` time is wrong: a round nobody re-read takes a later run's time, so `changed_since` returns
+     rounds that did not change. The subquery on `run` in `board()` is at fault; a plain JOIN gives the right time.
+- To repeat a check now: `schedule_check` with the `source_id`, which the server client has.
 - Open, with the lead: the `fallback` still needs a source that really blocks the server.
 
 ## Failed on the server, for chrome
