@@ -40,13 +40,15 @@ export class Store {
     this.team = config.audience.id
     this.db.exec("PRAGMA foreign_keys=ON")
     const version = this.get("PRAGMA user_version")!.user_version
-    const latest = 9
+    const latest = 10
     check(version >= 0 && version <= latest, "Unsupported database version")
     if (version < latest)
       this.atomic(() => {
         if (!version) this.db.exec(readFileSync(join(import.meta.dir, "schema.sql"), "utf8"))
         for (let v = Math.max(version, 1) + 1; v <= latest; v++)
-          this.db.exec(readFileSync(join(import.meta.dir, "migrations/00" + v + ".sql"), "utf8"))
+          this.db.exec(
+            readFileSync(join(import.meta.dir, "migrations/" + String(v).padStart(3, "0") + ".sql"), "utf8"),
+          )
         this.db.exec("PRAGMA user_version=" + latest)
       })
     this.atomic(() => {
@@ -508,6 +510,63 @@ export class Store {
         }) as Profile,
     )
   }
+  // Directions and past projects, each with what it links to.
+  topics(): Row[] {
+    const links = this.all("SELECT * FROM topic_link ORDER BY target_kind,target_id")
+    return this.all("SELECT * FROM topic ORDER BY kind,title").map((t) => ({
+      ...t,
+      rubrics: JSON.parse(t.rubrics),
+      links: links.filter((l) => l.topic_id === t.id).map((l) => ({ kind: l.target_kind, id: l.target_id })),
+    }))
+  }
+  private topicTarget(kind: string, target: string) {
+    const table = { person: "directory", opportunity: "opportunity", proposal: "proposal", topic: "topic" }[
+      kind
+    ]!
+    return !!this.get(`SELECT id FROM ${table} WHERE id=?`, target)
+  }
+  saveTopic(user: string, m: Extract<Mutation, { type: "topic" | "remove_topic" }>, newId?: string) {
+    const id = m.id ?? newId ?? crypto.randomUUID()
+    const old = this.get("SELECT * FROM topic WHERE id=?", id)
+    check(
+      m.id ? old?.revision === m.revision : m.revision === 0 && !old,
+      "This topic changed. Refresh first.",
+      409,
+    )
+    this.run("DELETE FROM topic_link WHERE topic_id=?", id)
+    if (m.type === "remove_topic") {
+      this.run("DELETE FROM topic_link WHERE target_kind='topic' AND target_id=?", id)
+      this.run("DELETE FROM topic WHERE id=?", id)
+      return id
+    }
+    check(!old || old.kind === m.kind, "A direction cannot become a project, or the reverse")
+    check(
+      m.rubrics.every((k) => this.config.rubrics.some((r) => r.id === k)),
+      "Unknown category",
+    )
+    for (const l of m.links) {
+      check(l.kind !== "topic" || l.id !== id, "A topic cannot link to itself")
+      check(this.topicTarget(l.kind, l.id), "Unknown " + l.kind + ": " + l.id)
+    }
+    this.run(
+      `INSERT INTO topic(id,kind,title,summary,period,url,rubrics,revision,updated_by,updated) VALUES(?,?,?,?,?,?,?,?,?,?)
+       ON CONFLICT(id) DO UPDATE SET title=excluded.title,summary=excluded.summary,period=excluded.period,url=excluded.url,
+       rubrics=excluded.rubrics,revision=excluded.revision,updated_by=excluded.updated_by,updated=excluded.updated`,
+      id,
+      m.kind,
+      m.title,
+      m.summary,
+      m.period,
+      m.url,
+      JSON.stringify([...new Set(m.rubrics)]),
+      m.revision + 1,
+      user,
+      this.now(),
+    )
+    for (const l of new Map(m.links.map((l) => [l.kind + "/" + l.id, l])).values())
+      this.run("INSERT INTO topic_link VALUES(?,?,?)", id, l.kind, l.id)
+    return id
+  }
   // A transfer keeps the entry's own id, so applicants and later transfers still find it.
   importProfile(user: string, m: Extract<Mutation, { type: "profile" }>, id: string) {
     check(!m.id && !this.get("SELECT id FROM directory WHERE id=?", id), "Directory entry exists", 409)
@@ -527,6 +586,7 @@ export class Store {
     )
     if (m.type === "remove_profile") {
       this.run("DELETE FROM membership WHERE member_id=? OR group_id=?", id, id)
+      this.run("DELETE FROM topic_link WHERE target_kind='person' AND target_id=?", id)
       this.run("DELETE FROM directory WHERE id=?", id)
     } else {
       check(!old || old.kind === m.kind, "The type of an existing entry cannot change.")
@@ -603,6 +663,7 @@ export class Store {
       if (m.type === "source") return this.saveSource(m.definition, "dashboard", user, m.revision)
       if (m.type === "check_source") throw new Error("Schedule with the coordinator")
       if (m.type === "profile" || m.type === "remove_profile") return this.profileChange(user, m)
+      if (m.type === "topic" || m.type === "remove_topic") return this.saveTopic(user, m)
       if (m.type === "add") {
         const id = crypto.randomUUID()
         const { type, title, link, rubric, priority, applicants, next_action, ...fields } = m

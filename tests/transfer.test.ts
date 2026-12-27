@@ -110,7 +110,7 @@ test("a whole local tracker arrives in an empty one, and exports the same again"
   using a = board()
   using b = fixture()
   const sent = everything(a.core)
-  expect(sent.counts).toEqual({ profiles: 2, sources: 1, opportunities: 3 })
+  expect(sent.counts).toEqual({ profiles: 2, sources: 1, opportunities: 3, topics: 0 })
   expect(sent.stays).toMatchObject({ saved_marks: 1, catalog_sources: 3 })
   const result = importRecords(b.core, importer, sent.records, false)
   expect(result.summary).toMatchObject({ records: sent.total, created: sent.total, review: 0, kept: 0 })

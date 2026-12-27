@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- Directions and past projects (RM6, schema 10): `topic` records (kind direction or project; title, summary, period,
+  address, categories) linked to people, calls, proposals and other topics. Set by the `topic` and `remove_topic`
+  changes; read in `tracker_context` and the dashboard's data; carried in tracker exports, where a link to something
+  the receiving tracker lacks is dropped and said. Migrations from 010 on load by a padded file name.
+
 - Team cards show the profile links as labelled links, and tracker-fill writes them as fields.
 
 - Profile links as fields (RM6, schema 9): a person's or group's `links`, each `{kind, url}` with kind website,

@@ -12,11 +12,13 @@ import {
   mutation,
   Problem,
   profileLinks,
+  topicLink,
   proposalResult,
   source,
   statuses,
   text,
   type Actor,
+  type Mutation,
 } from "./model"
 import { applicantKinds, stages } from "./opportunity"
 import type { Row, Store } from "./store"
@@ -122,7 +124,23 @@ const opportunityRecord = z.strictObject({
     .array(z.strictObject({ fingerprint: z.string().regex(/^[a-f0-9]{64}$/), reference: text.max(700) }))
     .max(1000),
 })
-export const transferRecord = z.discriminatedUnion("type", [profileRecord, sourceRecord, opportunityRecord])
+const topicRecord = z.strictObject({
+  type: z.literal("topic"),
+  id,
+  kind: z.enum(["direction", "project"]),
+  title: text.max(300),
+  summary: text.max(6000).optional(),
+  period: text.max(100).optional(),
+  url: z.url().optional(),
+  rubrics: z.array(id).max(100),
+  links: z.array(topicLink).max(500),
+})
+export const transferRecord = z.discriminatedUnion("type", [
+  profileRecord,
+  sourceRecord,
+  opportunityRecord,
+  topicRecord,
+])
 export type TransferRecord = z.infer<typeof transferRecord>
 type Opportunity = z.infer<typeof opportunityRecord>
 type Person = z.infer<typeof person>
@@ -282,6 +300,20 @@ export function exportRecords(core: Store, offset = 0, limit = 50) {
       read: () => sourceRecord.parse({ type: "source", definition: checkpoint(core, s.definition) }),
     })),
     ...rounds.map((id) => ({ id, read: () => opportunityOf(core, id)! })),
+    // After the people and calls they link to; directions before the projects that serve them.
+    ...core
+      .topics()
+      .sort((a, b) => (a.kind === b.kind ? (a.id < b.id ? -1 : 1) : a.kind === "direction" ? -1 : 1))
+      .map((t) => ({
+        id: t.id,
+        read: () =>
+          topicRecord.parse({
+            type: "topic",
+            ...pick(t, "id", "kind", "title", "summary", "period", "url"),
+            rubrics: t.rubrics,
+            links: t.links,
+          }),
+      })),
   ]
   // One entry an older version wrote loosely is named, and does not hold back the rest.
   const page = readers.slice(offset, offset + limit).map(({ id, read }) => {
@@ -295,7 +327,12 @@ export function exportRecords(core: Store, offset = 0, limit = 50) {
   const count = (sql: string) => core.get(sql)!.n as number
   return {
     total: readers.length,
-    counts: { profiles: profiles.length, sources: sources.length, opportunities: rounds.length },
+    counts: {
+      profiles: profiles.length,
+      sources: sources.length,
+      opportunities: rounds.length,
+      topics: readers.length - profiles.length - sources.length - rounds.length,
+    },
     // Said, never dropped in silence.
     stays: {
       catalog_sources: core.sourceList().length - sources.length,
@@ -387,6 +424,46 @@ function addSource(core: Store, by: string, r: z.infer<typeof sourceRecord>): Ou
     ...out,
     status: "created",
     ...(definition.paused && !d.paused ? { reason: "Paused until this server can read it" } : {}),
+  }
+}
+
+// A direction or past project, with the links whose targets are here; a link to something this tracker lacks is
+// dropped and said.
+function addTopic(core: Store, by: string, r: z.infer<typeof topicRecord>): Outcome {
+  const out = { type: r.type, id: r.id, title: r.title }
+  const old = core.topics().find((t) => t.id === r.id)
+  if (old) {
+    const mine = {
+      ...pick(old, "kind", "title", "summary", "period", "url"),
+      rubrics: old.rubrics,
+      links: old.links,
+    }
+    const theirs = {
+      ...pick(r, "kind", "title", "summary", "period", "url"),
+      rubrics: r.rubrics,
+      links: r.links,
+    }
+    return same(mine, theirs) ? { ...out, status: "unchanged" } : { ...out, status: "kept", kept: ["topic"] }
+  }
+  const table = { person: "directory", opportunity: "opportunity", proposal: "proposal", topic: "topic" }
+  const links = r.links.filter((l) => core.get(`SELECT id FROM ${table[l.kind]} WHERE id=?`, l.id))
+  const rubrics = r.rubrics.filter((k) => core.config.rubrics.some((x) => x.id === k))
+  core.saveTopic(
+    by,
+    {
+      type: "topic",
+      revision: 0,
+      ...pick(r, "kind", "title", "summary", "period", "url"),
+      rubrics,
+      links,
+    } as Extract<Mutation, { type: "topic" }>,
+    r.id,
+  )
+  const dropped = r.links.length - links.length + r.rubrics.length - rubrics.length
+  return {
+    ...out,
+    status: "created",
+    ...(dropped ? { reason: dropped + " links or categories not here were left out" } : {}),
   }
 }
 
@@ -618,7 +695,9 @@ export function importRecords(
       ? addProfile(core, actor.name, r)
       : r.type === "source"
         ? addSource(core, actor.name, r)
-        : addOpportunity(core, actor.name, r, dryRun, sent, resolutions[r.id])
+        : r.type === "topic"
+          ? addTopic(core, actor.name, r)
+          : addOpportunity(core, actor.name, r, dryRun, sent, resolutions[r.id])
   const pass = () => {
     let results: Outcome[] | undefined
     try {

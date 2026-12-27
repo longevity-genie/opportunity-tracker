@@ -225,6 +225,7 @@ export const proposalResult = {
 }
 export const linkKinds = ["website", "linkedin", "github", "scholar", "orcid", "other"] as const
 export const profileLinks = z.array(z.strictObject({ kind: z.enum(linkKinds), url })).max(20)
+export const topicLink = z.strictObject({ kind: z.enum(["person", "opportunity", "proposal", "topic"]), id })
 export const mutation = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("source"), definition: source, revision: z.int().nonnegative() }),
   z.strictObject({ type: z.literal("check_source"), source_id: id }),
@@ -312,6 +313,19 @@ export const mutation = z.discriminatedUnion("type", [
     rubrics: z.array(id).max(100),
     links: profileLinks.optional(),
   }),
+  z.strictObject({
+    type: z.literal("topic"),
+    id: id.optional(),
+    revision: z.int().nonnegative(),
+    kind: z.enum(["direction", "project"]),
+    title: text.max(300),
+    summary: text.max(6000).optional(),
+    period: text.max(100).optional(),
+    url: url.optional(),
+    rubrics: z.array(id).max(100),
+    links: z.array(topicLink).max(500),
+  }),
+  z.strictObject({ type: z.literal("remove_topic"), id, revision: z.int().positive() }),
   z.strictObject({
     type: z.literal("remove_profile"),
     id,

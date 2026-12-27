@@ -89,6 +89,8 @@ export async function mcp(req: Request, core: Tracker, actor: Actor, connection:
         reply(() => ({
           audience: core.config.audience,
           directory: core.directory(),
+          // Directions the team works in and projects it has done, linked to people, calls and proposals.
+          topics: core.topics(),
           active_proposals: core
             .proposals()
             .filter((p) => ["submitted", "waitlisted"].includes(p.status))

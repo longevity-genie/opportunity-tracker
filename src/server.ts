@@ -40,6 +40,7 @@ export function handler(core: Tracker, auth: Auth, demo = false) {
         return Response.json({
           audience: core.config.audience,
           directory: core.directory(),
+          topics: core.topics(),
           sources: core.sourceList(),
           proposals: core.proposals(),
           today: core.today(),
