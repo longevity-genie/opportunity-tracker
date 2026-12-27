@@ -4,7 +4,7 @@ Open work only, in order; the handoff and setup are in [the root ROADMAP.md](../
 
 ## RM5 — Import and read back over the API
 
-**State:** building: part 1 live 2026-12-27 (beca53e); part 2, the local-to-server move as batch kind records, with chrome writing src/transfer.ts and the plugin client
+**State:** building: parts 1 and 2 live 2026-12-27 (beca53e, dec5038: records batches, export_records, result-checked apply); next chrome's client round against the live server, then the 24 Dec export through a local tracker
 **Owner:** lead
 
 The maintainer, 2026-12-27, through chrome: the old list comes in through the API, not by copying files. A separate
