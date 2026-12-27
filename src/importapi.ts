@@ -1,15 +1,21 @@
-// An import over the API while the core runs: an import client uploads the old list in chunks, the server previews
-// it against the live board and asks the team to approve that preview, and only an approved, unchanged preview is
-// applied. Replaying adds nothing; what people edited on the dashboard is never overwritten (applyImport skips a
-// round already imported).
+// An import over the API while the core runs: an import client uploads in chunks, the server previews against the
+// live board and asks the team to approve that preview, and only an approved, unchanged preview is applied. Two kinds:
+// `sheet`, the old list's export (applyImport skips a round already imported), and `records`, another tracker's whole
+// data from export_records, merged add-only by importRecords (src/transfer.ts). Replaying adds nothing; what people
+// edited on the dashboard is never overwritten.
 import { randomBytes } from "node:crypto"
 import { z } from "zod"
 import { applyImport, preview, readbackLines, type Readbacks } from "./import"
-import { check, type Actor } from "./model"
+import { check, Problem, type Actor } from "./model"
+import { importRecords } from "./transfer"
 import { hash, type Store } from "./store"
 
-const MAX_PLACEMENTS = 20000
+const MAX_PLACEMENTS = 20000,
+  MAX_RECORDS = 50000
 export const uploadInput = {
+  kind: z.enum(["sheet", "records"]).optional(),
+  // Records in export order (profiles, sources, then opportunities): the batch runs whole, in upload order.
+  records: z.array(z.record(z.string(), z.unknown())).max(2000).default([]),
   batch: z
     .string()
     .regex(/^imp-[a-f0-9]{16}$/)
@@ -44,11 +50,23 @@ export function upload(core: Store, actor: Actor, input: z.input<typeof uploadSc
         "INSERT INTO import_batch(id,client,kind,created) VALUES(?,?,?,?)",
         id,
         actor.name,
-        "sheet",
+        a.kind ?? "sheet",
         core.now(),
       )
     const b = owned(core, actor, id)
+    check(!a.kind || a.kind === b.kind, "This batch is of kind " + b.kind, 409)
     check(!b.previewed, "This batch was previewed; start a new batch to change it", 409)
+    if (b.kind === "records") {
+      check(
+        !a.placements.length && !a.readbacks.length && a.report === undefined,
+        "A records batch takes records only",
+      )
+      const records = [...JSON.parse(b.records), ...a.records]
+      check(records.length <= MAX_RECORDS, "Too many records in one batch")
+      core.run("UPDATE import_batch SET records=? WHERE id=?", JSON.stringify(records), id)
+      return { batch: id, kind: "records", records: records.length }
+    }
+    check(!a.records.length, "A sheet batch takes placements, readbacks and a report")
     const placements = [...JSON.parse(b.placements), ...a.placements]
     check(placements.length <= MAX_PLACEMENTS, "Too many placements in one batch")
     const readbacks: Record<string, { row: number; values: string[] }[]> = JSON.parse(b.readbacks)
@@ -62,9 +80,69 @@ export function upload(core: Store, actor: Actor, input: z.input<typeof uploadSc
     )
     return {
       batch: id,
+      kind: "sheet",
       placements: placements.length,
       readback_lines: Object.values(readbacks).reduce((n, l) => n + l.length, 0),
     }
+  })
+}
+
+const digestOf = (b: Record<string, any>) =>
+  hash([b.kind, b.placements, b.readbacks, b.report, b.records].join("\0"))
+
+// A dry run of a records batch against the board as it is now. importRecords undoes a dry run inside its own
+// transaction, so it must never run inside another one.
+function dryRun(core: Store, actor: Actor, b: Record<string, any>) {
+  try {
+    return importRecords(core, actor, JSON.parse(b.records), true)
+  } catch (e) {
+    if (e instanceof z.ZodError)
+      throw new Problem(
+        "Invalid records: " +
+          e.issues
+            .slice(0, 5)
+            .map((i) => i.path.join(".") + " " + i.message)
+            .join("; "),
+      )
+    throw e
+  }
+}
+
+function previewRecords(core: Store, actor: Actor, b: Record<string, any>) {
+  const run = dryRun(core, actor, b)
+  const resultHash = hash(JSON.stringify(run.results))
+  const digest = digestOf(b)
+  const notable = run.results.filter((r) => r.status !== "created" && r.status !== "unchanged")
+  const out = { batch: b.id, kind: "records", summary: run.summary, results: notable }
+  if (b.previewed && b.digest === digest && b.result_hash === resultHash)
+    return { ...out, approval: approval(core, b) }
+  // A new preview, or the board moved since the last one: the team approves this result, not an older one.
+  const s = run.summary
+  const body =
+    `Approve moving ${s.records} records into the board (batch ${b.id} from ${actor.name}): ` +
+    `${s.created} new, ${s.merged} merged, ${s.unchanged} unchanged, ${s.kept} kept as on the board, ` +
+    `${s.review} for review (preview ${resultHash.slice(0, 8)})`
+  return core.atomic(() => {
+    const q = core.question(
+      body,
+      "other",
+      "import",
+      "An import client previewed moving another tracker's data into this board. Approve to let it apply; decline to drop it.",
+      undefined,
+      undefined,
+      "maintainer",
+    )
+    const question = q ?? core.get("SELECT id FROM open_question WHERE body=?", body)?.id ?? null
+    core.run(
+      "UPDATE import_batch SET previewed=?,digest=?,summary=?,result_hash=?,question_id=? WHERE id=?",
+      core.now(),
+      digest,
+      JSON.stringify(s),
+      resultHash,
+      question,
+      b.id,
+    )
+    return { ...out, approval: "waiting" as const }
   })
 }
 
@@ -78,9 +156,11 @@ function plan(b: Record<string, any>) {
 
 export function previewBatch(core: Store, actor: Actor, batch: string) {
   check(actor.role === "import", "An import client is required", 403)
+  const first = owned(core, actor, batch)
+  check(!first.applied, "This batch was applied", 409)
+  if (first.kind === "records") return previewRecords(core, actor, first)
   return core.atomic(() => {
     const b = owned(core, actor, batch)
-    check(!b.applied, "This batch was applied", 409)
     const p = plan(b)
     const known = (id: string) => !!core.get("SELECT 1 FROM import_record WHERE fingerprint=?", id)
     const clash = (id: string) => !known(id) && !!core.get("SELECT 1 FROM opportunity WHERE id=?", id)
@@ -90,7 +170,7 @@ export function previewBatch(core: Store, actor: Actor, batch: string) {
       already_imported: p.rounds.filter((r) => known(r.c.id)).length,
       conflicts_with_board: p.rounds.filter((r) => clash(r.c.id)).map((r) => r.c.id),
     }
-    const digest = hash(b.placements + "\0" + b.readbacks + "\0" + b.report)
+    const digest = digestOf(b)
     if (b.previewed && b.digest === digest) return { batch, summary, approval: approval(core, b) }
     const body =
       `Approve import ${batch} from ${actor.name}: ${summary.new_rounds} new rounds, ` +
@@ -131,10 +211,18 @@ export function applyBatch(core: Store, actor: Actor, batch: string) {
   if (b.applied) return { batch, applied: b.applied_count, already: true }
   const state = approval(core, b)
   check(state === "approved", state === "declined" ? "The import was declined" : "Waiting for approval", 409)
-  check(
-    hash(b.placements + "\0" + b.readbacks + "\0" + b.report) === b.digest,
-    "The batch changed after its preview",
-  )
+  check(digestOf(b) === b.digest, "The batch changed after its preview", 409)
+  if (b.kind === "records") {
+    check(
+      hash(JSON.stringify(dryRun(core, actor, b).results)) === b.result_hash,
+      "The board changed since the approved preview: preview again for a new approval",
+      409,
+    )
+    const run = importRecords(core, actor, JSON.parse(b.records), false)
+    const applied = run.summary.created + run.summary.merged
+    core.run("UPDATE import_batch SET applied=?,applied_count=? WHERE id=?", core.now(), applied, batch)
+    return { batch, applied, already: false, summary: run.summary }
+  }
   const added = applyImport(core, plan(b))
   core.run("UPDATE import_batch SET applied=?,applied_count=? WHERE id=?", core.now(), added, batch)
   return { batch, applied: added, already: false }

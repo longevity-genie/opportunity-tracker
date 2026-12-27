@@ -5,6 +5,7 @@ import { applyUpdates } from "./updates"
 import { update, attempt, lease, text, id, date, fit, check, Problem, type Actor } from "./model"
 import type { Tracker } from "./coordinator"
 import { applyBatch, previewBatch, upload, uploadInput } from "./importapi"
+import { exportRecords } from "./transfer"
 
 function reply(fn: () => unknown) {
   try {
@@ -244,6 +245,20 @@ export async function mcp(req: Request, core: Tracker, actor: Actor, connection:
             rows: matches.slice(a.offset, a.offset + a.limit),
           }
         }),
+    )
+  }
+  if (actor.role === "local") {
+    server.registerTool(
+      "export_records",
+      {
+        description:
+          "Export this local tracker's data as records, in order (people and groups, sources, then opportunities with their tracking, comments and proposals), a page at a time, for moving it onto a shared server with import_upload kind records.",
+        inputSchema: {
+          offset: z.int().nonnegative().default(0),
+          limit: z.int().min(1).max(200).default(50),
+        },
+      },
+      (a) => reply(() => exportRecords(core, a.offset, a.limit)),
     )
   }
   if (actor.role === "import") {

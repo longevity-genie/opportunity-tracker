@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- Moving a local tracker onto a shared server (schema 5): a local tracker's `export_records` tool pages out its whole
+  data; an import client uploads it as an import batch of kind `records`; the preview is a dry run of the add-only
+  merge (src/transfer.ts) returning the counts and the records that are not simply new or unchanged; apply runs only an
+  approved preview, and refuses when the board has changed that result since.
+
 - Moving a tracker's data into another one, the core of it (`src/transfer.ts`; not yet reachable over the API).
   `exportRecords` reads people and groups, dashboard sources with the checkpoint they reached, and each opportunity
   whole: current facts, tracking, submissions, comments, feedback, fit, proposals with drafts, questions with answers.
