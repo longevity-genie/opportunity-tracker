@@ -512,14 +512,44 @@ function navigation() {
           ) => `<div class="entry"><small>${cap(q.kind)} · ${stamp(q.created)}</small><h3>${esc(q.body)}</h3><p>${esc(q.reason)}</p>
   ${q.opportunity_id ? `<button class="link" data-detail="${esc(q.opportunity_id)}">${esc(data.rows.find((r) => r.id === q.opportunity_id)?.title)} ${icon("arrow-up-right")}</button>` : ""}
   ${
-    q.raised_by === "import"
-      ? `<form id="q${q.id}" class="actions"><button class="primary" name="verdict" value="approved">Approve import</button><button name="verdict" value="declined">Decline</button></form></div>`
-      : `<form id="q${q.id}"><input name="body" required placeholder="Write an answer" aria-label="Your answer"><button class="primary">Answer</button></form></div>`
+    q.raised_by === "import-review"
+      ? `<form id="q${q.id}" class="actions">${(
+          JSON.parse(q.import_candidates ?? "[]") as { id: string; title: string }[]
+        )
+          .map(
+            (c) =>
+              `<button class="primary" name="verdict" value="approved" data-choice="same:${esc(c.id)}">Same call as “${esc(c.title)}”</button>`,
+          )
+          .join(
+            "",
+          )}<button name="verdict" value="approved" data-choice="separate">Different call: add it</button><button name="verdict" value="dismissed" data-choice="skip">Skip</button></form></div>`
+      : q.raised_by === "import"
+        ? `<form id="q${q.id}" class="actions"><button class="primary" name="verdict" value="approved">Approve import</button><button name="verdict" value="declined">Decline</button></form></div>`
+        : `<form id="q${q.id}"><input name="body" required placeholder="Write an answer" aria-label="Your answer"><button class="primary">Answer</button></form></div>`
   }`,
         )
         .join("") || "<p>No questions are waiting for an answer.</p>"
     for (const q of data.questions)
-      if (q.raised_by === "import")
+      if (q.raised_by === "import-review")
+        for (const button of other.querySelectorAll<HTMLButtonElement>(`#q${q.id} button`))
+          button.addEventListener("click", async (e) => {
+            e.preventDefault()
+            const choice = button.dataset.choice!
+            await change({
+              type: "answer",
+              question: q.id,
+              body: choice,
+              verdict: choice === "skip" ? "dismissed" : "approved",
+            })
+            notice(
+              choice === "skip"
+                ? "Skipped"
+                : choice === "separate"
+                  ? "Added as its own round"
+                  : "Merged into that round",
+            )
+          })
+      else if (q.raised_by === "import")
         for (const button of other.querySelectorAll<HTMLButtonElement>(`#q${q.id} button`))
           button.addEventListener("click", async (e) => {
             e.preventDefault()

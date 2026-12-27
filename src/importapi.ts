@@ -7,7 +7,7 @@ import { randomBytes } from "node:crypto"
 import { z } from "zod"
 import { applyImport, preview, readbackLines, type Readbacks } from "./import"
 import { check, Problem, type Actor } from "./model"
-import { importRecords } from "./transfer"
+import { importRecords, type Outcome, type Resolution } from "./transfer"
 import { hash, type Store } from "./store"
 
 const MAX_PLACEMENTS = 20000,
@@ -232,10 +232,65 @@ export function applyBatch(core: Store, actor: Actor, batch: string) {
     )
     const run = importRecords(core, actor, JSON.parse(b.records), false)
     const applied = run.summary.created + run.summary.merged
-    core.run("UPDATE import_batch SET applied=?,applied_count=? WHERE id=?", core.now(), applied, batch)
+    core.atomic(() => {
+      core.run("UPDATE import_batch SET applied=?,applied_count=? WHERE id=?", core.now(), applied, batch)
+      for (const r of run.results) if (r.status === "review") askReview(core, batch, r)
+    })
     return { batch, applied, already: false, summary: run.summary }
   }
   const added = applyImport(core, plan(b))
   core.run("UPDATE import_batch SET applied=?,applied_count=? WHERE id=?", core.now(), added, batch)
   return { batch, applied: added, already: false }
+}
+
+// Each entry an import set aside becomes a question on the dashboard, with its reason in words, the rounds it
+// collided with, and buttons to settle it (web/app.ts); resolveReview carries out the answer.
+function askReview(core: Store, batch: string, r: Outcome) {
+  const candidates = r.candidates ?? []
+  const body = `Import set aside "${r.title}": ${r.reason ?? "no reason given"}`
+  const why = candidates.length
+    ? `Already on the board with the same link: ${candidates.map((c) => `"${c.title}"`).join(", ")}. ` +
+      "Choose whether it is the same call (the imported notes, status and comments are added to that round " +
+      "where it has none) or a different call (it is added as a round of its own), or skip it."
+    : "Fix the cause and import it again, or skip it."
+  const id = core.question(body, "other", "import-review", why, candidates[0]?.id, undefined, "maintainer")
+  if (id)
+    core.run(
+      "INSERT INTO import_review(question_id,batch,record_id,title,reason,candidates) VALUES(?,?,?,?,?,?)",
+      id,
+      batch,
+      r.id,
+      r.title,
+      r.reason ?? "",
+      JSON.stringify(candidates),
+    )
+}
+
+// The person's answer to a set-aside entry: "same:<round id>", "separate", or a dismissal to skip it.
+export function resolveReview(core: Store, question: number) {
+  const review = core.get("SELECT * FROM import_review WHERE question_id=?", question)
+  if (!review || review.outcome) return null
+  const answer = core.get("SELECT * FROM answer WHERE question_id=? ORDER BY id DESC LIMIT 1", question)
+  if (!answer) return null
+  const b = core.get("SELECT * FROM import_batch WHERE id=?", review.batch)!
+  const record = JSON.parse(b.records).find((x: { id?: string }) => x.id === review.record_id)
+  const choice: string = answer.verdict === "approved" ? answer.body : "skip"
+  const resolution: Resolution | null = choice.startsWith("same:")
+    ? { as: choice.slice(5) }
+    : choice === "separate"
+      ? { separate: true }
+      : null
+  let outcome = "skipped"
+  const named = (id: string) => JSON.parse(review.candidates).some((c: { id: string }) => c.id === id)
+  if (resolution && "as" in resolution && !named(resolution.as!))
+    outcome = "refused: not one of the rounds named"
+  else if (resolution && record) {
+    const run = importRecords(core, { name: b.client, role: "import" }, [record], false, {
+      [review.record_id]: resolution,
+    })
+    const r = run.results[0]
+    outcome = r.status + (r.reason ? ": " + r.reason : "")
+  }
+  core.run("UPDATE import_review SET outcome=? WHERE question_id=?", outcome, question)
+  return outcome
 }

@@ -4,6 +4,12 @@ Newest first.
 
 ## Unreleased
 
+- An entry an import sets aside is asked on the dashboard (schema 6): the Questions page names it, the reason in
+  words and the rounds it collided with, with buttons **Same call as …** (its notes, status and comments are added to
+  that round where it has none), **Different call: add it** (a round of its own) and **Skip**. The answer is carried
+  out at once. The maintainer, 2026-12-27: "why the fuck I know such refuses only in session and not in dashboard and
+  you do not explain the reasons and ways to override them".
+
 - A read that confirms a round's current facts adds no version, so a weekly source no longer grows the history or
   refuses an editor holding the current version. A board row's `changed` time joins its version's run directly.
 

@@ -300,6 +300,7 @@ export type Outcome = {
   added?: string[]
   kept?: string[]
   reason?: string
+  candidates?: { id: string; title: string }[]
 }
 
 function localPeople(core: Store, people: Person[]) {
@@ -369,12 +370,15 @@ function addSource(core: Store, by: string, r: z.infer<typeof sourceRecord>): Ou
   }
 }
 
+// A person's decision on an entry an earlier import set aside: the same call as a round here, or a round of its own.
+export type Resolution = { as: string } | { separate: true }
 function addOpportunity(
   core: Store,
   by: string,
   r: Opportunity,
   dryRun: boolean,
   sent: Set<string>,
+  resolution?: Resolution,
 ): Outcome {
   const out = { type: r.type, id: r.id, title: r.title }
   const review = (reason: string): Outcome => ({ ...out, status: "review", reason })
@@ -387,9 +391,19 @@ function addOpportunity(
     ? [own]
     : core.all("SELECT * FROM opportunity WHERE link=?", r.link).filter((x) => !sent.has(x.id))
   // One link can serve several editions, so a different title is a person's call.
-  const matches = own ? byLink : byLink.filter((x) => x.title.trim() === r.title)
-  if (byLink.length && matches.length !== 1)
-    return review("This link is already used here under another title. Confirm the edition")
+  let matches = own ? byLink : byLink.filter((x) => x.title.trim() === r.title)
+  if (resolution && "as" in resolution) {
+    const chosen = core.get("SELECT * FROM opportunity WHERE id=?", resolution.as)
+    if (!chosen) return review("The round chosen for it is no longer here")
+    matches = [chosen]
+  } else if (resolution && "separate" in resolution) {
+    if (own) return review("This id belongs to a round here already")
+    matches = []
+  } else if (byLink.length && matches.length !== 1)
+    return {
+      ...review("This link is already used here under another title. Confirm the edition"),
+      candidates: byLink.map((x) => ({ id: x.id, title: x.title })),
+    }
   if (r.proposals.length && (matches[0]?.state ?? r.state) !== "confirmed")
     return review("Its proposals need a confirmed round here")
   const now = core.now()
@@ -563,7 +577,13 @@ class Undo extends Error {}
 // A preview takes the same path as the import and is then rolled back, so the two cannot disagree. A record refused
 // halfway must leave nothing behind and not stop the others: the pass is undone and starts again without it. This
 // uses whole transactions because the embedded database fails to roll back to a savepoint on larger ones.
-export function importRecords(core: Store, actor: Actor, input: unknown[], dryRun = true) {
+export function importRecords(
+  core: Store,
+  actor: Actor,
+  input: unknown[],
+  dryRun = true,
+  resolutions: Record<string, Resolution> = {},
+) {
   if (core.db.inTransaction) throw new Error("A transfer needs a transaction of its own")
   const records = input.map((r) => transferRecord.parse(r))
   const sent = new Set(records.flatMap((r) => (r.type === "opportunity" ? [r.id] : [])))
@@ -573,7 +593,7 @@ export function importRecords(core: Store, actor: Actor, input: unknown[], dryRu
       ? addProfile(core, actor.name, r)
       : r.type === "source"
         ? addSource(core, actor.name, r)
-        : addOpportunity(core, actor.name, r, dryRun, sent)
+        : addOpportunity(core, actor.name, r, dryRun, sent, resolutions[r.id])
   const pass = () => {
     let results: Outcome[] | undefined
     try {

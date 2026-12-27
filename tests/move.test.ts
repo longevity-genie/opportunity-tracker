@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { applyBatch, previewBatch, upload } from "../src/importapi"
+import { applyBatch, previewBatch, resolveReview, upload } from "../src/importapi"
 import { exportRecords } from "../src/transfer"
 import { fixture, round } from "./fixture"
 import type { Actor } from "../src/model"
@@ -118,4 +118,57 @@ test("a new preview replaces a waiting one: only the current approval stays open
   ])
   approve(server.core)
   expect(applyBatch(server.core, importer, b.batch).already).toBe(false)
+})
+
+test("an entry set aside by an import is asked on the dashboard and settled by the answer", () => {
+  for (const choice of ["same", "separate", "skip"] as const) {
+    using local = fixture()
+    using server = fixture()
+    localBoard(local)
+    // The server already has the same link under another title, found by its own read.
+    server.core.manual({ ...round, id: "found-1", title: "Round one, as read" }, "server")
+    const b = upload(server.core, importer, { kind: "records", records: exported(local.core) })
+    previewBatch(server.core, importer, b.batch)
+    approve(server.core)
+    expect(applyBatch(server.core, importer, b.batch).summary!.review).toBe(1)
+    const q = server.core.get("SELECT * FROM open_question WHERE raised_by='import-review'")!
+    expect(q.body).toContain("Round one")
+    expect(q.reason).toContain("Round one, as read")
+    expect(server.core.get("SELECT * FROM import_review WHERE question_id=?", q.id)).toMatchObject({
+      record_id: "round-1",
+      candidates: JSON.stringify([{ id: "found-1", title: "Round one, as read" }]),
+    })
+    const body = choice === "same" ? "same:found-1" : choice
+    server.core.change("alice", {
+      type: "answer",
+      question: q.id,
+      body,
+      verdict: choice === "skip" ? "dismissed" : "approved",
+    })
+    const outcome = resolveReview(server.core, q.id)
+    const rows = server.core.board("alice")
+    if (choice === "same") {
+      expect(outcome).toStartWith("merged")
+      expect(rows.filter((r) => r.link === round.link)).toHaveLength(1)
+      expect(rows.find((r) => r.id === "found-1")).toMatchObject({
+        status: "applying",
+        priority: 1,
+        comments: 1,
+      })
+    } else if (choice === "separate") {
+      expect(outcome).toStartWith("created")
+      expect(
+        rows
+          .filter((r) => r.link === round.link)
+          .map((r) => r.id)
+          .sort(),
+      ).toEqual(["found-1", "round-1"])
+    } else {
+      expect(outcome).toBe("skipped")
+      expect(rows.filter((r) => r.link === round.link)).toHaveLength(1)
+      expect(rows.find((r) => r.id === "found-1")!.status).toBe("new")
+    }
+    expect(server.core.all("SELECT * FROM open_question WHERE raised_by='import-review'")).toHaveLength(0)
+    expect(resolveReview(server.core, q.id)).toBeNull()
+  }
 })

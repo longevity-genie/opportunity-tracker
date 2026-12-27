@@ -240,7 +240,7 @@ test("v1 migration retains facts, comments and tracking and supports the new fie
     db.close()
     const core = new Tracker(dir, config)
     try {
-      expect(core.get("PRAGMA user_version")?.user_version).toBe(5)
+      expect(core.get("PRAGMA user_version")?.user_version).toBe(6)
       expect(core.board("Ann")[0]).toMatchObject({
         priority: 2,
         applicants: [],

@@ -4,6 +4,7 @@ import { mcp } from "./mcp"
 import type { Tracker } from "./coordinator"
 import { mutation, Problem, check, id } from "./model"
 import { calendar, csv, report } from "./report"
+import { resolveReview } from "./importapi"
 
 export function handler(core: Tracker, auth: Auth, demo = false) {
   const cfg = auth.cfg
@@ -44,7 +45,9 @@ export function handler(core: Tracker, auth: Auth, demo = false) {
           today: core.today(),
           rubrics: core.config.rubrics,
           rows: core.board(user),
-          questions: core.all("SELECT * FROM open_question ORDER BY created DESC"),
+          questions: core.all(
+            "SELECT q.*,r.candidates AS import_candidates FROM open_question q LEFT JOIN import_review r ON r.question_id=q.id ORDER BY q.created DESC",
+          ),
           health: core.health(),
           alerts: core.all("SELECT * FROM alert ORDER BY id DESC LIMIT 100"),
         })
@@ -81,7 +84,9 @@ export function handler(core: Tracker, auth: Auth, demo = false) {
           if (["track", "add", "source", "proposal"].includes(parsed.data.type)) core.tick()
           return key
         })
-        return Response.json({ ok: true, id: key })
+        // An answer to an entry an import set aside is carried out at once, in a transaction of its own.
+        const outcome = parsed.data.type === "answer" ? resolveReview(core, parsed.data.question) : null
+        return Response.json({ ok: true, id: key, ...(outcome ? { outcome } : {}) })
       }
     }
     throw new Problem("Not found", 404)
