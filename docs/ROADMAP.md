@@ -24,7 +24,7 @@ Use [source setup](../README.md#adding-and-scanning-a-source), [the worker skill
 
 ## RM1 — Bring existing applications over safely
 
-**State:** waits until 2026-12-27: desk #269 was closed with no answer; the adapter needs a sample of the team's register, asked in person on the maintainer's return
+**State:** waits until 2027-01-03: the adapter needs a sample of the team's register; asked the maintainer in person 2026-12-27 (desk #269 closed with no answer)
 **Owner:** lead
 
 The tracker's own register format, its preview (match by round id or exact link, editions and missing ids listed for
