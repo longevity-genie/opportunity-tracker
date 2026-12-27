@@ -7,6 +7,16 @@ Open work only, in order; the handoff and setup are in [the root ROADMAP.md](../
 **State:** building: tracker-fill landed, search and matching read directions, turned-down reasons and earlier results; left: check them on the runner's first scan with the new skill
 **Owner:** chrome
 
+## RM9 — Project fit notices to the projects' PMs
+
+**State:** blocked on Newton's list of PM seats and embassy names (asked 2026-12-27)
+**Owner:** lead (design), runner (the duty)
+
+Newton, 2026-12-27: project cards for just-dna-format, just-vcf and the kit (done), and "when grants are surveyed,
+match if project is a potential fit ... notify respective PMs of these opportunities via embassy, as a new duty". The
+runner's survey ranks each new call against the project topics; a close fit is sent to that project's PM through the
+embassy, with the reason it fits, and posted in #opportunity-tracker > project matches meanwhile.
+
 ## RM5 — Import and read back over the API
 
 **State:** building: parts 1 and 2 live 2026-12-27 (beca53e, dec5038: records batches, export_records, result-checked apply); next chrome's client round against the live server, then the 24 Dec export through a local tracker
