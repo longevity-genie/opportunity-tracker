@@ -73,7 +73,7 @@ test("per-proposal reminders: resolving one proposal leaves its sibling's remind
   expect(calendar(c)).toContain("— Consortium")
 })
 
-test("a version 2 database upgrades to 3 and keeps its proposals and questions", () => {
+test("a version 2 database upgrades to the latest and keeps its proposals and questions", () => {
   const dir = mkdtempSync(join(tmpdir(), "tracker-"))
   try {
     const db = new Database(join(dir, "tracker.db"))
@@ -87,7 +87,7 @@ test("a version 2 database upgrades to 3 and keeps its proposals and questions",
     db.close()
     const core = new Tracker(dir, config)
     try {
-      expect(core.get("PRAGMA user_version")?.user_version).toBe(3)
+      expect(core.get("PRAGMA user_version")?.user_version).toBe(4)
       expect(core.proposals()).toMatchObject([{ id: "p1", title: "Kept" }])
       expect(core.all("SELECT body,proposal_id FROM open_question")).toEqual([
         { body: "Kept?", proposal_id: null },

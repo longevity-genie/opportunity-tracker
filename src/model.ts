@@ -302,7 +302,8 @@ export const mutation = z.discriminatedUnion("type", [
   }),
 ])
 export type Mutation = z.infer<typeof mutation>
-export type Actor = { name: string; role: "local" | "server" | "browser" }
+export const clientRoles = ["server", "browser", "import"] as const
+export type Actor = { name: string; role: "local" | (typeof clientRoles)[number] }
 export class Problem extends Error {
   constructor(
     message: string,

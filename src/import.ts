@@ -67,7 +67,18 @@ export function parseDeadline(raw: string) {
   return {}
 }
 
-export function preview(input: unknown, folder?: string, markdown = "") {
+// Readback rows by tab and row: the folder's readback-<tab_id>.ndjson files, or the same lines sent over the API.
+export type Readbacks = Map<number, Map<number, Record<string, string>>>
+export function readbackLines(lines: { row: number; values: string[] }[]) {
+  const extra = new Map<number, Record<string, string>>()
+  const headers = lines.find((x) => x.row === 1)?.values
+  if (headers)
+    for (const line of lines)
+      if (line.row > 1)
+        extra.set(line.row, Object.fromEntries(headers.map((h: string, i: number) => [h, line.values[i]])))
+  return extra
+}
+export function preview(input: unknown, folder?: string | Readbacks, markdown = "") {
   const supplement = reportFields(markdown)
   const placements = z
     .array(z.record(z.string(), z.unknown()))
@@ -79,24 +90,23 @@ export function preview(input: unknown, folder?: string, markdown = "") {
   const readbacks = new Map<number, Map<number, Record<string, string>>>()
   function more(r: Placement) {
     if (!folder) return {}
+    if (typeof folder !== "string") {
+      const v = folder.get(r.tab_id)?.get(r.row)
+      return !v || v["Opportunity title"] !== r.title || v.Link !== r.link ? {} : recorded(v)
+    }
     if (!readbacks.has(r.tab_id)) {
       const file = join(folder, "readback-" + r.tab_id + ".ndjson")
-      const extra = new Map<number, Record<string, string>>()
-      if (existsSync(file)) {
-        const lines = readFileSync(file, "utf8")
-          .trim()
-          .split("\n")
-          .map((line) => JSON.parse(line))
-        const headers = lines.find((x) => x.row === 1)?.values
-        if (headers)
-          for (const line of lines)
-            if (line.row > 1)
-              extra.set(
-                line.row,
-                Object.fromEntries(headers.map((h: string, i: number) => [h, line.values[i]])),
-              )
-      }
-      readbacks.set(r.tab_id, extra)
+      readbacks.set(
+        r.tab_id,
+        existsSync(file)
+          ? readbackLines(
+              readFileSync(file, "utf8")
+                .trim()
+                .split("\n")
+                .map((line) => JSON.parse(line)),
+            )
+          : new Map(),
+      )
     }
     const v = readbacks.get(r.tab_id)!.get(r.row)
     if (!v || v["Opportunity title"] !== r.title || v.Link !== r.link) return {}

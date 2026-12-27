@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { randomBytes, createHash, timingSafeEqual } from "node:crypto"
 import { z } from "zod"
-import { check, id, type Actor } from "./model"
+import { check, clientRoles, id, type Actor } from "./model"
 import { hash } from "./store"
 
 type Env = Record<string, string | undefined>
@@ -43,14 +43,20 @@ export function settings(env: Env) {
   const clients = new Map<string, Actor>()
   if (!local) {
     const file = env.TRACKER_CLIENTS_FILE
-    const tokens = file
-      ? z.record(id, z.string().regex(/^[a-f0-9]{64}$/)).parse(JSON.parse(readFileSync(file, "utf8")))
-      : z.record(id, z.string().min(32)).parse(JSON.parse(env.TRACKER_CLIENTS ?? "{}"))
+    // A client is its secret (a sha256 in a file, the token itself in TRACKER_CLIENTS), or { secret, role }.
+    // Without a role, the client named server is the server and every other is a browser worker.
+    const secret = file ? z.string().regex(/^[a-f0-9]{64}$/) : z.string().min(32)
+    const tokens = z
+      .record(id, z.union([secret, z.strictObject({ sha256: secret, role: z.enum(clientRoles) })]))
+      .parse(JSON.parse(file ? readFileSync(file, "utf8") : (env.TRACKER_CLIENTS ?? "{}")))
     check(Object.hasOwn(tokens, "server"), "Add server and named Chrome tokens to TRACKER_CLIENTS")
-    for (const [name, token] of Object.entries(tokens)) {
+    for (const [name, value] of Object.entries(tokens)) {
+      const token = typeof value === "string" ? value : value.sha256
+      const role = typeof value === "string" ? (name === "server" ? "server" : "browser") : value.role
+      check(name !== "server" || role === "server", "The client named server has the server role")
       const digest = file ? token : hash(token)
       check(!clients.has(digest), "Each client needs a distinct secret")
-      clients.set(digest, { name, role: name === "server" ? "server" : "browser" })
+      clients.set(digest, { name, role })
     }
   }
   return {

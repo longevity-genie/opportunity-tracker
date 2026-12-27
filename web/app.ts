@@ -511,14 +511,32 @@ function navigation() {
             q,
           ) => `<div class="entry"><small>${cap(q.kind)} · ${stamp(q.created)}</small><h3>${esc(q.body)}</h3><p>${esc(q.reason)}</p>
   ${q.opportunity_id ? `<button class="link" data-detail="${esc(q.opportunity_id)}">${esc(data.rows.find((r) => r.id === q.opportunity_id)?.title)} ${icon("arrow-up-right")}</button>` : ""}
-  <form id="q${q.id}"><input name="body" required placeholder="Write an answer" aria-label="Your answer"><button class="primary">Answer</button></form></div>`,
+  ${
+    q.raised_by === "import"
+      ? `<form id="q${q.id}" class="actions"><button class="primary" name="verdict" value="approved">Approve import</button><button name="verdict" value="declined">Decline</button></form></div>`
+      : `<form id="q${q.id}"><input name="body" required placeholder="Write an answer" aria-label="Your answer"><button class="primary">Answer</button></form></div>`
+  }`,
         )
         .join("") || "<p>No questions are waiting for an answer.</p>"
     for (const q of data.questions)
-      submit("#q" + q.id, async (f) => {
-        await change({ type: "answer", question: q.id, body: f.body })
-        notice("Answer saved")
-      })
+      if (q.raised_by === "import")
+        for (const button of other.querySelectorAll<HTMLButtonElement>(`#q${q.id} button`))
+          button.addEventListener("click", async (e) => {
+            e.preventDefault()
+            const verdict = button.value as "approved" | "declined"
+            await change({
+              type: "answer",
+              question: q.id,
+              body: verdict === "approved" ? "Approved on the dashboard" : "Declined on the dashboard",
+              verdict,
+            })
+            notice(verdict === "approved" ? "Import approved" : "Import declined")
+          })
+      else
+        submit("#q" + q.id, async (f) => {
+          await change({ type: "answer", question: q.id, body: f.body })
+          notice("Answer saved")
+        })
   } else otherPage(page, other, data, change)
   paint()
 }

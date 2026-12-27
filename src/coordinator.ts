@@ -124,7 +124,8 @@ export class Tracker extends Store {
   }
   // Read-only: what claim_job would find for this client now, without leasing or scheduling anything.
   pending(actor: Actor, browserOnly = false) {
-    if (browserOnly && actor.role === "server") return { open: 0, waiting: 0, next_available: null }
+    if (actor.role === "import" || (browserOnly && actor.role === "server"))
+      return { open: 0, waiting: 0, next_available: null }
     const { sql, args } = this.scope(actor, browserOnly),
       now = this.now()
     const row = this.get(
@@ -140,7 +141,8 @@ export class Tracker extends Store {
     return { open: row?.open ?? 0, waiting: row?.waiting ?? 0, next_available: row?.next ?? null }
   }
   claim(actor: Actor, browserOnly = false, sourceId?: string) {
-    if (browserOnly && actor.role === "server") return null
+    // An import client never works the queue.
+    if (actor.role === "import" || (browserOnly && actor.role === "server")) return null
     this.tick()
     return this.atomic(() => {
       const { sql: scope, args } = this.scope(actor, browserOnly)

@@ -38,13 +38,14 @@ export class Store {
     this.team = config.audience.id
     this.db.exec("PRAGMA foreign_keys=ON")
     const version = this.get("PRAGMA user_version")!.user_version
-    check([0, 1, 2, 3].includes(version), "Unsupported database version")
-    if (version < 3)
+    const latest = 4
+    check(version >= 0 && version <= latest, "Unsupported database version")
+    if (version < latest)
       this.atomic(() => {
         if (!version) this.db.exec(readFileSync(join(import.meta.dir, "schema.sql"), "utf8"))
-        if (version < 2) this.db.exec(readFileSync(join(import.meta.dir, "migrations/002.sql"), "utf8"))
-        this.db.exec(readFileSync(join(import.meta.dir, "migrations/003.sql"), "utf8"))
-        this.db.exec("PRAGMA user_version=3")
+        for (let v = Math.max(version, 1) + 1; v <= latest; v++)
+          this.db.exec(readFileSync(join(import.meta.dir, "migrations/00" + v + ".sql"), "utf8"))
+        this.db.exec("PRAGMA user_version=" + latest)
       })
     this.atomic(() => {
       const { id, title, timezone } = config.audience
@@ -697,7 +698,10 @@ export class Store {
       `SELECT o.id,o.title,o.link,o.found_via,o.programme_id,v.id AS version,t.applicants,${columns.map((c) => "v." + c).join(",")},
     coalesce(t.status,'new') AS status,t.next_action,t.next_check,t.condition,t.priority,t.updated_by,t.updated,coalesce(t.revision,0) AS revision,
     f.score, f.eligibility AS fit, f.reason AS fit_reason, f.missing, b.author AS saved_by,
-    (SELECT count(*) FROM note n WHERE n.opportunity_id=o.id) AS comments
+    (SELECT count(*) FROM note n WHERE n.opportunity_id=o.id) AS comments,
+    max(coalesce(t.updated,''),coalesce((SELECT r.started FROM run r WHERE r.id=v.run_id),''),
+      coalesce((SELECT max(n.created) FROM note n WHERE n.opportunity_id=o.id),''),
+      coalesce((SELECT max(p.updated) FROM proposal p WHERE p.opportunity_id=o.id),'')) AS changed
     FROM opportunity o JOIN current_version v ON v.opportunity_id=o.id
     LEFT JOIN tracking t ON t.opportunity_id=o.id LEFT JOIN current_fit f ON f.opportunity_id=o.id
     LEFT JOIN bookmark b ON b.opportunity_id=o.id AND b.author=?
