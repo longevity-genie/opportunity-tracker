@@ -500,7 +500,13 @@ function navigation() {
   for (const n of document.querySelectorAll<HTMLElement>("nav button"))
     n.setAttribute("aria-current", String(n.dataset.page === page))
   $("#page-title").textContent =
-    page === "board" ? "Opportunities" : page === "directory" ? "Teams and members" : cap(page)
+    page === "board"
+      ? "Opportunities"
+      : page === "directory"
+        ? "Teams and members"
+        : page === "proposals"
+          ? "Applications"
+          : cap(page)
   $("#board").hidden = $("#add").hidden = page !== "board"
   const other = $("#other")
   other.hidden = page === "board"

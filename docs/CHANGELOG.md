@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- The Proposals page is now **Applications**: grouped into waiting for a result, in preparation, won, not selected,
+  withdrawn, and turned down by the team with the reason. Applications awaiting a result come nearest date first and
+  say when it is overdue. Buttons show one group, a search covers titles, people and notes, and notes are on the card.
+
 - Searches learn from earlier calls: `tracker_context` returns the calls the team turned down with the reason or
   comments, and the proposals that were accepted or rejected. The tracker-run skill matches a call to the team's
   projects, names the obstacle it shares with a refused call, and never drops one silently.

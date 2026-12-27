@@ -222,6 +222,39 @@ try {
   await page.reload()
   await click("[data-page=proposals]")
   await wait('.proposal a:text("Budget")')
+  await wait('#page-title:text("Applications")')
+  // One group at a time, search inside it, and calls the team refused with the reason.
+  const shown = () => page.locator(".application-group:visible h2").allTextContents()
+  const all = await shown()
+  assert(all.length > 1 && all.includes("In preparation"), all.join())
+  await click('[data-group="In preparation"]')
+  assert.deepEqual(await shown(), ["In preparation"])
+  await page.fill('[aria-label="Find an application"]', "third application")
+  assert.equal(await page.locator(".application-group .proposal:visible").count(), 1)
+  await click('.proposal:has-text("Third application") [data-proposal]')
+  await page.fill("#editor [name=notes]", "Third application needs the budget form")
+  await click("#editor .primary")
+  await wait('.proposal p:text("needs the budget form")')
+  assert.deepEqual(await shown(), ["In preparation"])
+  await page.fill('[aria-label="Find an application"]', "")
+  await click('[data-group=""]')
+  assert.deepEqual(await shown(), all)
+  const refused = core.board("local").find((r) => r.call_status === "new")!
+  core.change("local", {
+    type: "track",
+    id: refused.id,
+    revision: refused.revision,
+    status: "passed",
+    declined_reason: "Needs relocation",
+  })
+  await page.reload()
+  await click("[data-page=proposals]")
+  await wait('.application-group[data-title="Turned down by us"] p:text("Needs relocation")')
+  if (process.env.SHOTS) {
+    await page.screenshot({ path: join(process.env.SHOTS, "applications.png") })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.screenshot({ path: join(process.env.SHOTS, "applications-phone.png") })
+  }
   assert.deepEqual(errors, [])
   console.log("Chrome passed desktop and mobile dashboard checks")
 } catch (e) {

@@ -1218,6 +1218,30 @@ label.inline input {
 .entry .tags {
   margin: 14px 0;
 }
+.application-tools {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.application-tools .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.application-tools [aria-pressed="true"] {
+  font-weight: 700;
+  border-color: currentColor;
+}
+.application-group:not([hidden]) {
+  display: grid;
+  gap: 10px;
+}
+.application-group > h2 {
+  margin: 22px 0 0;
+}
+.application-group .link {
+  padding-left: 0;
+}
 .proposal-add select {
   flex: 1;
 }

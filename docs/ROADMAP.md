@@ -16,7 +16,7 @@ a migration and an upgrade test.
 
 ## RM7 — Applications, Team and Directions pages
 
-**State:** after RM6
+**State:** building: Applications landed 2026-12-27; left: Team, and Directions once its records exist
 **Owner:** lead, or chrome if free first
 
 ## RM8 — Skills: fill the tracker from what a team has; finish decided work without asking
