@@ -30,8 +30,8 @@ a migration and an upgrade test.
 **Owner:** lead
 
 The maintainer, 2026-12-27, through chrome: the old list comes in through the API, not by copying files. A separate
-import client (role per client, not by name), `import_preview` and `import_apply` while the core runs, apply only after
-the maintainer approves the preview on the dashboard, priority/status/next action/comments carried, replay adds
+import client (role per client, not by name), `import_preview` and `import_apply` while the core runs, apply after
+the preview (approval is a server setting, off by default), priority/status/next action/comments carried, replay adds
 nothing, dashboard edits kept; then the board read back with a `changed_since` cursor. The one-time import of the
 24 Dec export follows, preview shown first.
 

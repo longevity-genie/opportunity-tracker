@@ -92,6 +92,7 @@ test("roles are set per client; an import client gets import tools only and neve
 test("import over the API: chunks, preview, approval, apply, replay and dashboard edits kept", () => {
   using f = fixture()
   const c = f.core
+  c.importApproval = true
   expect(() => upload(c, { name: "laptop", role: "browser" }, { placements })).toThrow()
   const first = upload(c, importer, { placements: placements.slice(0, 1), readbacks })
   upload(c, importer, { batch: first.batch, placements: placements.slice(1) })
@@ -104,6 +105,7 @@ test("import over the API: chunks, preview, approval, apply, replay and dashboar
   const q = c.all("SELECT * FROM open_question WHERE raised_by='import'")
   expect(q).toHaveLength(1)
   expect(q[0].body).toContain("1 new rounds")
+  expect(q[0].reason).toContain("New opportunities (1): Grant")
   c.change("alice", {
     type: "answer",
     question: q[0].id,
@@ -154,8 +156,6 @@ test("read back: list_opportunities with changed_since returns only rounds chang
     )
   const b = upload(c, importer, { placements })
   previewBatch(c, importer, b.batch)
-  const q = c.all("SELECT * FROM open_question WHERE raised_by='import'")[0]
-  c.change("alice", { type: "answer", question: q.id, body: "ok", verdict: "approved" })
   applyBatch(c, importer, b.batch)
   const all = await list()
   expect(all.total).toBe(1)

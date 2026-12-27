@@ -1,4 +1,5 @@
-// Move a local tracker's data into a shared server: preview, a person's approval on the server's dashboard, apply.
+// Move a local tracker's data into a shared server: preview, then apply. A server can be set to ask a
+// person to approve the preview on its dashboard first.
 // The local tracker is only read. The server adds what it lacks, so an interrupted move is simply run again.
 import { mkdirSync, renameSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path"
@@ -6,8 +7,8 @@ import { directory, localOrigin, originOf, pairedClient, send, type Client } fro
 
 const usage =
   "Usage: move preview | apply [--from http://127.0.0.1:4317] [--to /absolute/path/importer.json]\n" +
-  "preview reads the local tracker, uploads a copy and shows what would change. Someone on the team then approves it\n" +
-  "on the server's dashboard, and apply carries it out and reads the result back."
+  "preview reads the local tracker, uploads a copy and shows what would change.\n" +
+  "apply carries it out and reads the result back. If the server asks for approval, someone approves it there first."
 const stateFile = join(directory, "move.json")
 // The server accepts requests up to 1 MB. Leave room for the envelope and escaping.
 const uploadBytes = 600_000
@@ -114,7 +115,11 @@ async function preview(from: string, to: string) {
   writeFileSync(temp, JSON.stringify(state, null, 2) + "\n", { flag: "wx", mode: 0o600 })
   renameSync(temp, stateFile)
   console.log("Nothing on the shared board has changed.")
-  console.log("Next: approve the import on", dashboard ?? target.origin, "and run move apply.")
+  console.log(
+    p.approval === "not_needed" || p.approval === "approved"
+      ? "Next: run move apply."
+      : `Next: approve the import on ${dashboard ?? target.origin} and run move apply.`,
+  )
 }
 
 async function apply(from: string, to: string) {

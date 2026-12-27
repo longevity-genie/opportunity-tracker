@@ -4,6 +4,12 @@ Newest first.
 
 ## Unreleased
 
+- Imports need no approval by default: a client previews, then applies. `TRACKER_IMPORT_APPROVAL=1` on the server turns
+  approval on, and its question then names what would be added, completed, left alone or set aside instead of giving
+  counts only. A question still waiting closes when its import is applied, and an import a person declined stays
+  declined. The maintainer, 2026-12-27: "why the fuck should I approve everything, can we put no-approval mode by
+  default with possibility to change it? Also, approval question was useless anyways as it gave very little info".
+
 - One status per call (RM6): board rows carry `call_status` and `status_source`. While the team's own status is new,
   conditional or applying, a call with proposals shows its furthest proposal's (accepted, submitted, applying, or
   rejected/withdrawn once every proposal ended so); a status the team set beyond those stands. The dashboard's Status

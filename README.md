@@ -181,7 +181,7 @@ Review the suggested category sets, frequency and access rules before enabling a
 
 ## Move a local tracker to a shared server
 
-You can start alone with a local tracker and join a team's server later. The move reads the local tracker, shows what would change on the shared board, waits for a person's approval there, then adds what the server lacks. It never changes an entry the server already has, and never changes the local tracker.
+You can start alone with a local tracker and join a team's server later. The move reads the local tracker, shows what would change on the shared board, then adds what the server lacks. It never changes an entry the server already has, and never changes the local tracker.
 
 1. On the server, add an import client beside the existing ones, then restart the core. Pass its file privately to the computer with the local tracker, as `~/.config/opportunity-tracker/importer.json` with mode 0600.
 
@@ -195,7 +195,7 @@ You can start alone with a local tracker and join a team's server later. The mov
    bun run move preview
    ```
 
-3. A team member reads the counts and approves the import under the dashboard's questions. If the shared board changes the result in the meantime, apply refuses and asks for a new preview.
+3. Read what the preview lists. Imports need no approval by default. To have a person approve each one, start the server with `TRACKER_IMPORT_APPROVAL=1`. The dashboard's questions then name what an import would add, and apply waits for the answer and refuses if the board has changed the result since.
 4. Apply. The command reads the shared board back and names anything missing.
 
    ```sh

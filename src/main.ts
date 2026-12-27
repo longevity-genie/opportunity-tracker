@@ -34,6 +34,7 @@ if (demo) {
   enrichDemo(core)
 }
 core.calendarSync = !demo && process.env.TRACKER_CALENDAR === "1"
+core.importApproval = process.env.TRACKER_IMPORT_APPROVAL === "1"
 const reports = join(folder, "reports")
 mkdirSync(reports, { recursive: true })
 function maintain() {

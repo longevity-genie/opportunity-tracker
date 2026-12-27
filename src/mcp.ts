@@ -275,7 +275,7 @@ export async function mcp(req: Request, core: Tracker, actor: Actor, connection:
       "import_preview",
       {
         description:
-          "Preview an uploaded batch against the live board: new rounds, already imported, conflicts, skipped rows. Raises a question for the team to approve this preview; writes nothing to the board.",
+          "Preview an uploaded batch against the live board: new rounds, already imported, conflicts, skipped rows. Writes nothing to the board. approval is not_needed unless this server asks the team to approve imports on the dashboard.",
         inputSchema: { batch: z.string() },
       },
       (a) => reply(() => previewBatch(core, actor, a.batch)),
@@ -284,7 +284,7 @@ export async function mcp(req: Request, core: Tracker, actor: Actor, connection:
       "import_apply",
       {
         description:
-          "Apply a previewed batch once the team approved it and it is unchanged. Adds only rounds not imported before, with their priority, status, next action and comments; a replay adds nothing.",
+          "Apply a previewed batch. Where this server asks for approval, only once the team approved it. Adds only rounds not imported before, with their priority, status, next action and comments; a replay adds nothing.",
         inputSchema: { batch: z.string() },
       },
       (a) => reply(() => applyBatch(core, actor, a.batch)),

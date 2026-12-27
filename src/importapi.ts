@@ -1,5 +1,6 @@
 // An import over the API while the core runs: an import client uploads in chunks, the server previews against the
-// live board and asks the team to approve that preview, and only an approved, unchanged preview is applied. Two kinds:
+// live board, and the client applies it. A server started with TRACKER_IMPORT_APPROVAL=1 first asks the team to approve
+// that preview on the dashboard, and then applies only an approved, unchanged one. Two kinds:
 // `sheet`, the old list's export (applyImport skips a round already imported), and `records`, another tracker's whole
 // data from export_records, merged add-only by importRecords (src/transfer.ts). Replaying adds nothing; what people
 // edited on the dashboard is never overwritten.
@@ -116,9 +117,9 @@ function previewRecords(core: Store, actor: Actor, b: Record<string, any>) {
     (r) => (r.status !== "created" && r.status !== "unchanged") || "reason" in r,
   )
   const out = { batch: b.id, kind: "records", summary: run.summary, results: notable }
-  if (b.previewed && b.digest === digest && b.result_hash === resultHash)
+  if (b.previewed && b.digest === digest && b.result_hash === resultHash && asked(core, b))
     return { ...out, approval: approval(core, b) }
-  // A new preview, or the board moved since the last one: the team approves this result, not an older one.
+  // A new preview, or the board moved since the last one: where approval is on, it is for this result, not an older one.
   const s = run.summary
   const body =
     `Approve moving ${s.records} records into the board (batch ${b.id} from ${actor.name}): ` +
@@ -126,25 +127,8 @@ function previewRecords(core: Store, actor: Actor, b: Record<string, any>) {
     `${s.review} for review (preview ${resultHash.slice(0, 8)})`
   return core.atomic(() => {
     // A new preview replaces one still waiting: its question is closed, so only the current one can be approved.
-    if (b.question_id && approval(core, b) === "waiting")
-      core.run(
-        "INSERT INTO answer(question_id,author,body,verdict,created) VALUES(?,?,?,?,?)",
-        b.question_id,
-        "import",
-        "Replaced by a newer preview of this batch",
-        "dismissed",
-        core.now(),
-      )
-    const q = core.question(
-      body,
-      "other",
-      "import",
-      "An import client previewed moving another tracker's data into this board. Approve to let it apply; decline to drop it.",
-      undefined,
-      undefined,
-      "maintainer",
-    )
-    const question = q ?? core.get("SELECT id FROM open_question WHERE body=?", body)?.id ?? null
+    closeQuestion(core, b, "Replaced by a newer preview of this batch")
+    const question = ask(core, body, describe(run.results))
     core.run(
       "UPDATE import_batch SET previewed=?,digest=?,summary=?,result_hash=?,question_id=? WHERE id=?",
       core.now(),
@@ -154,7 +138,7 @@ function previewRecords(core: Store, actor: Actor, b: Record<string, any>) {
       question,
       b.id,
     )
-    return { ...out, approval: "waiting" as const }
+    return { ...out, approval: approval(core, owned(core, actor, b.id)) }
   })
 }
 
@@ -183,21 +167,21 @@ export function previewBatch(core: Store, actor: Actor, batch: string) {
       conflicts_with_board: p.rounds.filter((r) => clash(r.c.id)).map((r) => r.c.id),
     }
     const digest = digestOf(b)
-    if (b.previewed && b.digest === digest) return { batch, summary, approval: approval(core, b) }
+    if (b.previewed && b.digest === digest && asked(core, b))
+      return { batch, summary, approval: approval(core, b) }
     const body =
       `Approve import ${batch} from ${actor.name}: ${summary.new_rounds} new rounds, ` +
       `${summary.already_imported} already imported, ${summary.conflicts_with_board.length} conflicting, ` +
       `${summary.skipped.length} skipped (preview ${digest.slice(0, 8)})`
-    const q = core.question(
+    const fresh = p.rounds.filter((r) => !known(r.c.id) && !clash(r.c.id)).map((r) => r.c.title)
+    const question = ask(
+      core,
       body,
-      "other",
-      "import",
-      "An import client previewed this batch against the live board. Approve to let it apply; decline to drop it.",
-      undefined,
-      undefined,
-      "maintainer",
+      lines([
+        ["New opportunities", fresh],
+        ["Not added, the board has another entry under the same id", summary.conflicts_with_board],
+      ]),
     )
-    const question = q ?? core.get("SELECT id FROM open_question WHERE body=?", body)?.id ?? null
     core.run(
       "UPDATE import_batch SET previewed=?,digest=?,summary=?,question_id=? WHERE id=?",
       core.now(),
@@ -206,14 +190,74 @@ export function previewBatch(core: Store, actor: Actor, batch: string) {
       question,
       batch,
     )
-    return { batch, summary, approval: "waiting" as const }
+    return { batch, summary, approval: approval(core, owned(core, actor, batch)) }
   })
 }
 
+// A preview taken while approval was off raised no question; once it is on, the preview has to ask.
+const asked = (core: Store, b: Record<string, any>) => !core.importApproval || !!b.question_id
+
 function approval(core: Store, b: Record<string, any>) {
-  if (!b.question_id) return "waiting" as const
-  const a = core.get("SELECT verdict FROM answer WHERE question_id=? ORDER BY id DESC LIMIT 1", b.question_id)
-  return !a ? ("waiting" as const) : a.verdict === "approved" ? ("approved" as const) : ("declined" as const)
+  const a =
+    b.question_id &&
+    core.get("SELECT verdict FROM answer WHERE question_id=? ORDER BY id DESC LIMIT 1", b.question_id)
+  if (a?.verdict === "approved") return "approved" as const
+  // A person's no stands whatever the setting says now.
+  if (a?.verdict === "declined") return "declined" as const
+  if (!core.importApproval) return "not_needed" as const
+  return a ? ("declined" as const) : ("waiting" as const)
+}
+
+function closeQuestion(core: Store, b: Record<string, any>, why: string) {
+  if (!b.question_id || !core.get("SELECT 1 FROM open_question WHERE id=?", b.question_id)) return
+  core.run(
+    "INSERT INTO answer(question_id,author,body,verdict,created) VALUES(?,?,?,?,?)",
+    b.question_id,
+    "import",
+    why,
+    "dismissed",
+    core.now(),
+  )
+}
+
+function ask(core: Store, body: string, contents: string): number | null {
+  if (!core.importApproval) return null
+  const why = contents + "\nNothing is on the board yet. Approve to add all of it; decline to drop it."
+  const id = core.question(body, "other", "import", why, undefined, undefined, "maintainer")
+  return id ?? core.get("SELECT id FROM open_question WHERE body=?", body)?.id ?? null
+}
+
+// What the person approves, by name: a count alone does not say what would change.
+const LISTED = 60
+function lines(groups: [string, string[]][]) {
+  return groups
+    .filter(([, items]) => items.length)
+    .map(([label, items]) => {
+      const more = items.length - LISTED
+      return `${label} (${items.length}): ${items.slice(0, LISTED).join("; ")}${more > 0 ? `; and ${more} more` : ""}`
+    })
+    .join("\n")
+}
+
+function describe(results: Outcome[]) {
+  const created = (type: Outcome["type"]) =>
+    results.filter((r) => r.status === "created" && r.type === type).map((r) => r.title)
+  return lines([
+    ["New people and groups", created("profile")],
+    ["New opportunities", created("opportunity")],
+    ["New sources", created("source")],
+    [
+      "Added to what the board already has",
+      results
+        .filter((r) => r.status === "merged")
+        .map((r) => r.title + (r.added ? " (+ " + r.added.join(", ") + ")" : "")),
+    ],
+    ["Left as the board has them", results.filter((r) => r.status === "kept").map((r) => r.title)],
+    [
+      "Set aside, asked separately afterwards",
+      results.filter((r) => r.status === "review").map((r) => r.title + (r.reason ? ": " + r.reason : "")),
+    ],
+  ])
 }
 
 export function applyBatch(core: Store, actor: Actor, batch: string) {
@@ -222,23 +266,27 @@ export function applyBatch(core: Store, actor: Actor, batch: string) {
   check(b.previewed, "Preview this batch first", 409)
   if (b.applied) return { batch, applied: b.applied_count, already: true }
   const state = approval(core, b)
-  check(state === "approved", state === "declined" ? "The import was declined" : "Waiting for approval", 409)
+  check(state !== "declined", "The import was declined", 409)
+  check(state !== "waiting", "Waiting for approval", 409)
   check(digestOf(b) === b.digest, "The batch changed after its preview", 409)
   if (b.kind === "records") {
+    // An approval covers the result that was shown. Without one the merge simply runs: it only ever adds.
     check(
-      hash(JSON.stringify(dryRun(core, actor, b).results)) === b.result_hash,
+      state !== "approved" || hash(JSON.stringify(dryRun(core, actor, b).results)) === b.result_hash,
       "The board changed since the approved preview: preview again for a new approval",
       409,
     )
     const run = importRecords(core, actor, JSON.parse(b.records), false)
     const applied = run.summary.created + run.summary.merged
     core.atomic(() => {
+      closeQuestion(core, b, "Applied: this server does not ask for approval")
       core.run("UPDATE import_batch SET applied=?,applied_count=? WHERE id=?", core.now(), applied, batch)
       for (const r of run.results) if (r.status === "review") askReview(core, batch, r)
     })
     return { batch, applied, already: false, summary: run.summary }
   }
   const added = applyImport(core, plan(b))
+  closeQuestion(core, b, "Applied: this server does not ask for approval")
   core.run("UPDATE import_batch SET applied=?,applied_count=? WHERE id=?", core.now(), added, batch)
   return { batch, applied: added, already: false }
 }
