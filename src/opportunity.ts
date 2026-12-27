@@ -64,3 +64,25 @@ export const cadences = [
   "event-driven",
 ] as const
 export const pendingStage = (s: string) => s === "submitted" || s === "waitlisted"
+
+// One status per call. A person's own status stands, unless it is still an early one ("new", "conditional",
+// "applying") and the call has proposals: then the furthest proposal speaks for the call. Rejected or withdrawn only
+// when every proposal ended so. Computed for display and filters; never written over the person's status.
+const early = ["new", "conditional", "applying"]
+export function callStatus(
+  own: string,
+  proposalStages: string[],
+): { status: string; source: "person" | "proposals" } {
+  if (!proposalStages.length || !early.includes(own)) return { status: own, source: "person" }
+  const any = (...s: string[]) => proposalStages.some((x) => s.includes(x))
+  const status = any("accepted")
+    ? "accepted"
+    : any("submitted", "waitlisted")
+      ? "submitted"
+      : any("draft", "in_review", "ready")
+        ? "applying"
+        : any("rejected")
+          ? "rejected"
+          : "withdrawn"
+  return { status, source: "proposals" }
+}

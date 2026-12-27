@@ -4,6 +4,12 @@ Newest first.
 
 ## Unreleased
 
+- One status per call (RM6): board rows carry `call_status` and `status_source`. While the team's own status is new,
+  conditional or applying, a call with proposals shows its furthest proposal's (accepted, submitted, applying, or
+  rejected/withdrawn once every proposal ended so); a status the team set beyond those stands. The dashboard's Status
+  column shows it, marked "·" with the team's own status in its tooltip when it comes from proposals. Never written
+  over the team's status.
+
 - An entry an import sets aside is asked on the dashboard (schema 6): the Questions page names it, the reason in
   words and the rounds it collided with, with buttons **Same call as …** (its notes, status and comments are added to
   that round where it has none), **Different call: add it** (a round of its own) and **Skip**. The answer is carried

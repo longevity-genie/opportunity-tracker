@@ -60,7 +60,7 @@ const fields: Record<string, string[]> = {
   rubrics: ["rubric"],
   deadline_date: ["due", "from", "to"],
   benefit: ["benefit"],
-  status: ["status"],
+  call_status: ["status"],
 }
 type Control = HTMLInputElement | HTMLSelectElement
 

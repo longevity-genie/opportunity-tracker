@@ -1,4 +1,4 @@
-import { type Applicant, type Profile } from "./opportunity"
+import { callStatus, type Applicant, type Profile } from "./opportunity"
 import { Database } from "@tursodatabase/database/compat"
 import { createHash } from "node:crypto"
 import { mkdirSync, writeFileSync, readFileSync, existsSync, renameSync, copyFileSync } from "node:fs"
@@ -699,10 +699,11 @@ export class Store {
       list.push(r.rubric_id)
       rubrics.set(r.opportunity_id, list)
     }
-    const proposalCounts = new Map<string, { count: number; pending: number }>()
+    const proposalCounts = new Map<string, { count: number; pending: number; stages: string[] }>()
     for (const p of this.all("SELECT opportunity_id,status FROM proposal")) {
-      const counts = proposalCounts.get(p.opportunity_id) ?? { count: 0, pending: 0 }
+      const counts = proposalCounts.get(p.opportunity_id) ?? { count: 0, pending: 0, stages: [] }
       counts.count++
+      counts.stages.push(p.status)
       if (["submitted", "waitlisted"].includes(p.status)) counts.pending++
       proposalCounts.set(p.opportunity_id, counts)
     }
@@ -723,12 +724,15 @@ export class Store {
     return data.map((r): Row => {
       const expired =
         !!r.deadline_date && (r.deadline_date < today || (!!r.deadline_utc && r.deadline_utc < now))
-      const actionable = ["new", "applying", "conditional"].includes(r.status) && !expired
+      const call = callStatus(r.status, proposalCounts.get(r.id)?.stages ?? [])
+      const actionable = ["new", "applying", "conditional"].includes(call.status) && !expired
       return {
         ...r,
+        call_status: call.status,
+        status_source: call.source,
         rubrics: rubrics.get(r.id),
         proposal_count: proposalCounts.get(r.id)?.count ?? 0,
-        awaiting_decision: r.status === "submitted" || !!proposalCounts.get(r.id)?.pending,
+        awaiting_decision: call.status === "submitted" || !!proposalCounts.get(r.id)?.pending,
         applicants: JSON.parse(r.applicants ?? "[]"),
         saved: !!r.saved_by,
         expired,

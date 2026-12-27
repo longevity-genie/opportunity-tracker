@@ -149,7 +149,12 @@ function star(r: Row) {
   return `<button class="icon star ${r.saved ? "saved" : ""}" aria-pressed="${r.saved}" aria-label="${action} ${esc(r.title)}" title="${action}">${icon("star")}</button>`
 }
 function badge(r: Row) {
-  return `<span class="badge ${r.status}"><em></em>${cap(r.status)}</span>`
+  const status = r.call_status ?? r.status
+  const from =
+    r.status_source === "proposals"
+      ? ` title="From its proposals; the team's own status is ${cap(r.status)}"`
+      : ""
+  return `<span class="badge ${status}"${from}><em></em>${cap(status)}${r.status_source === "proposals" ? " ·" : ""}</span>`
 }
 function label(r: Row) {
   const ix = data.rubrics.findIndex((x) => x.id === r.rubrics[0])
@@ -340,7 +345,7 @@ function makeTable() {
           },
           {
             title: "Status",
-            field: "status",
+            field: "call_status",
             widthGrow: 1.2,
             minWidth: 132,
             formatter: (c) => quickChoice(c.getRow().getData(), "status"),
@@ -371,7 +376,7 @@ function makeTable() {
         tracking(r, patch),
       )
     } else if (
-      ["priority", "status"].includes(c.getField()) ||
+      ["priority", "status", "call_status"].includes(c.getField()) ||
       (e.target as Element).closest(".quick-choice")
     )
       return

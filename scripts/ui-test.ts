@@ -56,7 +56,7 @@ try {
   await wait(funnel("priority") + ".active")
   await wait(header("priority") + '[aria-sort="none"]')
   await wait(header("title") + '[aria-sort="ascending"]')
-  await click(funnel("status"))
+  await click(funnel("call_status"))
   await click('.filter-choices [data-value="new"]')
   await wait('#count:text("0 of 12")')
   assert.equal(await page.inputValue("#status"), "new")
