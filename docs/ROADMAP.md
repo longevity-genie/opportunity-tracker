@@ -2,6 +2,28 @@
 
 Open work only, in order; the handoff and setup are in [the root ROADMAP.md](../ROADMAP.md). Each item is `## RMn — title` with its state and owner (the seats kit's plan watcher reads them). A done item leaves this file; [the changelog](CHANGELOG.md) says what landed.
 
+## RM6 — The data model, from the first real move
+
+**State:** building
+**Owner:** lead
+
+The maintainer, 2026-12-27: "based on our session you together with the server lead should think about updating
+plugin prompts, database structure and so on as well as UI". Database, in order: one status per call that follows its
+furthest proposal (computed, never written over a person's status); the reason a call was turned down, as a field;
+proposal outcomes that can be "not recorded" or "reported by a person, no receipt", with amount, conditions and tasks
+due; profile links as fields; directions and past projects as records linked to people, calls and proposals. Each with
+a migration and an upgrade test.
+
+## RM7 — Applications, Team and Directions pages
+
+**State:** after RM6
+**Owner:** lead, or chrome if free first
+
+## RM8 — Skills: fill the tracker from what a team has; finish decided work without asking
+
+**State:** building
+**Owner:** chrome
+
 ## RM5 — Import and read back over the API
 
 **State:** building: parts 1 and 2 live 2026-12-27 (beca53e, dec5038: records batches, export_records, result-checked apply); next chrome's client round against the live server, then the 24 Dec export through a local tracker
