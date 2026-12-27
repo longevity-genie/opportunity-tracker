@@ -215,6 +215,26 @@ export function editProfile(data: Data, save: Save, p?: Profile) {
       }
     }
 }
+const basisLabels: Record<string, string> = {
+  receipt: "Receipt or notice in hand",
+  reported: "Reported by a person, no receipt",
+  not_recorded: "Not recorded",
+}
+const basisChoices = (v?: string) =>
+  Object.entries(basisLabels)
+    .map(([k, l]) => option(k, l, v))
+    .join("")
+// "2027-03-01 [x] Interim report" per line: an optional due date, an optional done mark, the task.
+export function parseTasks(text: string) {
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const m = /^(\d{4}-\d{2}-\d{2})?\s*(\[x\])?\s*(.*)$/i.exec(line)!
+      return { task: m[3] || line, ...(m[1] ? { due: m[1] } : {}), ...(m[2] ? { done: true } : {}) }
+    })
+}
 export function editProposal(data: Data, r: Row, save: Save, p?: Row) {
   const form = editor(
     p ? "Edit proposal" : "New proposal",
@@ -228,6 +248,21 @@ export function editProposal(data: Data, r: Row, save: Save, p?: Row) {
  ${area("Submission evidence", "receipt", p?.receipt, "Receipt reference or confirmation")}
  ${pair(input("Decision from", "decision_from", p?.decision_from, "date"), input("Decision by", "decision_to", p?.decision_to, "date"))}
  ${input("Next check", "next_check", p?.next_check, "date")}
+ ${pair(
+   select(
+     "Submission known by",
+     "submitted_basis",
+     option("", "Not said", p?.submitted_basis ?? "") + basisChoices(p?.submitted_basis),
+   ),
+   select(
+     "Result known by",
+     "outcome_basis",
+     option("", "Not said", p?.outcome_basis ?? "") + basisChoices(p?.outcome_basis),
+   ),
+ )}
+ ${input("Award", "award", p?.award, "text", 'maxlength=300 placeholder="Amount and currency, if won"')}
+ ${area("Conditions", "conditions", p?.conditions, "What the award requires")}
+ ${area("Tasks due", "tasks", (p?.tasks ?? []).map((t: Row) => (t.due ? t.due + " " : "") + (t.done ? "[x] " : "") + t.task).join("\n"), "One per line: 2027-03-01 Interim report")}
  ${area("Notes", "notes", p?.notes, "Planned work or conflicting dates")}`,
     async (values) => {
       const drafts = Array.from(form.querySelectorAll(".draft-line"))
@@ -242,6 +277,7 @@ export function editProposal(data: Data, r: Row, save: Save, p?: Row) {
         proposal_id: p?.id,
         revision: p?.revision ?? 0,
         ...values,
+        tasks: parseTasks(values.tasks ?? ""),
         applicants: readPeople(people),
         drafts,
       })

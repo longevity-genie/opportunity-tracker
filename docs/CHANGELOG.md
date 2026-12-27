@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- Proposal outcomes (RM6, schema 8): how the submission and the result are known (receipt, reported by a person
+  without one, or not recorded), the award, its conditions and the tasks due, each with an optional date and done
+  mark. In the proposal form, the `proposal` change and tracker exports; an edit that omits tasks keeps them.
+
 - Why a call was turned down (RM6, schema 7): tracking's `declined_reason`, set in the dashboard's tracking form or
   by `track`, shown on board rows and carried in exports, so searches can learn which calls the team passes on.
 

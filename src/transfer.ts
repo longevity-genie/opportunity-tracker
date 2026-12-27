@@ -11,6 +11,7 @@ import {
   id,
   mutation,
   Problem,
+  proposalResult,
   source,
   statuses,
   text,
@@ -48,6 +49,7 @@ const proposalRecord = z.strictObject({
   decision_to: date.optional(),
   next_check: date.optional(),
   notes: text.optional(),
+  ...proposalResult,
 })
 const opportunityRecord = z.strictObject({
   type: z.literal("opportunity"),
@@ -240,8 +242,13 @@ function opportunityOf(core: Store, key: string): Opportunity | undefined {
         "decision_to",
         "next_check",
         "notes",
+        "submitted_basis",
+        "outcome_basis",
+        "award",
+        "conditions",
       ),
       applicants: JSON.parse(x.applicants),
+      ...(JSON.parse(x.tasks ?? "[]").length ? { tasks: JSON.parse(x.tasks) } : {}),
       drafts: links(x.id),
     })),
     questions: rows("question").map((q) => {

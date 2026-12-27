@@ -211,6 +211,18 @@ export const attempt = lease.extend({
     .optional(),
 })
 export type Attempt = z.infer<typeof attempt>
+// How a date or result is known: a receipt or notice in hand, a person's report without one, or not recorded.
+export const bases = ["receipt", "reported", "not_recorded"] as const
+export const proposalResult = {
+  submitted_basis: z.enum(bases).optional(),
+  outcome_basis: z.enum(bases).optional(),
+  award: text.max(300).optional(),
+  conditions: text.max(4000).optional(),
+  tasks: z
+    .array(z.strictObject({ task: text.max(500), due: date.optional(), done: z.boolean().optional() }))
+    .max(50)
+    .optional(),
+}
 export const mutation = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("source"), definition: source, revision: z.int().nonnegative() }),
   z.strictObject({ type: z.literal("check_source"), source_id: id }),
@@ -230,6 +242,7 @@ export const mutation = z.discriminatedUnion("type", [
     decision_to: date.optional(),
     next_check: date.optional(),
     notes: text.optional(),
+    ...proposalResult,
   }),
   z.strictObject({
     type: z.literal("comment"),

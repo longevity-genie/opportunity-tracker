@@ -40,7 +40,7 @@ export class Store {
     this.team = config.audience.id
     this.db.exec("PRAGMA foreign_keys=ON")
     const version = this.get("PRAGMA user_version")!.user_version
-    const latest = 7
+    const latest = 8
     check(version >= 0 && version <= latest, "Unsupported database version")
     if (version < latest)
       this.atomic(() => {
@@ -159,6 +159,7 @@ export class Store {
     return this.all("SELECT * FROM proposal ORDER BY updated DESC").map((p): Row => ({
       ...p,
       applicants: JSON.parse(p.applicants),
+      tasks: JSON.parse(p.tasks ?? "[]"),
       drafts: links.filter((l) => l.proposal_id === p.id).map(({ label, url }) => ({ label, url })),
     }))
   }
@@ -185,12 +186,21 @@ export class Store {
       !m.submitted || !["draft", "in_review", "ready"].includes(m.status),
       "A draft cannot have a submission date.",
     )
+    check(m.submitted_basis !== "receipt" || !!m.receipt, "A submission known by receipt needs the receipt")
+    check(
+      !m.outcome_basis || ["accepted", "rejected", "waitlisted", "withdrawn"].includes(m.status),
+      "Only a decided proposal has a known outcome",
+    )
     this.validateApplicants(m.applicants)
     this.run(
-      `INSERT INTO proposal VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+      `INSERT INTO proposal(id,opportunity_id,title,status,applicants,channel,submitted,receipt,decision_from,decision_to,
+      next_check,notes,revision,updated_by,updated,submitted_basis,outcome_basis,award,conditions,tasks)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(id) DO UPDATE SET title=excluded.title,status=excluded.status,applicants=excluded.applicants,channel=excluded.channel,
       submitted=excluded.submitted,receipt=excluded.receipt,decision_from=excluded.decision_from,decision_to=excluded.decision_to,
-      next_check=excluded.next_check,notes=excluded.notes,revision=excluded.revision,updated_by=excluded.updated_by,updated=excluded.updated`,
+      next_check=excluded.next_check,notes=excluded.notes,revision=excluded.revision,updated_by=excluded.updated_by,updated=excluded.updated,
+      submitted_basis=excluded.submitted_basis,outcome_basis=excluded.outcome_basis,award=excluded.award,
+      conditions=excluded.conditions,tasks=excluded.tasks`,
       id,
       m.id,
       m.title,
@@ -206,6 +216,11 @@ export class Store {
       m.revision + 1,
       user,
       this.now(),
+      m.submitted_basis,
+      m.outcome_basis,
+      m.award,
+      m.conditions,
+      m.tasks ? JSON.stringify(m.tasks) : (old?.tasks ?? "[]"),
     )
     this.run("DELETE FROM draft WHERE proposal_id=?", id)
     for (const [i, d] of m.drafts.entries())
