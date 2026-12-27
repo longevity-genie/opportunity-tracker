@@ -1579,3 +1579,32 @@ label.inline input {
 .comment-text:hover {
   background: #eaf0fb;
 }
+.passed,
+.excluded,
+.withdrawn {
+  background: #eef0f3;
+  color: #6b7586;
+}
+.passed,
+.excluded {
+  text-decoration: line-through;
+}
+.tabulator-row.closed-out .tabulator-cell[tabulator-field="title"] {
+  text-decoration: line-through;
+  text-decoration-color: #a9b2c2;
+  color: #7c8698;
+}
+.tabulator-row.closed-out {
+  opacity: 0.72;
+}
+.tabulator-row.won {
+  box-shadow: inset 3px 0 0 #2fa37a;
+}
+.excluded-why {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f3f4f7;
+  color: #4b5568;
+  font-size: 13px;
+}

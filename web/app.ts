@@ -49,6 +49,8 @@ import {
   FileText,
   ExternalLink,
   ArrowRight,
+  Trash,
+  Ban,
 } from "lucide"
 const icons = {
   Compass,
@@ -80,6 +82,8 @@ const icons = {
   FileText,
   ExternalLink,
   ArrowRight,
+  Trash,
+  Ban,
 }
 const paint = () => createIcons({ icons, attrs: { "aria-hidden": "true", "stroke-width": 1.8 } })
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!
@@ -206,6 +210,7 @@ const tabs = [
       !["passed", "excluded", "rejected", "withdrawn", "accepted"].includes(r.call_status ?? r.status),
   ],
   ["all", "All opportunities", "layers", (_: Row) => true],
+  ["bin", "Excluded", "trash", (r: Row) => ["passed", "excluded"].includes(r.call_status ?? r.status)],
   ["urgent", "Due soon", "clock-3", (r: Row) => r.urgent],
   ["saved", "Saved", "star", (r: Row) => r.saved],
   ["submitted", "Submitted", "send", (r: Row) => r.awaiting_decision],
@@ -266,6 +271,13 @@ function makeTable() {
     height: "min(67vh, 930px)",
     rowHeight: narrow.matches ? 80 : 70,
     placeholder: "No opportunities match this view",
+    // Calls that ended without a win are struck through; a won call is marked.
+    rowFormatter: (row: RowComponent) => {
+      const status = row.getData().call_status ?? row.getData().status
+      const el = row.getElement()
+      el.classList.toggle("closed-out", ["rejected", "withdrawn", "passed", "excluded"].includes(status))
+      el.classList.toggle("won", status === "accepted")
+    },
     columnDefaults: { resizable: false, vertAlign: "middle", headerSortTristate: true },
     columns: narrow.matches
       ? [
@@ -421,7 +433,14 @@ async function openDetail(key: string, focus = false) {
    .slice(0, 1)
    .map((a) => `<p class="soon">${cap(a.kind)} · ${stamp(a.fired)}</p>`)
    .join("")}
- <div class="quick-actions"><button data-jump="track">Who applies</button><button data-jump="proposals">Proposals (${data.proposals.filter((p) => p.opportunity_id === r.id).length})</button><button data-jump="discussion">Comments (${r.comments})</button></div>
+ <div class="quick-actions"><button data-jump="track">Who applies</button><button data-jump="proposals">Proposals (${data.proposals.filter((p) => p.opportunity_id === r.id).length})</button><button data-jump="discussion">Comments (${r.comments})</button>${
+   ["passed", "excluded"].includes(r.status)
+     ? `<button id="restore">Restore</button>`
+     : ["new", "conditional", "applying"].includes(r.status)
+       ? `<button id="exclude">${icon("ban")}Exclude…</button>`
+       : ""
+ }</div>
+ ${r.declined_reason && ["passed", "excluded"].includes(r.status) ? `<p class="excluded-why"><b>Excluded:</b> ${esc(r.declined_reason)}</p>` : ""}
  <div class="facts">${section("Deadline", r.deadline_utc ? stamp(r.deadline_utc.replace(" ", "T") + "Z") + " " + data.audience.timezone : r.deadline_date ? dateText(r.deadline_date) + " · date only" : (r.deadline_local ?? "Unpublished"))}${section("Benefit", r.benefit)}${section("Location", r.location)}${section("Categories", rubric(r))}</div>
  ${section("As published", r.deadline_date ? r.deadline_local : null)}${section("Deadline notes", r.deadline_note)}
  <div class="line subsection"><h3>Call requirements</h3><button id="edit-details">Edit details</button></div>
@@ -458,6 +477,35 @@ async function openDetail(key: string, focus = false) {
     await change(v)
     await openDetail(key)
   }
+  const exclude = dialog.querySelector<HTMLButtonElement>("#exclude"),
+    restore = dialog.querySelector<HTMLButtonElement>("#restore")
+  if (exclude)
+    exclude.onclick = async () => {
+      const why = prompt(
+        "Why exclude it? (kept with the call, and used to spot similar ones)",
+        r.declined_reason ?? "",
+      )
+      if (why === null) return
+      try {
+        await change({
+          type: "track",
+          id: key,
+          revision: r.revision,
+          status: "excluded",
+          declined_reason: why.trim() || null,
+        })
+      } catch (e) {
+        return notice((e as Error).message)
+      }
+      notice("Moved to Excluded")
+      await openDetail(key)
+    }
+  if (restore)
+    restore.onclick = async () => {
+      await change({ type: "track", id: key, revision: r.revision, status: "new" })
+      notice("Restored")
+      await openDetail(key)
+    }
   $("#edit-details").onclick = () => editDetails(r, save)
   $("#add-proposal").onclick = () => editProposal(data, r, save)
   for (const b of dialog.querySelectorAll<HTMLButtonElement>("[data-jump]"))

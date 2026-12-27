@@ -4,6 +4,12 @@ Newest first.
 
 ## Unreleased
 
+- Exclude a call with a reason, from its panel (**Exclude…**, for calls not yet applied for): it moves to a new
+  **Excluded** view, the reason shown on it, and **Restore** brings it back. Rejected, withdrawn, passed and excluded
+  calls are struck through and muted in every view, with their own colours; won calls carry a green edge. The
+  maintainer: "i need to be able to just exclude stuff and give reasons ... with colours and strike through or with
+  removed like a spam or recycle bin".
+
 - The dashboard opens on **Open**: calls not expired and not closed out (passed, excluded, rejected, withdrawn,
   accepted). Every view lists calls by deadline, soonest first, then undated ones, expired calls last; a status edit
   does not move a row. The maintainer: "why elapsed stuff are displayed by default? We have to see what is urgent
