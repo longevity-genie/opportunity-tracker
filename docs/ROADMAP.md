@@ -21,7 +21,7 @@ a migration and an upgrade test.
 
 ## RM8 — Skills: fill the tracker from what a team has; finish decided work without asking
 
-**State:** building: tracker-fill landed 2026-12-27; left: search and matching that read the directions and the turned-down reasons, once those fields exist, and the other skills read for needless asking
+**State:** building: tracker-fill landed 2026-12-27; search and matching read projects, turned-down reasons and earlier results; left: the directions records, once they exist
 **Owner:** chrome
 
 ## RM5 — Import and read back over the API

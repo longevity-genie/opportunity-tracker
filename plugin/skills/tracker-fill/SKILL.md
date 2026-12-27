@@ -16,7 +16,7 @@ The user's request covers the whole job. Read, prepare, preview, import and read
    - One opportunity per call and edition, with the organiser's link. Search for a missing link. If none is found, list the call at the end and leave it out.
    - One proposal per project submitted to it, with its own status, applicants, draft links, submission date and next check.
    - Leave an unknown date empty and say "not recorded" in the notes. Say who reported a fact that has no receipt. Silence from an organiser is not a rejection.
-   - A call the team turned down is an opportunity with status `excluded` (cannot apply) or `passed` (chose not to), its reason in `condition` and the team's own comment as a note.
+   - A call the team turned down is an opportunity with status `excluded` (cannot apply) or `passed` (chose not to), its reason in `declined_reason` and the team's own comment as a note. Later searches read both.
    - Projects and lines of work, scientific and artistic, are profiles of kind `team`. In `expertise` write what is done, in `notes` what it could connect to. Link the people to them through `groups`.
    - Leave out phone numbers, addresses, health details, mailbox ids and anything private about a person.
 4. Write the records to one JSON file outside version control and preview it:

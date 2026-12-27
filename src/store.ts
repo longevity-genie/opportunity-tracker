@@ -162,6 +162,42 @@ export class Store {
       drafts: links.filter((l) => l.proposal_id === p.id).map(({ label, url }) => ({ label, url })),
     }))
   }
+  // What earlier calls taught: the ones the team turned down, in its own words, and how decided proposals ended.
+  // The newest of each; the totals say when there are more.
+  experience(limit = 100) {
+    const board = this.board("")
+    const declined = board
+      .filter((r) => r.call_status === "passed" || r.call_status === "excluded")
+      .sort((a, b) => (b.updated ?? "").localeCompare(a.updated ?? "") || a.id.localeCompare(b.id))
+    const calls = new Map(board.map((r) => [r.id, r]))
+    const decided = this.proposals().filter((p) => p.status === "accepted" || p.status === "rejected")
+    return {
+      turned_down: declined.slice(0, limit).map((r) => ({
+        id: r.id,
+        title: r.title,
+        link: r.link,
+        rubrics: r.rubrics,
+        status: r.call_status,
+        // Before the reason had a field of its own it was written as the condition or a comment.
+        reason: r.declined_reason ?? r.condition ?? null,
+        comments: this.all(
+          "SELECT body FROM note WHERE opportunity_id=? ORDER BY created DESC LIMIT 3",
+          r.id,
+        ).map((n) => String(n.body).slice(0, 500)),
+      })),
+      turned_down_total: declined.length,
+      decided_proposals: decided.slice(0, limit).map((p) => ({
+        id: p.id,
+        opportunity_id: p.opportunity_id,
+        call: calls.get(p.opportunity_id)?.title ?? null,
+        title: p.title,
+        status: p.status,
+        applicants: p.applicants,
+        notes: p.notes,
+      })),
+      decided_total: decided.length,
+    }
+  }
   // An import creates a proposal under its own stable id, once; an existing one is never touched here.
   importProposal(user: string, m: Extract<Mutation, { type: "proposal" }>, id: string) {
     check(!m.proposal_id && m.revision === 0, "An imported proposal is new")

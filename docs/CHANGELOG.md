@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- Searches learn from earlier calls: `tracker_context` returns the calls the team turned down with the reason or
+  comments, and the proposals that were accepted or rejected. The tracker-run skill matches a call to the team's
+  projects, names the obstacle it shares with a refused call, and never drops one silently.
+
 - Why a call was turned down (RM6, schema 7): tracking's `declined_reason`, set in the dashboard's tracking form or
   by `track`, shown on board rows and carried in exports, so searches can learn which calls the team passes on.
 
