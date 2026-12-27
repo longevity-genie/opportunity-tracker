@@ -74,7 +74,10 @@ export function callStatus(
   own: string,
   proposalStages: string[],
 ): { status: string; source: "person" | "proposals" } {
-  if (!proposalStages.length || !early.includes(own)) return { status: own, source: "person" }
+  const decided = (x: string) => ["accepted", "rejected", "withdrawn"].includes(x)
+  // A call marked submitted follows its proposals once every one is decided (won, rejected or withdrawn).
+  const settled = own === "submitted" && proposalStages.length > 0 && proposalStages.every(decided)
+  if (!proposalStages.length || (!early.includes(own) && !settled)) return { status: own, source: "person" }
   const any = (...s: string[]) => proposalStages.some((x) => s.includes(x))
   const status = any("accepted")
     ? "accepted"

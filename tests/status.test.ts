@@ -13,6 +13,17 @@ test("a call's status follows its furthest proposal while its own status is an e
   expect(callStatus("applying", ["draft", "rejected"])).toEqual({ status: "applying", source: "proposals" })
   expect(callStatus("new", ["rejected", "waitlisted"])).toEqual({ status: "submitted", source: "proposals" })
   expect(callStatus("new", ["submitted", "accepted"])).toEqual({ status: "accepted", source: "proposals" })
+  // A submitted call follows its proposals once all are decided, and only then.
+  expect(callStatus("submitted", ["rejected"])).toEqual({ status: "rejected", source: "proposals" })
+  expect(callStatus("submitted", ["rejected", "accepted"])).toEqual({
+    status: "accepted",
+    source: "proposals",
+  })
+  expect(callStatus("submitted", ["rejected", "submitted"])).toEqual({
+    status: "submitted",
+    source: "person",
+  })
+  expect(callStatus("submitted", ["draft"])).toEqual({ status: "submitted", source: "person" })
   // A status the team set beyond the early ones stands, whatever the proposals say.
   expect(callStatus("passed", ["submitted"])).toEqual({ status: "passed", source: "person" })
   expect(callStatus("accepted", ["rejected"])).toEqual({ status: "accepted", source: "person" })

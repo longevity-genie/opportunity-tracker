@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- A call marked submitted moves to its proposals' outcome once every proposal is decided: rejected (into Completed),
+  accepted, or withdrawn. While any is pending it stays submitted. The maintainer: "why if a submitted project got
+  rejected it won't move in the completed tab?"
+
 - Calls due the same day are ordered by priority (urgent first, unset last), then by fit. New **Completed** view (won,
   rejected or withdrawn); the Excluded view is now **Removed**. The maintainer: "default sort them by date and then
   importance" and "two more tabs- removed and completed".
