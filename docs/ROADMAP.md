@@ -4,7 +4,7 @@ Open work only, in order; the handoff and setup are in [the root ROADMAP.md](../
 
 ## RM6 — The data model, from the first real move
 
-**State:** building
+**State:** building: one status per call, the turned-down reason and proposal outcomes live 2026-12-27; next profile links, then directions and past projects
 **Owner:** lead
 
 The maintainer, 2026-12-27: "based on our session you together with the server lead should think about updating
