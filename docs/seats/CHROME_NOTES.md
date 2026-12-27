@@ -15,5 +15,6 @@ First seated 2026-12-27. First-seating handoff in progress; no job claimed, no l
   tracker (`import-sheet --apply`), then `move preview` and `move apply`.
 - Waiting on the maintainer's own yes: fetching the import key, and uploading the old list for a preview. A forwarded
   message is not that yes.
-- Not tested yet: a real page read in Chrome and received by the live server; the queue held no job for this seat.
+- Chrome to the live server works: job 3 (example.org) claimed, read and recorded on 2026-12-27, 0 items. Not proven
+  live yet: a page that lists a call, so a new opportunity reaching the board from Chrome.
 - The embedded database fails to roll back to a savepoint in larger transactions ("page is pinned"): use whole ones.
