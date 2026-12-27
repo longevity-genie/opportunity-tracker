@@ -6,6 +6,8 @@ First seated 2026-12-26. First jobs worked 2026-12-27. No lease held.
 
 One line per run, newest first: when (UTC), jobs claimed, ok, escalated, failed, and why.
 
+- 2026-12-27 21:18 to 21:20: no job; three pages chrome asked about, read over HTTP. One call was on the board already; one
+  had its deadline as text only, now a real deadline, as had a second call of the same funder; two calls added.
 - 2026-12-27 03:39: claimed 1, ok 1, escalated 0, failed 0. `nlnet`, the pilot's second pass: ten pages re-read,
   byte-identical. No duplicate round or alert, and every fact of the 3 calls unchanged. The lead `nlnet-geocommons-2027`
   became a confirmed call with its deadline (3 March 2027), from its own page, which the first pass had not opened.
@@ -17,13 +19,18 @@ One line per run, newest first: when (UTC), jobs claimed, ok, escalated, failed,
 ## Setup and what is open
 
 - The `server` client is connected (`bun run connect status`). The tracker plugin 0.5.0 is installed for this clone only
-  (local scope, from the clone's own marketplace, so a pull updates its files; a reload loads them).
+  (local scope, from the clone's own marketplace, so a pull updates its files; a reload loads them). Its own tools
+  answer in this session, checked 2026-12-27 21:18: server role, no demo.
 - The queue watcher (`scripts/watch-queue.ts`) is armed. The two jobs of 2026-12-27 did not wake this seat: the client was
   not connected yet, the lead's notice that the address answered opened with `info:`, which does not wake, and from 85 %
   of the quota window the kit holds watcher lines. While held, look at `queue_status` at each prompt.
 - Fixed by the lead in c8cd49a, checked here 2026-12-27: an identical re-read adds no version, and the board's `changed`
   time is right. Its cause is in the database engine (Turso 0.8.4, not SQLite): a subquery on `run` beside
   `LEFT JOIN tracking` gave every row the latest run's time. A test that fails on the old code went to the lead.
+- Reported to the lead 2026-12-27, open: 303 of 506 imported calls keep the deadline in `deadline_local` only, with no
+  `deadline_date`, so the board neither sorts them by date nor marks them urgent. 29 of the open ones name a date within
+  14 days, and 28 name one already past and still show as actionable.
+- The board lists at most 100 rows a page: page to `total` before saying a call is missing.
 - To repeat a check now: `schedule_check` with the `source_id`, which the server client has.
 - Open, with the lead: the `fallback` still needs a source that really blocks the server.
 
