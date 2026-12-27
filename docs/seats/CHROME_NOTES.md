@@ -27,7 +27,7 @@ State on 2026-12-27, late evening. No job claimed, no lease held.
 - Asked of the lead, not yet confirmed: the runner's plugin updated on the server; award, conditions and the task due
   2027-01-18 set on the ATTD startup grant; links moved out of the notes on ten entries.
 - Not proven live: a page that lists a call, read through Chrome and reaching the board.
-- Sources arrived paused, to be enabled in batches; 101 registry entries were held back for unclear addresses.
+- Sources arrived paused, to be enabled in batches. Of the 101 registry entries held back, 30 were added on 2026-12-27 (`fixed.ts` in the private folder holds them); the rest are duplicates, private channels, company homepages without calls, or addresses nobody could confirm.
 - Unidentified in the team's Drive: the folder "Azuga 20 Nov ai eval" (the maintainer does not know it either).
 
 ## Learned
