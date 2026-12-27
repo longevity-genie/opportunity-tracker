@@ -249,7 +249,8 @@ export const mutation = z.discriminatedUnion("type", [
     ...teamFields,
     next_check: date.nullable().optional(),
     condition: text.nullable().optional(),
-
+    // Why the team passed on or excluded the call, for later searches.
+    declined_reason: text.max(2000).nullable().optional(),
     channel: text.optional(),
     evidence: text.optional(),
   }),

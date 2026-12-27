@@ -61,6 +61,7 @@ const opportunityRecord = z.strictObject({
       condition: text.optional(),
       next_action: text.optional(),
       next_check: date.optional(),
+      declined_reason: text.optional(),
       applicants: z.array(person).max(100),
       updated: stamp,
     })
@@ -207,7 +208,16 @@ function opportunityOf(core: Store, key: string): Opportunity | undefined {
     ...(t
       ? {
           tracking: {
-            ...pick(t, "status", "priority", "condition", "next_action", "next_check", "updated"),
+            ...pick(
+              t,
+              "status",
+              "priority",
+              "condition",
+              "next_action",
+              "next_check",
+              "declined_reason",
+              "updated",
+            ),
             applicants: JSON.parse(t.applicants),
           },
         }
@@ -453,7 +463,7 @@ function addOpportunity(
       const t = r.tracking
       if (t)
         core.run(
-          "INSERT INTO tracking(audience_id,opportunity_id,status,priority,condition,next_action,next_check,revision,updated_by,updated,applicants) VALUES(?,?,?,?,?,?,?,1,?,?,?)",
+          "INSERT INTO tracking(audience_id,opportunity_id,status,priority,condition,next_action,next_check,declined_reason,revision,updated_by,updated,applicants) VALUES(?,?,?,?,?,?,?,?,1,?,?,?)",
           core.team,
           key,
           t.status,
@@ -461,6 +471,7 @@ function addOpportunity(
           t.condition,
           t.next_action,
           t.next_check,
+          t.declined_reason,
           by,
           t.updated,
           JSON.stringify(localPeople(core, t.applicants)),

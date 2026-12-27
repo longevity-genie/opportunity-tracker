@@ -421,6 +421,7 @@ async function openDetail(key: string, focus = false) {
  <label>Next check<input type="date" name="next_check" value="${esc(r.next_check)}"></label></div>
  <div class="pair"><label>Priority<select name="priority">${levels(r.priority)}</select></label>
  <label>Condition<input name="condition" value="${esc(r.condition)}" placeholder="Optional"></label></div>
+ <label>Why we passed or excluded it<input name="declined_reason" value="${esc(r.declined_reason)}" placeholder="Optional: used to spot similar calls"></label>
  <div id="track-people"></div>
  <label>Next action<textarea rows="2" name="next_action" placeholder="What happens next?">${esc(r.next_action)}</textarea></label>
  <div class="line"><small>${r.updated_by ? "By " + esc(username(r.updated_by)) + " · " + stamp(r.updated) : ""}</small><button class="primary">Save changes</button></div></form>
@@ -465,6 +466,7 @@ async function openDetail(key: string, focus = false) {
       condition: f.condition || null,
       next_action: f.next_action || null,
       next_check: f.next_check || null,
+      declined_reason: f.declined_reason || null,
     })
     await openDetail(key)
     notice("Team tracking saved")

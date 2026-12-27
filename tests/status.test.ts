@@ -43,3 +43,25 @@ test("the board shows the call's status without writing it over the team's own",
   c.change("me", { type: "track", id: r.id, revision: r.revision, status: "passed" })
   expect(c.board("me")[0]).toMatchObject({ status: "passed", call_status: "passed", status_source: "person" })
 })
+
+test("the reason a call was turned down is kept, shown on the board and carried in an export", async () => {
+  using f = fixture()
+  const c = f.core
+  c.manual(round, "me")
+  const r = c.board("me")[0]
+  c.change("me", {
+    type: "track",
+    id: r.id,
+    revision: r.revision,
+    status: "passed",
+    declined_reason: "Needs a US entity",
+  })
+  expect(c.board("me")[0]).toMatchObject({ status: "passed", declined_reason: "Needs a US entity" })
+  const { exportRecords } = await import("../src/transfer")
+  const rec = exportRecords(c, 0, 50).records.find((x: any) => x.id === round.id) as any
+  expect(rec.tracking.declined_reason).toBe("Needs a US entity")
+  // A later edit that does not mention it keeps it.
+  const again = c.board("me")[0]
+  c.change("me", { type: "track", id: again.id, revision: again.revision, status: "passed", priority: 2 })
+  expect(c.board("me")[0].declined_reason).toBe("Needs a US entity")
+})

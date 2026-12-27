@@ -40,7 +40,7 @@ export class Store {
     this.team = config.audience.id
     this.db.exec("PRAGMA foreign_keys=ON")
     const version = this.get("PRAGMA user_version")!.user_version
-    const latest = 6
+    const latest = 7
     check(version >= 0 && version <= latest, "Unsupported database version")
     if (version < latest)
       this.atomic(() => {
@@ -638,10 +638,10 @@ export class Store {
           )
           const t = { ...prev, ...m }
           this.run(
-            `INSERT INTO tracking(audience_id,opportunity_id,status,priority,condition,next_action,next_check,revision,updated_by,updated)
-      VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(audience_id,opportunity_id) DO UPDATE SET status=excluded.status,
+            `INSERT INTO tracking(audience_id,opportunity_id,status,priority,condition,next_action,next_check,declined_reason,revision,updated_by,updated)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(audience_id,opportunity_id) DO UPDATE SET status=excluded.status,
       priority=excluded.priority,condition=excluded.condition,next_action=excluded.next_action,next_check=excluded.next_check,
-      revision=excluded.revision,updated_by=excluded.updated_by,updated=excluded.updated`,
+      declined_reason=excluded.declined_reason,revision=excluded.revision,updated_by=excluded.updated_by,updated=excluded.updated`,
             this.team,
             m.id,
             t.status,
@@ -649,6 +649,7 @@ export class Store {
             t.condition,
             t.next_action,
             t.next_check,
+            t.declined_reason,
             m.revision + 1,
             user,
             now,
@@ -711,7 +712,7 @@ export class Store {
     }
     const data = this.all(
       `SELECT o.id,o.title,o.link,o.found_via,o.programme_id,v.id AS version,t.applicants,${columns.map((c) => "v." + c).join(",")},
-    coalesce(t.status,'new') AS status,t.next_action,t.next_check,t.condition,t.priority,t.updated_by,t.updated,coalesce(t.revision,0) AS revision,
+    coalesce(t.status,'new') AS status,t.next_action,t.next_check,t.condition,t.declined_reason,t.priority,t.updated_by,t.updated,coalesce(t.revision,0) AS revision,
     f.score, f.eligibility AS fit, f.reason AS fit_reason, f.missing, b.author AS saved_by,
     (SELECT count(*) FROM note n WHERE n.opportunity_id=o.id) AS comments,
     max(coalesce(t.updated,''),coalesce(rv.started,''),

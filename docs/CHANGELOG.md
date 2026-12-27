@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- Why a call was turned down (RM6, schema 7): tracking's `declined_reason`, set in the dashboard's tracking form or
+  by `track`, shown on board rows and carried in exports, so searches can learn which calls the team passes on.
+
 - An import no longer repeats a comment whose text and author the board already has when only its time differs, as when
   a prepared list is written again.
 
