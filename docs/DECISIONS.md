@@ -30,3 +30,8 @@ must be smooth", and "we need to be able to fill database and have exchange via 
 records and merged into the server while it runs. The server's own entries win, a person approves the preview on the
 dashboard, and a repeated move adds nothing twice. Rejected: copying the data directory, which needs shell access and
 a stopped server and replaces the team's board instead of joining it.
+
+## D5 — The chrome seat runs on Opus 5.6 (2026-12-27)
+
+The maintainer, seating it: "let it be opus 5.6". Amends D3 for the chrome seat only; the lead and the runner keep
+their models. Rejected: Sonnet, as D3 had it for this seat.
