@@ -15,10 +15,12 @@ import {
 import { comparison, predicate, priority, names, describe, links, advanced } from "./board"
 import { headerFilters, assignApplicants } from "./table-controls"
 import { proposalCards, otherPage } from "./sections"
+import { directionsPage } from "./directions"
 import { TabulatorFull as Tabulator, type CellComponent, type RowComponent } from "tabulator-tables"
 import {
   createElement,
   createIcons,
+  Compass,
   Users,
   SlidersHorizontal,
   Columns2,
@@ -49,6 +51,7 @@ import {
   ArrowRight,
 } from "lucide"
 const icons = {
+  Compass,
   Users,
   SlidersHorizontal,
   Columns2,
@@ -580,7 +583,8 @@ function navigation() {
           await change({ type: "answer", question: q.id, body: f.body })
           notice("Answer saved")
         })
-  } else otherPage(page, other, data, change)
+  } else if (page === "directions") directionsPage(other, data, change)
+  else otherPage(page, other, data, change)
   paint()
 }
 async function refresh() {

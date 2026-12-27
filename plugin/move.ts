@@ -47,6 +47,7 @@ const stable = (...parts: string[]) =>
 // A file may leave out what is empty. Ids come from the names, so the same file sent again adds nothing twice.
 function complete(r: Row, now: string): Row {
   if (r.type === "profile") return { id: stable(r.kind, r.name), rubrics: [], groups: [], ...r }
+  if (r.type === "topic") return { id: stable(r.kind, r.title), rubrics: [], links: [], ...r }
   if (r.type !== "opportunity") return r
   const id = r.id ?? stable(r.link, r.title)
   return {
@@ -85,6 +86,7 @@ async function recordFile(path: string): Promise<From> {
         opportunities: count("opportunity"),
         profiles: count("profile"),
         sources: count("source"),
+        topics: count("topic"),
       }
       return { records, unreadable: [], counts, stays: {} }
     },
@@ -139,7 +141,8 @@ async function preview(source: From, to: string) {
   const data = await source.read()
   const c = data.counts
   console.log(
-    `Read ${c.opportunities} opportunities, ${c.profiles} people and groups, ${c.sources} own sources from`,
+    `Read ${c.opportunities} opportunities, ${c.profiles} people and groups, ${c.topics} directions and projects,`,
+    `${c.sources} own sources from`,
     source.name,
   )
   for (const u of data.unreadable) console.log("Cannot be read, stays behind:", u.id, "·", u.reason)

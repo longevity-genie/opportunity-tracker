@@ -11,6 +11,14 @@ const importer: Actor = { name: "importer", role: "import" }
 function localBoard(f: ReturnType<typeof fixture>) {
   const c = f.core
   c.manual(round, "me")
+  c.change("me", {
+    type: "topic",
+    revision: 0,
+    kind: "direction",
+    title: "Open sensors",
+    rubrics: [],
+    links: [],
+  })
   c.manual({ ...round, id: "round-2", link: "https://example.org/other", title: "Round two" }, "me")
   const r = c.board("me").find((x) => x.id === "round-1")!
   c.change("me", { type: "track", id: r.id, revision: r.revision, status: "applying", priority: 1 })
@@ -62,6 +70,7 @@ test("a local tracker moves onto the server: preview writes nothing, apply after
   const asked = server.core.get("SELECT * FROM open_question WHERE raised_by='import'")!
   expect(asked.reason).toContain("New opportunities (2): ")
   for (const title of ["Round one", "Round two"]) expect(asked.reason).toContain(title)
+  expect(asked.reason).toContain("New directions and projects (1): Open sensors")
   expect(server.core.board("alice")).toHaveLength(0)
   expect(server.core.proposals()).toHaveLength(0)
   expect(() => applyBatch(server.core, importer, first.batch)).toThrow("Waiting for approval")

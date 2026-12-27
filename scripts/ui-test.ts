@@ -253,7 +253,7 @@ try {
   // The Team page groups its entries and opens a name's applications.
   await click("[data-page=directory]")
   const teams = await page.locator(".team-group h2").allTextContents()
-  assert.deepEqual(teams, ["People", "Projects and directions", "Partners"])
+  assert.deepEqual(teams, ["People", "Teams and projects", "Partners"])
   if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, "team.png"), fullPage: true })
   const name = await page.locator("[data-applied]").first().getAttribute("data-applied")
   await click("[data-applied]")
@@ -261,12 +261,32 @@ try {
   assert.equal(await page.inputValue('[aria-label="Find an application"]'), name)
   assert((await page.locator(".application-group .proposal:visible").count()) > 0)
   await page.fill('[aria-label="Find an application"]', "")
+  // Directions: a new one is linked, and an idea finds it with the words they share.
+  await click("[data-page=directions]")
+  await click('[data-kind="direction"]')
+  await page.fill("#editor [name=title]", "Wearable forecasts")
+  await page.fill("#editor [name=summary]", "Jewellery that shows sensor predictions")
+  await page.locator("#editor [name=person]").first().check()
+  await click("#editor .primary")
+  await wait('.directory h3:text("Wearable forecasts")')
+  await click('[data-kind="project"]')
+  await page.fill("#editor [name=title]", "Pulse bracelet")
+  await page.locator("#editor [name=topic]").first().check()
+  await click("#editor .primary")
+  await wait('.directory .entry:has(h3:text("Wearable forecasts")) button:text("Pulse bracelet")')
+  await page.fill(".idea textarea", "a jewel with predictions")
+  await wait('.connection:has-text("Directions") li:has-text("Wearable forecasts") small:text("jewel")')
+  if (process.env.SHOTS)
+    await page.screenshot({ path: join(process.env.SHOTS, "directions.png"), fullPage: true })
+  await page.fill(".idea textarea", "zzqx")
+  await wait('#connections:has-text("new direction")')
+  assert.deepEqual(errors, [])
+  await click("[data-page=proposals]")
   if (process.env.SHOTS) {
     await page.screenshot({ path: join(process.env.SHOTS, "applications.png") })
     await page.setViewportSize({ width: 390, height: 844 })
     await page.screenshot({ path: join(process.env.SHOTS, "applications-phone.png") })
   }
-  assert.deepEqual(errors, [])
   console.log("Chrome passed desktop and mobile dashboard checks")
 } catch (e) {
   console.error(

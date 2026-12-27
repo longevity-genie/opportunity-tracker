@@ -1232,6 +1232,36 @@ label.inline input {
   font-weight: 700;
   border-color: currentColor;
 }
+.idea textarea {
+  width: 100%;
+}
+#connections:not(:empty) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 12px 24px;
+  margin-top: 12px;
+}
+#connections > small,
+#connections > p {
+  grid-column: 1 / -1;
+}
+.connection ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.connection .link {
+  padding: 2px 0;
+  text-align: left;
+}
+.directory .docs:has(.link) {
+  gap: 0 14px;
+}
+.directory .docs .link {
+  min-height: 0;
+  padding: 3px 0;
+  text-align: left;
+}
 .team-group > h2 {
   margin: 22px 0 10px;
 }

@@ -245,6 +245,7 @@ function describe(results: Outcome[]) {
   return lines([
     ["New people and groups", created("profile")],
     ["New opportunities", created("opportunity")],
+    ["New directions and projects", created("topic")],
     ["New sources", created("source")],
     [
       "Added to what the board already has",

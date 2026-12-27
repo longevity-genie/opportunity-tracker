@@ -144,6 +144,8 @@ test("a move over TLS with the real client: preview, approval, apply, read back,
     expect(shared.core.proposals()).toMatchObject([
       { title: records[2].proposals[0].title, status: "submitted", submitted: "2026-11-03" },
     ])
+    const pilot = shared.core.topics().find((t) => t.kind === "project")!
+    expect(pilot.links).toEqual(expect.arrayContaining(records[4].links))
     const mara = shared.core.directory().find((p) => p.name === records[1].name)!
     expect(mara.groups).toEqual([records[0].id])
     expect((await fill("preview")).out).toContain(`0 new, 0 completed, ${records.length} already there`)

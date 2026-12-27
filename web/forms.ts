@@ -21,6 +21,7 @@ export type Data = {
   alerts: Row[]
   directory: Profile[]
   proposals: Row[]
+  topics: Row[]
   sources: Row[]
 }
 export const esc = (v: unknown) =>
@@ -211,6 +212,60 @@ export function editProfile(data: Data, save: Save, p?: Profile) {
       if (!confirm("Remove this directory entry? Existing applications keep the name.")) return
       try {
         await save({ type: "remove_profile", id: p.id, revision: p.revision })
+        form.closest("dialog")!.close()
+      } catch (e) {
+        form.querySelector("[role=alert]")!.textContent = (e as Error).message
+      }
+    }
+}
+export function editTopic(data: Data, save: Save, kind = "direction", t?: Row) {
+  kind = t?.kind ?? kind
+  const linked = (k: string): string[] =>
+    (t?.links ?? []).filter((l: Row) => l.kind === k).map((l: Row) => l.id)
+  const others = (k: string) => data.topics.filter((x) => x.kind === k && x.id !== t?.id)
+  const boxes = (title: string, key: string, list: Row[], values: string[]) =>
+    list.length
+      ? checkboxes(
+          title,
+          key,
+          list.map((x) => ({ id: x.id, title: x.title ?? x.name })),
+          values,
+        )
+      : ""
+  const form = editor(
+    (t ? "Edit " : "Add ") + kind,
+    `${input("Title", "title", t?.title, "text", "required maxlength=300")}
+ ${area("What it is", "summary", t?.summary, "Methods, materials and questions. An idea is matched on these words")}
+ ${pair(input("Period", "period", t?.period, "text", 'maxlength=100 placeholder="2024 to now"'), input("Website or code", "url", t?.url, "url", 'placeholder="https://"'))}
+ ${boxes("People and groups", "person", data.directory, linked("person"))}
+ ${boxes("Directions", "topic", others("direction"), linked("topic"))}
+ ${boxes("Projects", "topic", others("project"), linked("topic"))}
+ ${boxes("Applications", "proposal", data.proposals, linked("proposal"))}
+ ${checkboxes("Categories", "rubrics", data.rubrics, t?.rubrics)}
+ ${t ? '<button type="button" data-remove>Remove</button>' : ""}`,
+    (v, fd) =>
+      save({
+        type: "topic",
+        id: t?.id,
+        revision: t?.revision ?? 0,
+        kind,
+        title: v.title,
+        summary: v.summary,
+        period: v.period,
+        url: v.url,
+        rubrics: fd.getAll("rubrics"),
+        // Calls are linked by the agents and have no list here, so an edit keeps them.
+        links: [
+          ...linked("opportunity").map((id) => ({ kind: "opportunity", id })),
+          ...["person", "topic", "proposal"].flatMap((k) => fd.getAll(k).map((id) => ({ kind: k, id }))),
+        ],
+      }),
+  )
+  if (t)
+    form.querySelector<HTMLButtonElement>("[data-remove]")!.onclick = async () => {
+      if (!confirm("Remove this " + kind + "? People, calls and applications stay.")) return
+      try {
+        await save({ type: "remove_topic", id: t.id, revision: t.revision })
         form.closest("dialog")!.close()
       } catch (e) {
         form.querySelector("[role=alert]")!.textContent = (e as Error).message

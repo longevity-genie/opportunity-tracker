@@ -18,7 +18,7 @@ The user's request covers the whole job. Read, prepare, preview, import and read
    - Leave an unknown date empty. Say how a submission and a result are known with `submitted_basis` and `outcome_basis`: `receipt` (with the `receipt` text), `reported` when a person says so without one, or `not_recorded`. Give `outcome_basis` only once there is a result. Silence from an organiser is not a rejection.
    - For a win, put the amount in `award`, what it requires in `conditions`, and what is still to do in `tasks`, each `{"task":"Upload the logo","due":"2027-01-18"}`.
    - A call the team turned down is an opportunity with status `excluded` (cannot apply) or `passed` (chose not to), its reason in `declined_reason` and the team's own comment as a note. Later searches read both.
-   - Projects and lines of work, scientific and artistic, are profiles of kind `team`. In `expertise` write what is done, in `notes` what it could connect to. Link the people to them through `groups`.
+   - Lines of work, scientific and artistic, are topics of kind `direction`; what was built, studied, shown or published is a topic of kind `project`. Write `summary` in the plain words someone with an idea would use: methods, materials, questions. Link each project to its directions, people and applications. A working group that applies under its own name is also a profile of kind `team`, with its people linked through `groups`.
    - Put web addresses of people, projects and partners in `links`, each `{"kind":"github","url":"https://…"}` with kind website, linkedin, github, scholar, orcid or other, never in the notes.
    - Leave out phone numbers, addresses, health details, mailbox ids and anything private about a person.
 4. Write the records to one JSON file outside version control and preview it:
@@ -29,11 +29,11 @@ The user's request covers the whole job. Read, prepare, preview, import and read
 
    Check that calls already on the board show as completed rather than new. Fix what is left for review: usually the same link under another title, so take the board's own title and id from list_opportunities.
 5. Run it again with `apply`. The import only adds, and the same file sent twice adds nothing. If the server is set to ask for approval, a person gives it on the dashboard. Never approve for them.
-6. Report in a few lines: people, submitted, won, rejected, turned down, and what you left out. Then the questions that are left.
+6. Report in a few lines: people, directions and projects, submitted, won, rejected, turned down, and what you left out. Then the questions that are left.
 
 ## Records
 
-A JSON list with profiles first, groups before the people in them. Leave out whatever is empty. Rubric ids come from tracker_context or the server's catalog. Ids are made from names, links and titles, so keep those the same between runs, or give an `id` yourself.
+A JSON list with profiles first, groups before the people in them, then opportunities, then topics, directions before projects. Give an `id` to anything a topic links to. A link kind is person (any profile), opportunity, proposal or topic. Leave out whatever is empty. Rubric ids come from tracker_context or the server's catalog. Ids are made from names, links and titles, so keep those the same between runs, or give an `id` yourself.
 
 Proposal statuses are draft, in_review, ready, submitted, waitlisted, accepted, rejected and withdrawn. Dates are YYYY-MM-DD. This example is fictional.
 
@@ -41,9 +41,11 @@ Proposal statuses are draft, in_review, ready, submitted, waitlisted, accepted, 
 [
   {"type":"profile","id":"team-tides","kind":"team","name":"Tide Lab","expertise":"Low-cost water sensors","notes":"Connects to: citizen science, coastal art","rubrics":["research"]},
   {"type":"profile","kind":"member","name":"Mara Example","affiliation":"Example University","groups":[{"id":"team-tides","kind":"team","name":"Tide Lab"}]},
-  {"type":"opportunity","title":"Coast Fund 2027","link":"https://example.org/coast-2027","rubrics":["research"],
+  {"type":"opportunity","id":"coast-2027","title":"Coast Fund 2027","link":"https://example.org/coast-2027","rubrics":["research"],
    "tracking":{"status":"submitted"},
-   "proposals":[{"title":"Sensors for small harbours","status":"submitted","submitted":"2026-11-03","decision_to":"2027-02-28","next_check":"2027-02-14",
-     "applicants":[{"kind":"member","name":"Mara Example"}],"drafts":[{"label":"Drive folder","url":"https://example.org/drafts"}],"notes":"Receipt of 3 November 2026."}]}
+   "proposals":[{"id":"coast-sensors","title":"Sensors for small harbours","status":"submitted","submitted":"2026-11-03","decision_to":"2027-02-28","next_check":"2027-02-14",
+     "applicants":[{"kind":"member","name":"Mara Example"}],"drafts":[{"label":"Drive folder","url":"https://example.org/drafts"}],"notes":"Receipt of 3 November 2026."}]},
+  {"type":"topic","id":"direction-water","kind":"direction","title":"Reading the sea with simple tools","summary":"Cheap sensors, tide data and sound pieces made from it","rubrics":["research"],"links":[{"kind":"person","id":"team-tides"}]},
+  {"type":"topic","kind":"project","title":"Harbour pilot","period":"2026","links":[{"kind":"topic","id":"direction-water"},{"kind":"proposal","id":"coast-sensors"}]}
 ]
 ```

@@ -16,13 +16,14 @@ State on 2026-12-27, late evening. No job claimed, no lease held.
 ## On the live board
 
 - The old list with its sources (paused), the team, its projects and the past applications. Imports need no approval.
-- The prepared records are private, in `.data/old-list/` (`team.ts` writes `team.json`; `shot.ts` photographs the pages
+- The prepared records are private, in `.data/old-list/` (`team.ts` and `topics.ts` write `team.json` and `topics.json`; `shot.ts` photographs the pages
   with them on a throwaway copy). An import never changes what the board has; corrections go through the lead.
 
 ## Open
 
-- Directions page, once the lead's records for directions and past projects exist; then tracker-run and tracker-fill
-  should read and write those records instead of profiles of kind `team`.
+- The idea box on the Directions page compares words, not meaning. If that proves too weak in use, let an agent answer it.
+- A small older fault: when the window crosses to phone width, the table library logs "verticalFillMode" of null while
+  the table is rebuilt. Nothing visible breaks. The browser check meets it only when it takes phone pictures (`SHOTS`).
 - Asked of the lead, not yet confirmed: the runner's plugin updated on the server; award, conditions and the task due
   2027-01-18 set on the ATTD startup grant; links moved out of the notes on ten entries.
 - Not proven live: a page that lists a call, read through Chrome and reaching the board.

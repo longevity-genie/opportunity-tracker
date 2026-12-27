@@ -2,14 +2,9 @@
 
 Open work only, in order; the handoff and setup are in [the root ROADMAP.md](../ROADMAP.md). Each item is `## RMn — title` with its state and owner (the seats kit's plan watcher reads them). A done item leaves this file; [the changelog](CHANGELOG.md) says what landed.
 
-## RM7 — Applications, Team and Directions pages
-
-**State:** building: Applications and Team landed 2026-12-27; left: Directions once its records exist
-**Owner:** lead, or chrome if free first
-
 ## RM8 — Skills: fill the tracker from what a team has; finish decided work without asking
 
-**State:** building: tracker-fill landed 2026-12-27; search and matching read projects, turned-down reasons and earlier results; left: the directions records, once they exist
+**State:** building: tracker-fill landed, search and matching read directions, turned-down reasons and earlier results; left: check them on the runner's first scan with the new skill
 **Owner:** chrome
 
 ## RM5 — Import and read back over the API

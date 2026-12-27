@@ -20,7 +20,7 @@ Check tracker_connection before working. If the user named another destination, 
 
 Read three parts of tracker_context before judging a call.
 
-* `directory`: groups of kind `team` are the team's projects and lines of work, scientific and artistic. `expertise` says what is done and `notes` what it could connect to. Name the project a call fits, and the people linked to it, in the reason of assess_fit. A call that joins two projects, such as science and art, is worth saying so.
+* `topics` and `directory`: topics of kind `direction` are the lines of work, scientific and artistic, and those of kind `project` what the team has done. Their `links` lead to people, calls and proposals. Name the direction a call fits, the project that proves the team can do it, and the people linked to them, in the reason of assess_fit. Where there are no topics, the groups of kind `team` in the directory say the same. A call that joins two projects, such as science and art, is worth saying so.
 * `turned_down`: calls the team refused, with its reason or comments. Apply a reason only where the new call has the same obstacle, checked on its own page: a required relocation, a fee, co-funding the team cannot raise, a career stage. Then record the call with that obstacle and name the earlier call it resembles. Never drop a call silently, and never treat a refusal of one edition as a refusal of the programme when the obstacle is gone.
 * `decided_proposals`: what was accepted or rejected before. A win shows a kind of funder worth searching for more. A rejection is no reason to skip the next edition.
 

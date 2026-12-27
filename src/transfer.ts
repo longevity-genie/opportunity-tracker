@@ -443,7 +443,15 @@ function addTopic(core: Store, by: string, r: z.infer<typeof topicRecord>): Outc
       rubrics: r.rubrics,
       links: r.links,
     }
-    return same(mine, theirs) ? { ...out, status: "unchanged" } : { ...out, status: "kept", kept: ["topic"] }
+    // The order links and categories are written in says nothing.
+    const sorted = (t: typeof theirs) => ({
+      ...t,
+      rubrics: [...t.rubrics].sort(),
+      links: t.links.map((l: Row) => l.kind + "/" + l.id).sort(),
+    })
+    return same(sorted(mine as typeof theirs), sorted(theirs))
+      ? { ...out, status: "unchanged" }
+      : { ...out, status: "kept", kept: ["topic"] }
   }
   const table = { person: "directory", opportunity: "opportunity", proposal: "proposal", topic: "topic" }
   const links = r.links.filter((l) => core.get(`SELECT id FROM ${table[l.kind]} WHERE id=?`, l.id))

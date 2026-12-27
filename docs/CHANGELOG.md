@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- A Directions page: each direction with its people, projects and applications, and each project with its directions.
+  An idea typed at the top shows the directions, projects, people, earlier applications and open calls it shares words
+  with, and which words. Directions and projects are added and edited there, or sent with `move --file`. tracker-fill
+  writes them, and tracker-run names the direction and project a call fits.
+
 - Directions and past projects (RM6, schema 10): `topic` records (kind direction or project; title, summary, period,
   address, categories) linked to people, calls, proposals and other topics. Set by the `topic` and `remove_topic`
   changes; read in `tracker_context` and the dashboard's data; carried in tracker exports, where a link to something

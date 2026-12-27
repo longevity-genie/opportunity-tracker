@@ -75,7 +75,7 @@ export function teamGroups<T extends { kind: string }>(directory: T[]) {
   const of = (...kinds: string[]) => directory.filter((p) => kinds.includes(p.kind))
   return [
     { title: "People", items: of("member") },
-    { title: "Projects and directions", items: of("team") },
+    { title: "Teams and projects", items: of("team") },
     { title: "Partners", items: of("organisation", "consortium") },
   ].filter((g) => g.items.length)
 }
