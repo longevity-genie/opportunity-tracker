@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- Everyone on the team page may sign in and edit: a person with a GitHub link (github.com/<login>) passes the GitHub
+  sign-in beside `GITHUB_USER_IDS`, and removing the link ends it. People are added on the Team page with their GitHub
+  link. The maintainer: "everybody in the team must be allowed to edit tracker ... there should be ways to add people
+  to the team".
+
 - The board's Comments column shows the latest comment's text, readable in the cell, with the count only when there
   are more; clicking opens the discussion. The maintainer: "if there is only one comment it should display in a cell
   and not as (1)".

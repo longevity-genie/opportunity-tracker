@@ -510,6 +510,18 @@ export class Store {
         }) as Profile,
     )
   }
+  // The GitHub logins of the team's people, read from their GitHub links (github.com/<login>), for sign-in.
+  teamGithubLogins() {
+    const logins = new Set<string>()
+    for (const p of this.directory())
+      if (p.kind === "member")
+        for (const l of p.links ?? []) {
+          const m =
+            l.kind === "github" && /^https?:\/\/(www\.)?github\.com\/([A-Za-z0-9-]{1,39})\/?$/.exec(l.url)
+          if (m) logins.add(m[2].toLowerCase())
+        }
+    return logins
+  }
   // Directions and past projects, each with what it links to.
   topics(): Row[] {
     const links = this.all("SELECT * FROM topic_link ORDER BY target_kind,target_id")

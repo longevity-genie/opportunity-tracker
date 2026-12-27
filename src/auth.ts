@@ -84,6 +84,8 @@ export class Auth {
   constructor(
     readonly cfg: Settings,
     readonly request: (url: string, options: RequestInit) => Promise<Response> = fetch,
+    // GitHub logins of the people on the team page, in lower case: each may sign in beside GITHUB_USER_IDS.
+    readonly teamLogins: () => Set<string> = () => new Set(),
   ) {}
   agent(req: Request): Actor {
     check(!req.headers.has("origin") && !req.headers.has("sec-fetch-site"), "Use a tracker agent", 403)
@@ -194,8 +196,9 @@ export class Auth {
       .object({ id: z.int().positive(), login: z.string().min(1) })
       .safeParse(profile.ok ? await profile.json() : null)
     check(
-      info.success && this.cfg.ids.includes(String(info.data.id)),
-      "This GitHub account is not a member of this tracker.",
+      info.success &&
+        (this.cfg.ids.includes(String(info.data.id)) || this.teamLogins().has(info.data.login.toLowerCase())),
+      "This GitHub account is not on this tracker's team: add its GitHub link to a person on the Team page.",
       403,
     )
     const key = random()

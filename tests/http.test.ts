@@ -183,3 +183,47 @@ test("server plugin previews and applies a direct list patch, browser tokens can
   expect(applied.result.isError).toBeFalsy()
   expect(f.core.board("Member")[0]).toMatchObject({ ...patch.fields, benefit: "Grant" })
 })
+test("a person on the team page with a GitHub link may sign in; removing the link ends that", async () => {
+  using f = fixture()
+  const auth = new Auth(
+    split,
+    async (url) =>
+      url === "https://github.com/login/oauth/access_token"
+        ? Response.json({ access_token: "token" })
+        : Response.json({ login: "Newt-Ex", id: 7777 }),
+    () => f.core.teamGithubLogins(),
+  )
+  const route = handler(f.core, auth)
+  const login = async () => {
+    const start = await route(request(split, "/auth/github"))
+    const url = new URL(start.headers.get("location")!)
+    const cookie = start.headers.get("set-cookie")!.split(";")[0]
+    return route(
+      request(split, "/auth/callback?code=ok&state=" + url.searchParams.get("state"), {
+        headers: { cookie },
+      }),
+    )
+  }
+  expect((await login()).status).toBe(403)
+  const id = f.core.change("me", {
+    type: "profile",
+    revision: 0,
+    kind: "member",
+    name: "Newt",
+    groups: [],
+    rubrics: [],
+    links: [{ kind: "github", url: "https://github.com/newt-ex" }],
+  }) as string
+  expect((await login()).status).toBe(303)
+  f.core.change("me", {
+    type: "profile",
+    id,
+    revision: 1,
+    kind: "member",
+    name: "Newt",
+    groups: [],
+    rubrics: [],
+    links: [],
+  })
+  expect((await login()).status).toBe(403)
+})
