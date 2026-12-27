@@ -137,3 +137,32 @@ test("the board lists upcoming calls by deadline, undated after them, expired ca
   c.change("me", { type: "track", id: soon.id, revision: soon.revision, status: "submitted" })
   expect(c.board("me").map((r) => r.id)).toEqual(["soon", "later", "undated", "past"])
 })
+
+test("calls due the same day are ordered by priority, then by fit", () => {
+  using f = fixture()
+  const c = f.core
+  for (const [id, deadline] of [
+    ["low", "2027-01-10"],
+    ["high", "2027-01-10"],
+    ["unset", "2027-01-10"],
+    ["earlier", "2027-01-09"],
+  ])
+    c.manual(
+      {
+        ...round,
+        id,
+        link: "https://example.org/" + id,
+        title: id,
+        fields: { deadline_date: deadline, benefit: "x" },
+      },
+      "me",
+    )
+  for (const [id, priority] of [
+    ["low", 3],
+    ["high", 0],
+  ] as const) {
+    const r = c.board("me").find((x) => x.id === id)!
+    c.change("me", { type: "track", id, revision: r.revision, status: "new", priority })
+  }
+  expect(c.board("me").map((r) => r.id)).toEqual(["earlier", "high", "low", "unset"])
+})

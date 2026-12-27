@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- Calls due the same day are ordered by priority (urgent first, unset last), then by fit. New **Completed** view (won,
+  rejected or withdrawn); the Excluded view is now **Removed**. The maintainer: "default sort them by date and then
+  importance" and "two more tabs- removed and completed".
+
 - Exclude a call with a reason, from its panel (**Exclude…**, for calls not yet applied for): it moves to a new
   **Excluded** view, the reason shown on it, and **Restore** brings it back. Rejected, withdrawn, passed and excluded
   calls are struck through and muted in every view, with their own colours; won calls carry a green edge. The

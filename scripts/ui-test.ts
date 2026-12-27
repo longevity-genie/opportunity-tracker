@@ -132,7 +132,7 @@ try {
   await click('.tabulator-row [tabulator-field=title]:has-text("Creative Data Residency")')
   page.once("dialog", (d) => d.accept("Not our field"))
   await click("#exclude")
-  await wait('#notice:text("Moved to Excluded")')
+  await wait('#notice:text("Moved to Removed")')
   await wait('.excluded-why:has-text("Not our field")')
   await click("#restore")
   await wait('#notice:text("Restored")')

@@ -210,7 +210,13 @@ const tabs = [
       !["passed", "excluded", "rejected", "withdrawn", "accepted"].includes(r.call_status ?? r.status),
   ],
   ["all", "All opportunities", "layers", (_: Row) => true],
-  ["bin", "Excluded", "trash", (r: Row) => ["passed", "excluded"].includes(r.call_status ?? r.status)],
+  [
+    "completed",
+    "Completed",
+    "check",
+    (r: Row) => ["accepted", "rejected", "withdrawn"].includes(r.call_status ?? r.status),
+  ],
+  ["bin", "Removed", "trash", (r: Row) => ["passed", "excluded"].includes(r.call_status ?? r.status)],
   ["urgent", "Due soon", "clock-3", (r: Row) => r.urgent],
   ["saved", "Saved", "star", (r: Row) => r.saved],
   ["submitted", "Submitted", "send", (r: Row) => r.awaiting_decision],
@@ -497,7 +503,7 @@ async function openDetail(key: string, focus = false) {
       } catch (e) {
         return notice((e as Error).message)
       }
-      notice("Moved to Excluded")
+      notice("Moved to Removed")
       await openDetail(key)
     }
   if (restore)

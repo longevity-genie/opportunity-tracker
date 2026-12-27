@@ -848,7 +848,8 @@ export class Store {
     FROM opportunity o JOIN current_version v ON v.opportunity_id=o.id LEFT JOIN run rv ON rv.id=v.run_id
     LEFT JOIN tracking t ON t.opportunity_id=o.id LEFT JOIN current_fit f ON f.opportunity_id=o.id
     LEFT JOIN bookmark b ON b.opportunity_id=o.id AND b.author=?
-    WHERE o.state='confirmed' ORDER BY coalesce(v.deadline_date,'9999'),coalesce(v.deadline_utc,'9999'),o.title`,
+    WHERE o.state='confirmed' ORDER BY coalesce(v.deadline_date,'9999'),coalesce(t.priority,9),coalesce(f.score,-1) DESC,
+      coalesce(v.deadline_utc,'9999'),o.title`,
       personId(author),
     )
     const rows = data.map((r): Row => {
@@ -870,7 +871,7 @@ export class Store {
         urgent: actionable && !!r.deadline_date && r.deadline_date <= addDays(today, 20),
       }
     })
-    // Soonest deadline first (the query's order), then undated calls, expired calls last. Not by urgency, which a
+    // Soonest deadline first, the same day by priority then fit (the query's order), then undated calls, expired last. Not by urgency, which a
     // status edit changes: a row must not jump away as it is edited.
     const rank = (r: Row) => (r.expired ? 2 : r.deadline_date ? 0 : 1)
     return rows
