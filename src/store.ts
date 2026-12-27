@@ -851,7 +851,7 @@ export class Store {
     WHERE o.state='confirmed' ORDER BY coalesce(v.deadline_date,'9999'),coalesce(v.deadline_utc,'9999'),o.title`,
       personId(author),
     )
-    return data.map((r): Row => {
+    const rows = data.map((r): Row => {
       const expired =
         !!r.deadline_date && (r.deadline_date < today || (!!r.deadline_utc && r.deadline_utc < now))
       const call = callStatus(r.status, proposalCounts.get(r.id)?.stages ?? [])
@@ -870,6 +870,13 @@ export class Store {
         urgent: actionable && !!r.deadline_date && r.deadline_date <= addDays(today, 20),
       }
     })
+    // Soonest deadline first (the query's order), then undated calls, expired calls last. Not by urgency, which a
+    // status edit changes: a row must not jump away as it is edited.
+    const rank = (r: Row) => (r.expired ? 2 : r.deadline_date ? 0 : 1)
+    return rows
+      .map((r, i) => [r, i] as const)
+      .sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1])
+      .map(([r]) => r)
   }
   detail(id: string) {
     return {

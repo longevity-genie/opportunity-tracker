@@ -112,3 +112,28 @@ test("the board carries the latest comment so a single one reads in its cell", (
   c.change("me", { type: "comment", id: round.id, body: "TTO says yes" })
   expect(c.board("me")[0]).toMatchObject({ comments: 2, last_comment: "TTO says yes" })
 })
+
+test("the board lists upcoming calls by deadline, undated after them, expired calls last", () => {
+  using f = fixture()
+  const c = f.core
+  const add = (id: string, deadline?: string) =>
+    c.manual(
+      {
+        ...round,
+        id,
+        link: "https://example.org/" + id,
+        title: id,
+        fields: deadline ? { deadline_date: deadline, benefit: "x" } : { benefit: "x" },
+      },
+      "me",
+    )
+  add("past", "2026-12-01")
+  add("undated")
+  add("later", "2027-03-01")
+  add("soon", "2026-12-28")
+  expect(c.board("me").map((r) => r.id)).toEqual(["soon", "later", "undated", "past"])
+  // A status edit does not move a row.
+  const soon = c.board("me")[0]
+  c.change("me", { type: "track", id: soon.id, revision: soon.revision, status: "submitted" })
+  expect(c.board("me").map((r) => r.id)).toEqual(["soon", "later", "undated", "past"])
+})

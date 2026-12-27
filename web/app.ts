@@ -110,7 +110,7 @@ const statuses = [
 let data: Data,
   table: Tabulator,
   page = "board",
-  view = "all",
+  view = "open",
   visible: Row[] = [],
   cursor = -1,
   selected = "",
@@ -197,6 +197,14 @@ async function change(body: Row) {
 }
 const narrow = matchMedia("(max-width:760px)")
 const tabs = [
+  [
+    "open",
+    "Open",
+    "inbox",
+    (r: Row) =>
+      !r.expired &&
+      !["passed", "excluded", "rejected", "withdrawn", "accepted"].includes(r.call_status ?? r.status),
+  ],
   ["all", "All opportunities", "layers", (_: Row) => true],
   ["urgent", "Due soon", "clock-3", (r: Row) => r.urgent],
   ["saved", "Saved", "star", (r: Row) => r.saved],
@@ -206,7 +214,7 @@ function updateTabs() {
   $("#views").innerHTML = tabs
     .map(
       ([key, title, symbol, filter]) =>
-        `<button data-view="${key}" aria-pressed="${view === key}" ${key === "urgent" ? 'title="Actionable in the next 21 days"' : ""}>${icon(symbol)}${narrow.matches && key === "all" ? "All" : title}<span>${data.rows.filter(filter).length}</span></button>`,
+        `<button data-view="${key}" aria-pressed="${view === key}" ${key === "urgent" ? 'title="Actionable in the next 21 days"' : key === "open" ? 'title="Not expired and not closed out; urgent first"' : ""}>${icon(symbol)}${narrow.matches && key === "all" ? "All" : title}<span>${data.rows.filter(filter).length}</span></button>`,
     )
     .join("")
   paint()

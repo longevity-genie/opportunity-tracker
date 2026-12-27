@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- The dashboard opens on **Open**: calls not expired and not closed out (passed, excluded, rejected, withdrawn,
+  accepted). Every view lists calls by deadline, soonest first, then undated ones, expired calls last; a status edit
+  does not move a row. The maintainer: "why elapsed stuff are displayed by default? We have to see what is urgent
+  first".
+
 - Everyone on the team page may sign in and edit: a person with a GitHub link (github.com/<login>) passes the GitHub
   sign-in beside `GITHUB_USER_IDS`, and removing the link ends it. People are added on the Team page with their GitHub
   link. The maintainer: "everybody in the team must be allowed to edit tracker ... there should be ways to add people
