@@ -45,3 +45,6 @@ Handoff item 3 (the catalog's `fallback` routing to `laptop`) once a catalog exi
 - Split agreed: chrome writes `src/transfer.ts` (exportRecords, transfer dry_run, add-only) + tests + the plugin client
   and instructions; I add batch kind `records` (upload chunks, preview = dry run + approval question, apply = transfer).
 - Then: the 24 Dec export through a local tracker and onto the server, preview shown to the maintainer before apply.
+- The core reads a private catalog in the account's tracker config folder (a copy of `config/rubrics.yaml` plus the
+  `chrome-test` source for the laptop): a change to the tracked catalog must be copied there too.
+- Deployed 4aefd50 (chrome's client be202fe + preview fixes). Asked runner why 2 server jobs sat unclaimed.
