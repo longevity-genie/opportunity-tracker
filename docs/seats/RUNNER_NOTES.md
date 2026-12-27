@@ -39,7 +39,8 @@ One line per run, newest first: when (UTC), jobs claimed, ok, escalated, failed,
 ## Failed on the server, for chrome
 
 59 of the 500 public sources, 2026-12-27: all are open `browser_session` jobs in the queue, which is the list. Most are
-security checks; seven only gave a shell, three broke the connection for an unknown reason, two profiles need an account.
+refusals or security checks (48); five only gave a shell, three broke the connection for an unknown reason, three need
+an account.
 
 ## How a failed public read moves on (src/coordinator.ts, read 2026-12-26)
 
