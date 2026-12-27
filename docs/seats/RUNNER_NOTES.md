@@ -16,15 +16,14 @@ One line per run, newest first: when (UTC), jobs claimed, ok, escalated, failed,
 
 ## Setup and what is open
 
-- The `server` client is connected (`bun run connect status`). The plugin's MCP tools are not loaded in this session;
-  the first run called the same tools through `plugin/client.ts`. Open: install the plugin for this seat.
+- The `server` client is connected (`bun run connect status`). The tracker plugin 0.5.0 is installed for this clone only
+  (local scope, from the clone's own marketplace, so a pull updates its files; a reload loads them).
 - The queue watcher (`scripts/watch-queue.ts`) is armed. The two jobs of 2026-12-27 did not wake this seat: the client was
   not connected yet, the lead's notice that the address answered opened with `info:`, which does not wake, and from 85 %
   of the quota window the kit holds watcher lines. While held, look at `queue_status` at each prompt.
-- Reported to the lead 2026-12-27, not fixed yet, both reproduced on the synthetic fixture:
-  1. A re-read with identical facts still adds a row to `opportunity_version` (`appendFacts`, src/store.ts).
-  2. The board's `changed` time is wrong: a round nobody re-read takes a later run's time, so `changed_since` returns
-     rounds that did not change. The subquery on `run` in `board()` is at fault; a plain JOIN gives the right time.
+- Fixed by the lead in c8cd49a, checked here 2026-12-27: an identical re-read adds no version, and the board's `changed`
+  time is right. Its cause is in the database engine (Turso 0.8.4, not SQLite): a subquery on `run` beside
+  `LEFT JOIN tracking` gave every row the latest run's time. A test that fails on the old code went to the lead.
 - To repeat a check now: `schedule_check` with the `source_id`, which the server client has.
 - Open, with the lead: the `fallback` still needs a source that really blocks the server.
 
