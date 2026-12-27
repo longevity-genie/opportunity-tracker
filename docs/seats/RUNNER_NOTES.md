@@ -6,6 +6,8 @@ First seated 2026-12-26. First jobs worked 2026-12-27. No lease held.
 
 One line per run, newest first: when (UTC), jobs claimed, ok, escalated, failed, and why.
 
+- 2026-12-27 21:20 to 21:22: no job; 28 of the 29 near text-only deadlines made real dates, from the board's own text, and
+  read back with nothing else changed. The first three to close were checked on their own pages and agree.
 - 2026-12-27 21:18 to 21:20: no job; three pages chrome asked about, read over HTTP. One call was on the board already; one
   had its deadline as text only, now a real deadline, as had a second call of the same funder; two calls added.
 - 2026-12-27 03:39: claimed 1, ok 1, escalated 0, failed 0. `nlnet`, the pilot's second pass: ten pages re-read,
@@ -27,9 +29,9 @@ One line per run, newest first: when (UTC), jobs claimed, ok, escalated, failed,
 - Fixed by the lead in c8cd49a, checked here 2026-12-27: an identical re-read adds no version, and the board's `changed`
   time is right. Its cause is in the database engine (Turso 0.8.4, not SQLite): a subquery on `run` beside
   `LEFT JOIN tracking` gave every row the latest run's time. A test that fails on the old code went to the lead.
-- Reported to the lead 2026-12-27, open: 303 of 506 imported calls keep the deadline in `deadline_local` only, with no
-  `deadline_date`, so the board neither sorts them by date nor marks them urgent. 29 of the open ones name a date within
-  14 days, and 28 name one already past and still show as actionable.
+- With the lead, open 2026-12-27: 273 imported calls still keep the deadline in `deadline_local` only, so the board
+  neither sorts them by date nor marks them urgent; 28 of them name a date already past. Left undated on purpose: the
+  Nebius grants, open all year with monthly reviews, since a date would show the call as closed.
 - The board lists at most 100 rows a page: page to `total` before saying a call is missing.
 - To repeat a check now: `schedule_check` with the `source_id`, which the server client has.
 - Open, with the lead: the `fallback` still needs a source that really blocks the server.
