@@ -39,7 +39,8 @@ Handoff item 3 (the catalog's `fallback` routing to `laptop`) once a catalog exi
 ## RM5 loop with chrome (2026-12-27, maintainer asleep: "work in a loop and cooperate until things will work as intended")
 
 - Live: beca53e (roles per client, import client `importer`, import_upload/preview/apply for the Sheet kind, dashboard
-  approval, changed_since). Import client file handed to the laptop through an ACL'd copy in the config dir's
+  approval, changed_since). Waiting on chrome's push of src/transfer.ts + batch kind `tracker` (it owns importapi/mcp/store
+  until then; migration 005 is its); on its commit: pull, test, back up, deploy, tell it. Import client file handed to the laptop through an ACL'd copy in the config dir's
   `handoff/` (readable by antonkulaga only): delete it once chrome confirms the copy.
 - Split agreed: chrome writes `src/transfer.ts` (exportRecords, transfer dry_run, add-only) + tests + the plugin client
   and instructions; I add batch kind `records` (upload chunks, preview = dry run + approval question, apply = transfer).
