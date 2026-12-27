@@ -40,8 +40,8 @@ One line per run, newest first: when (UTC), jobs claimed, ok, escalated, failed,
 
 ## Failed on the server, for chrome
 
-59 of the 500 public sources, 2026-12-27: all are open `browser_session` jobs in the queue, which is the list. Most are
-refusals or security checks (48); five only gave a shell, three broke the connection for an unknown reason, three need
+60 public sources, 2026-12-27: all are open `browser_session` jobs in the queue, which is the list. Most are
+refusals or security checks (48); six only gave a shell, three broke the connection for an unknown reason, three need
 an account.
 
 ## How a failed public read moves on (src/coordinator.ts, read 2026-12-26)
@@ -62,11 +62,12 @@ an account.
 
 ## The run over the 500 public sources, 2026-12-27
 
-- 493 done: 434 read, 59 to the laptop, none failed. 35 new calls on the board and 7 leads; no older call changed.
-- Seven left open on purpose, for the lead: an attempt would only burn the four claims. The address is gone:
-  Edinburgh Responsible NLP (now /how-to-apply/), Creative Europe (now /funding/calls), Wissenschaftskolleg (now
-  /en/becoming-a-fellow/wiko-early-career-calls), Camargo (now /fr/residences/programmes), Anthropic Fellows (no new
-  address found). Offline over the holidays: Knowledge4Policy, New European Bauhaus Prizes (until 3 January).
+- 493 done: 434 read, 59 to the laptop, none failed. With the moved sources below: 36 new calls on the board and
+  7 leads; no older call changed.
+- The last seven had addresses that were gone or offline. The lead gave four of them and cascade funding new sources
+  (ids ending `:moved`): four read, one new call; the cascade list shows an empty page and went to the laptop. Paused:
+  Anthropic Fellows (no address found), Knowledge4Policy and New European Bauhaus Prizes (until 3 January, RM10).
+- The queue was empty at the end: nothing open, nothing waiting.
 - The EU portal's bare list is over 10,000 rows and shows nothing useful. Filter it in the address: `keywords`,
   `status=31094501,31094502` (open and coming), `sortBy=deadlineDate`, `pageSize=50`, in the clean browser. Its
   `competitive-calls` list is an archive that ends in 2024.
