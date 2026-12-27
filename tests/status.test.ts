@@ -101,3 +101,14 @@ test("a search is given the refused calls with their reasons, and how earlier pr
   expect(short.turned_down_total).toBe(3)
   expect(short.decided_total).toBe(2)
 })
+
+test("the board carries the latest comment so a single one reads in its cell", () => {
+  using f = fixture()
+  const c = f.core
+  c.manual(round, "me")
+  expect(c.board("me")[0]).toMatchObject({ comments: 0, last_comment: null })
+  c.change("me", { type: "comment", id: round.id, body: "Ask the TTO first" })
+  expect(c.board("me")[0]).toMatchObject({ comments: 1, last_comment: "Ask the TTO first" })
+  c.change("me", { type: "comment", id: round.id, body: "TTO says yes" })
+  expect(c.board("me")[0]).toMatchObject({ comments: 2, last_comment: "TTO says yes" })
+})

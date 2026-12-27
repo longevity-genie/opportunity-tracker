@@ -829,6 +829,7 @@ export class Store {
     coalesce(t.status,'new') AS status,t.next_action,t.next_check,t.condition,t.declined_reason,t.priority,t.updated_by,t.updated,coalesce(t.revision,0) AS revision,
     f.score, f.eligibility AS fit, f.reason AS fit_reason, f.missing, b.author AS saved_by,
     (SELECT count(*) FROM note n WHERE n.opportunity_id=o.id) AS comments,
+    (SELECT n.body FROM note n WHERE n.opportunity_id=o.id ORDER BY n.id DESC LIMIT 1) AS last_comment,
     max(coalesce(t.updated,''),coalesce(rv.started,''),
       coalesce((SELECT max(n.created) FROM note n WHERE n.opportunity_id=o.id),''),
       coalesce((SELECT max(p.updated) FROM proposal p WHERE p.opportunity_id=o.id),'')) AS changed

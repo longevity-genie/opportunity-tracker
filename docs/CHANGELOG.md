@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- The board's Comments column shows the latest comment's text, readable in the cell, with the count only when there
+  are more; clicking opens the discussion. The maintainer: "if there is only one comment it should display in a cell
+  and not as (1)".
+
 - A Directions page: each direction with its people, projects and applications, and each project with its directions.
   An idea typed at the top shows the directions, projects, people, earlier applications and open calls it shares words
   with, and which words. Directions and projects are added and edited there, or sent with `move --file`. tracker-fill

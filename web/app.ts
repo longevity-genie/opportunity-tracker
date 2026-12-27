@@ -354,12 +354,19 @@ function makeTable() {
             formatter: (c) => quickChoice(c.getRow().getData(), "status"),
           },
           {
-            title: "",
+            title: "Comments",
             field: "comments",
-            width: 57,
+            widthGrow: 1.6,
+            minWidth: 120,
             headerSort: false,
-            formatter: (c) =>
-              `<button class="icon comments" aria-label="Comments (${c.getValue()})">${icon("message-square")}${c.getValue() || ""}</button>`,
+            // The latest comment, readable in the cell; a count only when there are more.
+            formatter: (c) => {
+              const r = c.getRow().getData(),
+                n = c.getValue() as number
+              return n
+                ? `<button class="comments comment-text" title="${esc(r.last_comment)}" aria-label="Comments (${n}): ${esc(r.last_comment)}">${n > 1 ? `<b>${n}</b> ` : ""}<span class="clip">${esc(r.last_comment)}</span></button>`
+                : `<button class="icon comments" aria-label="Add a comment">${icon("message-square")}</button>`
+            },
           },
           { title: "", field: "id", width: 32, headerSort: false, formatter: () => icon("chevron-right") },
         ],
