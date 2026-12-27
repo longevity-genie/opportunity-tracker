@@ -18,3 +18,6 @@ First seated 2026-12-27. First-seating handoff in progress; no job claimed, no l
 - Chrome to the live server works: job 3 (example.org) claimed, read and recorded on 2026-12-27, 0 items. Not proven
   live yet: a page that lists a call, so a new opportunity reaching the board from Chrome.
 - The embedded database fails to roll back to a savepoint in larger transactions ("page is pinned"): use whole ones.
+- The team, its projects and its past applications are on the live board since 2026-12-27, sent with `move --file`; the
+  prepared records stay in the private `.data/old-list/`. Next: search and matching that read the directions and the
+  turned-down reasons, once the lead's fields exist; then a page (Team, Applications or Directions), claimed with the lead first.

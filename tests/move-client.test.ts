@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { Database } from "@tursodatabase/database/compat"
 import { createHash } from "node:crypto"
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Auth, settings } from "../src/auth"
@@ -147,6 +147,16 @@ test("a move over TLS with the real client: preview, approval, apply, read back,
     const mara = shared.core.directory().find((p) => p.name === records[1].name)!
     expect(mara.groups).toEqual([records[0].id])
     expect((await fill("preview")).out).toContain(`0 new, 0 completed, ${records.length} already there`)
+    // Written again later, a comment without a time of its own is still the same comment.
+    records[2].notes = [{ author: "Old list", body: "Ask the harbour first" }]
+    for (const day of ["2026-12-20", "2026-12-21"]) {
+      writeFileSync(prepared, JSON.stringify(records))
+      utimesSync(prepared, new Date(day), new Date(day))
+      await fill("preview")
+      expect((await fill("apply")).code).toBe(0)
+    }
+    const coast = shared.core.board("ann").find((r) => r.link === records[2].link)!
+    expect(coast.comments).toBe(1)
     writeFileSync(prepared, "{}")
     expect((await fill("preview")).err).toContain("JSON list")
     expect((await plugin("move.ts", "preview", "--file", prepared, "--from", local.origin)).err).toContain(

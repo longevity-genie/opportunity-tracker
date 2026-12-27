@@ -488,7 +488,11 @@ function addOpportunity(
   // The sender vouches for the name, this server does not: a signed-in person is never impersonated.
   const author = (name: string) => name + " (via " + by + ")"
   for (const n of r.notes) {
-    if (mine?.notes.some((x) => x.body === n.body && x.created === n.created)) continue
+    // The same words from the same author are the same comment: a list written again carries a new time for them.
+    if (
+      mine?.notes.some((x) => x.body === n.body && (x.created === n.created || x.author === author(n.author)))
+    )
+      continue
     core.run(
       "INSERT INTO note(audience_id,opportunity_id,author,body,created) VALUES(?,?,?,?,?)",
       core.team,

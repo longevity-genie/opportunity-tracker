@@ -206,3 +206,6 @@ machine and this project that reading the code does not reveal.
   "server one tries everything up to headless chrome while mine can also do chrome control and it can ask on which
   cases server one failed and catch up only failed cases unless i say explicitly something else"; the real browser is
   there "to avoid antibot" checks.
+- 2026-12-27: decided work is finished without waiting for a yes, and no approval step is added that the maintainer
+  did not ask for: "why the fuck should I approve everything", and "I told you to work autonomously as I would be
+  sleeping, why the fuck you gate stuff on me".

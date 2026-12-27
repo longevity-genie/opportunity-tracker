@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- An import no longer repeats a comment whose text and author the board already has when only its time differs, as when
+  a prepared list is written again.
+
 - A new skill, tracker-fill (0.4.0), fills a tracker from what a team already has: its folders, old lists, GitHub
   organisations and public profiles give the people, projects and applications, with the rejected and turned-down ones.
   `move preview --file` and `move apply --file` send a prepared JSON list of records straight to the server, fill in
