@@ -1,23 +1,26 @@
 # RUNNER notes
 
-First seated 2026-12-26. The search queue has not been worked yet: no job claimed, no lease held.
+First seated 2026-12-26. First jobs worked 2026-12-27. No lease held.
 
 ## Run log
 
 One line per run, newest first: when (UTC), jobs claimed, ok, escalated, failed, and why.
 
+- 2026-12-27 03:37 to 03:38: claimed 2, ok 2, escalated 0, failed 0. `nlnet`: 3 calls and 1 lead. `eit`: 1 call. Both
+  read over HTTP with no barrier, so the `fallback` to the laptop was not exercised.
 - 2026-12-26 20:15 to 20:30: no run. The core answers on the server's loopback address, but its HTTPS address fails the
   TLS handshake, and the client sends its token over HTTPS only. Claimed 0.
 
-## Before the first run
+## Setup and what is open
 
-1. The HTTPS proxy, the maintainer's (docs/ROADMAP.md, RM3). Never bypassed by pointing the client at loopback.
-2. Then, this seat: `bun run connect server ORIGIN CLIENT_FILE` with the paired `server` client, the tracker plugin
-   installed for this session (it is not yet), and `tracker_connection` showing the server role and no demo flag.
-3. Done 2026-12-26: the lead's queue watcher (`scripts/watch-queue.ts`, 16e3f9a) wakes this seat when a job is ready to
-   claim. It runs, and says `queue: unknown` (HTTP 403) until step 2 is done; it reads the client afresh at each check,
-   so it needs no restart then.
-4. Then the RM2 pilot with the lead: one approved public source, checked twice, the second pass adding no duplicate.
+- The `server` client is connected (`bun run connect status`). The plugin's MCP tools are not loaded in this session;
+  the first run called the same tools through `plugin/client.ts`. Open: install the plugin for this seat.
+- The queue watcher (`scripts/watch-queue.ts`) is armed. The two jobs of 2026-12-27 did not wake this seat: the client was
+  not connected yet, the lead's notice that the address answered opened with `info:`, which does not wake, and from 85 %
+  of the quota window the kit holds watcher lines. While held, look at `queue_status` at each prompt.
+- Open, with the lead: the pilot's second pass (docs/ROADMAP.md, RM2), which must add no duplicate. Both sources are
+  weekly, and a repeat now needs `check_source`, which a worker client has no tool for.
+- Open, with the lead: the `fallback` still needs a source that really blocks the server.
 
 ## Failed on the server, for chrome
 
