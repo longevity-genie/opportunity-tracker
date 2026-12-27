@@ -13,6 +13,7 @@ import {
   type Target,
 } from "./client"
 
+const roles = { browser: "Chrome jobs only", import: "import only" }
 async function connect() {
   const [mode = "status", value, file, ...extra] = Bun.argv.slice(2)
   let target: Target | undefined
@@ -49,12 +50,16 @@ async function connect() {
   }
   if (
     info?.origin !== client.origin ||
-    !["local", "server", "browser"].includes(info.role) ||
+    !["local", "server", "browser", "import"].includes(info.role) ||
     (client.token
       ? info.mode !== "split" || info.role === "local"
       : info.mode !== "local" || info.role !== "local")
   )
     throw new Error("Unexpected tracker identity. No settings changed.")
+  if (target && info.role === "import")
+    throw new Error(
+      "This is an import client, used by move alone. Select a worker's file. No settings changed.",
+    )
   if (target) {
     mkdirSync(directory, { recursive: true, mode: 0o700 })
     const temp = targetFile + "." + crypto.randomUUID()
@@ -62,7 +67,7 @@ async function connect() {
     renameSync(temp, targetFile)
   }
   console.log("Mode", info.mode, info.demo ? "(demo)" : "")
-  console.log("Plugin role", info.role === "browser" ? "Chrome jobs only" : info.role + " worker")
+  console.log("Plugin role", roles[info.role as keyof typeof roles] ?? info.role + " worker")
   console.log("Dashboard", info.dashboard_url === client.origin ? client.origin : "disabled")
   if (target) console.log("Target saved. Restart the opportunities MCP connection in Claude Code or Codex.")
 }

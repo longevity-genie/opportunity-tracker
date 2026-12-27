@@ -4,12 +4,19 @@ Newest first.
 
 ## Unreleased
 
+- `bun run move preview` and `move apply` (0.3.0) move a local tracker onto a shared server with the installed plugin
+  alone: they read the local tracker, upload it in parts, show what would change, wait for approval on the dashboard,
+  apply, and read the shared board back. A demo board, a worker's client file and an import client chosen as the default
+  target are refused. tracker-setup and the README explain the move and what stays behind.
+- A refused entry no longer breaks a larger move. The embedded database fails to roll back to a savepoint once a
+  transaction grows, so the merge undoes the whole pass and repeats it without the refused entry. Calling it inside
+  another transaction is now an error, since a preview would then have been saved.
 - Moving a local tracker onto a shared server (schema 5): a local tracker's `export_records` tool pages out its whole
   data; an import client uploads it as an import batch of kind `records`; the preview is a dry run of the add-only
   merge (src/transfer.ts) returning the counts and the records that are not simply new or unchanged; apply runs only an
   approved preview, and refuses when the board has changed that result since.
 
-- Moving a tracker's data into another one, the core of it (`src/transfer.ts`; not yet reachable over the API).
+- Moving a tracker's data into another one, the core of it (`src/transfer.ts`).
   `exportRecords` reads people and groups, dashboard sources with the checkpoint they reached, and each opportunity
   whole: current facts, tracking, submissions, comments, feedback, fit, proposals with drafts, questions with answers.
   `importRecords` adds what the receiver lacks and never changes what it has; it reports each record as created, merged,

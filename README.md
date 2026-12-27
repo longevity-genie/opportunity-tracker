@@ -179,6 +179,41 @@ TRACKER_CATALOG=.data/catalog.json TRACKER_DATA=.data/staging bun run start --da
 
 Review the suggested category sets, frequency and access rules before enabling a source. Compound schedules retain the original wording in the instructions. Shared roots, unconfirmed connector targets and retired records are flagged for reconciliation. The converter does not copy active account sessions or assume a complete historical scan.
 
+## Move a local tracker to a shared server
+
+You can start alone with a local tracker and join a team's server later. The move reads the local tracker, shows what would change on the shared board, waits for a person's approval there, then adds what the server lacks. It never changes an entry the server already has, and never changes the local tracker.
+
+1. On the server, add an import client beside the existing ones, then restart the core. Pass its file privately to the computer with the local tracker, as `~/.config/opportunity-tracker/importer.json` with mode 0600.
+
+   ```sh
+   bun run pair --add https://tracker.example.org importer:import --clients /absolute/path/to/clients.json
+   ```
+
+2. On that computer, keep the local core running and preview. Use `--from http://127.0.0.1:4500` for another port and `--to` for another client file. With only the plugin installed, run `bun --no-env-file /path/to/installed/plugin/move.ts` with the same arguments.
+
+   ```sh
+   bun run move preview
+   ```
+
+3. A team member reads the counts and approves the import under the dashboard's questions. If the shared board changes the result in the meantime, apply refuses and asks for a new preview.
+4. Apply. The command reads the shared board back and names anything missing.
+
+   ```sh
+   bun run move apply
+   ```
+
+5. Select the server with `bun run connect server https://tracker.example.org /private/laptop.json`, using this computer's worker file. The import file is for the move alone. Stop the local core once the shared board looks right, and keep its data directory as the archive.
+
+| Moves | Stays on the computer |
+| --- | --- |
+| Opportunities with current facts, categories, status, priority, next action and applicants | Earlier versions of facts and the saved evidence files |
+| Comments, feedback, fit assessments, questions with their answers | Personal stars, and questions that belong to no opportunity |
+| Submissions, proposals and draft links | Calendar entries. The server schedules its own |
+| People, teams and organisations | |
+| Sources added on the dashboard, with the checkpoint reached. Mailbox and sign-in sources arrive paused until the server can read them | Sources and categories from the catalog file. Categories must exist on the server under the same ids |
+
+Comment authors are shown as `name (via importer)`, since the server cannot verify them. An entry is left for review when its category is missing on the server, or when its link is already used there under another title, which may be another edition. Correct it and run the preview again. A repeated or interrupted move adds nothing twice.
+
 ## Bring over an existing tracker
 
 The importer accepts a JSON array from the legacy `sheet-final-placements.json` export. It reads the numbered category tabs, skips the duplicate Urgent and historical tabs, and combines matching titles and links. Matching `readback-<tab_id>.ndjson` files in the same directory supply additional fields. It preserves comments, priority wording, next actions and original date text. Conflicting or ambiguous deadlines stay untimed or unparsed. Check imported statuses and submissions manually because this snapshot cannot reliably establish a submission date or decision.
@@ -228,7 +263,7 @@ The preview lists the proposals it would create and those already imported. It a
 
 ## Storage and verification
 
-The embedded Turso database, SHA-256 evidence directory, daily database copies and refreshed HTML, CSV and ICS reports live in `TRACKER_DATA`. Keep that directory private. Back up the entire directory and configuration independently. For a move between modes, stop the core, copy the complete data directory plus catalog and profiles, set up authentication on the destination, then start a single core there. Daily database snapshots alone omit evidence files.
+The embedded Turso database, SHA-256 evidence directory, daily database copies and refreshed HTML, CSV and ICS reports live in `TRACKER_DATA`. Keep that directory private. Back up the entire directory and configuration independently. To join a shared server, [move the data over its API](#move-a-local-tracker-to-a-shared-server). To carry one core whole to another machine, evidence and history included, stop it, copy the complete data directory plus catalog and profiles, then start a single core there. Daily database snapshots alone omit evidence files.
 
 ```sh
 bun run check

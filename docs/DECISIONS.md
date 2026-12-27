@@ -22,3 +22,11 @@ collaborator's sessions of a public repository.
 
 The lead commits and fast-forwards `main` with no pull requests; a branch only for an experimental alternative.
 Models: the lead on Opus, the runner and chrome on Sonnet. Rejected: a branch and pull request per change.
+
+## D4 — A local tracker joins a server through the API, add-only and approved (2026-12-27)
+
+The maintainer: "people might use local version of the plugin, make some data and when moving it to client-server it
+must be smooth", and "we need to be able to fill database and have exchange via api". A local tracker is exported as
+records and merged into the server while it runs. The server's own entries win, a person approves the preview on the
+dashboard, and a repeated move adds nothing twice. Rejected: copying the data directory, which needs shell access and
+a stopped server and replaces the team's board instead of joining it.

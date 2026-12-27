@@ -28,7 +28,7 @@ async function readFile(file: string) {
   }
 }
 
-async function pairedClient(file: string): Promise<Client> {
+export async function pairedClient(file: string): Promise<Client> {
   const config = await readFile(file)
   const origin = originOf(config?.origin)
   if (origin.startsWith("http:")) {

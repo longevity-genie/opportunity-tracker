@@ -74,7 +74,7 @@ test("a local tracker moves onto the server: preview writes nothing, apply after
   server.core.change("alice", { type: "track", id: moved.id, revision: moved.revision, status: "submitted" })
   const again = upload(server.core, importer, { kind: "records", records })
   const p2 = previewBatch(server.core, importer, again.batch)
-  expect(p2.summary.created).toBe(0)
+  expect(p2.summary).toMatchObject({ created: 0 })
   approve(server.core)
   applyBatch(server.core, importer, again.batch)
   expect(server.core.board("alice")).toHaveLength(2)

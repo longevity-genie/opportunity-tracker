@@ -140,6 +140,11 @@ test("a preview reports what the import does and leaves nothing behind, on disk 
   expect(preview.dry_run).toBe(true)
   expect(counts(b.core)).toEqual(before)
   expect(files()).toBe(blobs)
+  // Inside another transaction the undo would be the caller's, and the preview would be saved.
+  expect(() => b.core.atomic(() => importRecords(b.core, importer, records))).toThrow(
+    "transaction of its own",
+  )
+  expect(counts(b.core)).toEqual(before)
   const real = importRecords(b.core, importer, records, false)
   expect(real.results).toEqual(preview.results)
   expect(files()).toBeGreaterThan(blobs)
@@ -211,14 +216,31 @@ test("doubtful records wait for a person and leave no trace", () => {
   if (timed.type !== "opportunity" || first.type !== "opportunity") throw new Error("fixture")
   timed.notes = [{ author: "local", body: "Partial", created: "2026-12-24T21:30:00.000Z" }]
   timed.proposals = [{ ...first.proposals[0], id: "p-timed" }]
+  // Fails only once its opportunity is written: the window ends before it starts.
+  const late = {
+    ...first,
+    id: "late",
+    link: "https://example.org/late",
+    proposals: [
+      { ...first.proposals[0], id: "p-late", decision_from: "2027-03-02", decision_to: "2027-03-01" },
+    ],
+  }
   const odd = { ...first, id: "odd", link: "https://example.org/odd", rubrics: ["unknown-here"] }
   const before = counts(b.core)
-  const { results } = importRecords(b.core, importer, [first, timed, odd], false)
-  expect(results.map((r) => r.status)).toEqual(["review", "review", "review"])
+  const { results } = importRecords(b.core, importer, [first, timed, odd, late], false)
+  expect(results.map((r) => r.status)).toEqual(["review", "review", "review", "review"])
+  expect(importRecords(b.core, importer, [first, timed, odd, late]).results).toEqual(results)
   expect(results[0].reason).toContain("another title")
   expect(results[1].reason).toContain("confirmed round")
   expect(results[2].reason).toContain("unknown-here")
   expect(counts(b.core)).toEqual(before)
+  // The rest of a transfer still goes through around a refused record.
+  const good = { ...first, id: "good", link: "https://example.org/good", proposals: [] }
+  expect(importRecords(b.core, importer, [late, good], false).summary).toMatchObject({
+    review: 1,
+    created: 1,
+  })
+  expect(b.core.get("SELECT id FROM opportunity WHERE id='late'")).toBeUndefined()
 })
 
 test("a mailbox source arrives paused, with the checkpoint the local reader reached", () => {

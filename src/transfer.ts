@@ -381,6 +381,8 @@ function addOpportunity(core: Store, by: string, r: Opportunity, dryRun: boolean
   const matches = own ? byLink : byLink.filter((x) => x.title.trim() === r.title)
   if (byLink.length && matches.length !== 1)
     return review("This link is already used here under another title. Confirm the edition")
+  if (r.proposals.length && (matches[0]?.state ?? r.state) !== "confirmed")
+    return review("Its proposals need a confirmed round here")
   const now = core.now()
   const run = core.run("INSERT INTO run(actor,started,finished) VALUES(?,?,?)", by, now, now)
   const evidence = () =>
@@ -495,7 +497,6 @@ function addOpportunity(core: Store, by: string, r: Opportunity, dryRun: boolean
       if (!there || !same(strip(there), strip(p))) kept.push("proposal " + p.title)
       continue
     }
-    check((old?.state ?? r.state) === "confirmed", "A proposal needs a confirmed round")
     const { id: proposal, ...rest } = p
     const m = mutation.parse({
       type: "proposal",
@@ -550,50 +551,57 @@ function addOpportunity(core: Store, by: string, r: Opportunity, dryRun: boolean
 
 class Undo extends Error {}
 
-// A preview takes the same path as the import and is then rolled back, so the two cannot disagree. Each record stands
-// alone: one that is refused leaves nothing behind and does not stop the others.
+// A preview takes the same path as the import and is then rolled back, so the two cannot disagree. A record refused
+// halfway must leave nothing behind and not stop the others: the pass is undone and starts again without it. This
+// uses whole transactions because the embedded database fails to roll back to a savepoint on larger ones.
 export function importRecords(core: Store, actor: Actor, input: unknown[], dryRun = true) {
+  if (core.db.inTransaction) throw new Error("A transfer needs a transaction of its own")
   const records = input.map((r) => transferRecord.parse(r))
+  const refused = new Map<TransferRecord, Outcome>()
   const add = (r: TransferRecord): Outcome =>
     r.type === "profile"
       ? addProfile(core, actor.name, r)
       : r.type === "source"
         ? addSource(core, actor.name, r)
         : addOpportunity(core, actor.name, r, dryRun)
-  const one = (r: TransferRecord): Outcome => {
-    core.db.exec("SAVEPOINT record")
+  const pass = () => {
+    let results: Outcome[] | undefined
     try {
-      const out = add(r)
-      core.db.exec("RELEASE record")
-      return out
+      core.atomic(() => {
+        const out = records.map((r) => {
+          const known = refused.get(r)
+          if (known) return known
+          try {
+            return add(r)
+          } catch (e) {
+            if (!(e instanceof Problem)) throw e
+            refused.set(r, { type: r.type, ...nameOf(r), status: "review", reason: e.message })
+            throw new Undo()
+          }
+        })
+        results = out
+        if (dryRun) throw new Undo()
+      })
     } catch (e) {
-      core.db.exec("ROLLBACK TO record")
-      core.db.exec("RELEASE record")
-      if (!(e instanceof Problem)) throw e
-      return { type: r.type, ...nameOf(r), status: "review", reason: e.message }
+      if (!(e instanceof Undo)) throw e
     }
+    return results
   }
-  let results: Outcome[] = []
-  try {
-    core.atomic(() => {
-      results = records.map(one)
-      if (dryRun) throw new Undo()
-    })
-  } catch (e) {
-    if (!(e instanceof Undo)) throw e
-  }
-  const count = (status: Outcome["status"]) => results.filter((x) => x.status === status).length
+  let results = pass()
+  while (!results) results = pass()
+  const done = results
+  const count = (status: Outcome["status"]) => done.filter((x) => x.status === status).length
   return {
     dry_run: dryRun,
     summary: {
-      records: results.length,
+      records: done.length,
       created: count("created"),
       merged: count("merged"),
       unchanged: count("unchanged"),
       kept: count("kept"),
       review: count("review"),
     },
-    results,
+    results: done,
   }
 }
 const nameOf = (r: TransferRecord) =>

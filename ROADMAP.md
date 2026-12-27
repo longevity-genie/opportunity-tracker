@@ -1,6 +1,6 @@
 # Roadmap and handoff
 
-The current baseline is **0.2.1**, with database schema **3**. The first task for a new contributor is to run the demo and check the two proposals under **Open Science Infrastructure Fund**. The next suggested development task is [importing existing applications](docs/ROADMAP.md#rm1--bring-existing-applications-over-safely).
+The current baseline is **0.3.0**, with database schema **5**. The first task for a new contributor is to run the demo and check the two proposals under **Open Science Infrastructure Fund**. The next suggested development task is [importing existing applications](docs/ROADMAP.md#rm1--bring-existing-applications-over-safely).
 
 ## Resume on another machine
 
@@ -25,7 +25,8 @@ Open [the local dashboard](http://127.0.0.1:4317/). In a second terminal in the 
 | Develop against sample data | Keep the demo running, or restart it with `bun run demo`. |
 | Start a personal board | Stop the demo, then run `bun run start --dashboard`. The default data directory is `.data/tracker`. |
 | Use an existing shared board | Open the team's HTTPS dashboard and sign in with GitHub. For a paired browser worker, run `bun run connect server https://tracker.example.org /private/laptop.json` with the actual origin and that laptop's file. |
-| Move a local board to a different machine | Stop the old core, privately transfer the full data directory including evidence, and bring the matching catalog and optional profiles. Set `TRACKER_DATA`, `TRACKER_CATALOG` and, if used, `TRACKER_PROFILE` on the destination. Start one core and verify records and evidence before retiring the old copy. |
+| Move a local board onto a shared server | Keep the local core running and follow [the move](README.md#move-a-local-tracker-to-a-shared-server). The server keeps what it already has. |
+| Move a local board to a different machine, still local | Stop the old core, privately transfer the full data directory including evidence, and bring the matching catalog and optional profiles. Set `TRACKER_DATA`, `TRACKER_CATALOG` and, if used, `TRACKER_PROFILE` on the destination. Start one core and verify records and evidence before retiring the old copy. |
 
 **Git transfers the code and samples.** A clone does not include your database, private exports, credentials, team catalog or connector sessions. For two computers sharing live data, use a single server. Running two local databases creates independent boards.
 
