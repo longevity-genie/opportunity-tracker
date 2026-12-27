@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 import { stages } from "../src/opportunity"
-import { applicationGroups } from "../web/sections"
+import { applicationGroups, applied, linked, proposalCards } from "../web/sections"
 
 test("applications are grouped by where they stand, the nearest result first and undated ones last", () => {
   const p = (title: string, status: string, more = {}) => ({ title, status, ...more })
@@ -18,4 +18,57 @@ test("applications are grouped by where they stand, the nearest result first and
   // Every stage has a place, so no application can vanish from the page.
   const every = applicationGroups(stages.map((s) => p(s, s))).flatMap((g) => g.items.map((x) => x.status))
   expect(every.toSorted()).toEqual([...stages].toSorted())
+})
+
+test("a team card counts its own applications, by profile or by the same kind and name", () => {
+  const by = (status: string, ...applicants: object[]) => ({ title: status, status, applicants })
+  const mira = { id: "p1", kind: "member", name: "Mira" }
+  const proposals = [
+    by("submitted", { kind: "member", name: "Mira R.", profile_id: "p1" }),
+    by("rejected", { kind: "member", name: "mira" }),
+    by("accepted", { kind: "team", name: "Mira" }),
+    by("accepted", { kind: "member", name: "Mira", profile_id: "someone-else" }),
+  ]
+  expect(applied(mira, proposals)).toEqual(["1 waiting for a result", "1 not selected"])
+})
+
+test("addresses in notes become links and the rest stays text", () => {
+  expect(linked("See https://example.org/a?b=1&c=2. <b>x</b>")).toBe(
+    'See <a href="https://example.org/a?b=1&amp;c=2" rel="noreferrer" target="_blank">example.org/a?b=1&amp;c=2</a>. &lt;b&gt;x&lt;/b&gt;',
+  )
+  expect(linked('https://example.org/"onclick="x javascript:alert(1)')).not.toMatch(
+    /"onclick|href="javascript/,
+  )
+})
+
+test("an application card shows what a win asks for and which facts lack a receipt", () => {
+  const card = (more: object) =>
+    proposalCards({ rows: [], proposals: [] } as any, undefined, [
+      {
+        id: "x",
+        opportunity_id: "o",
+        title: "Ours",
+        status: "accepted",
+        applicants: [],
+        drafts: [],
+        ...more,
+      },
+    ])
+  const html = card({
+    award: "EUR 100",
+    conditions: "Attend",
+    submitted_basis: "not_recorded",
+    outcome_basis: "receipt",
+    tasks: [
+      { task: "Later", due: "2999-02-01" },
+      { task: "Sooner", due: "2000-01-01" },
+      { task: "Finished", done: true },
+    ],
+  })
+  for (const part of ["EUR 100", "Attend", "Submission not recorded", "1 of 3 done", "was due 2000-01-01"])
+    expect(html).toContain(part)
+  expect(html).not.toContain("Result ")
+  expect(html).not.toContain("Finished")
+  expect(html.indexOf("Sooner")).toBeLessThan(html.indexOf("Later"))
+  expect(card({})).not.toContain("To do")
 })

@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- The Teams page groups people, projects and directions, and partners. Each card shows skills, notes with working links,
+  who works in what, and a count of applications by result that opens them. Application cards show the award, its
+  conditions, open tasks by date, and say when a submission or result is reported without a receipt.
+
 - The Proposals page is now **Applications**: grouped into waiting for a result, in preparation, won, not selected,
   withdrawn, and turned down by the team with the reason. Applications awaiting a result come nearest date first and
   say when it is overdue. Buttons show one group, a search covers titles, people and notes, and notes are on the card.

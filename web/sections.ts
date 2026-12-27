@@ -1,15 +1,5 @@
 import { applicantLabel, applicantKinds, cadences, pendingStage, type Applicant } from "../src/opportunity"
-import {
-  esc,
-  cap,
-  editProfile,
-  profileInfo,
-  editSource,
-  editProposal,
-  option,
-  type Data,
-  type Row,
-} from "./forms"
+import { esc, cap, editProfile, editSource, editProposal, option, type Data, type Row } from "./forms"
 
 const groups: [string, string[]][] = [
   ["Waiting for a result", ["submitted", "waitlisted"]],
@@ -38,8 +28,29 @@ function resultLine(p: Row) {
   if (!pendingStage(p.status) || !(p.decision_from || p.decision_to)) return ""
   const span = [...new Set([p.decision_from, p.decision_to].filter(Boolean))].join(" to ")
   // The day as the person reading sees it, not in UTC.
-  const late = resultDate(p) < new Date().toLocaleDateString("sv")
+  const late = resultDate(p) < today()
   return (late ? "Result was due " : p.decision_from ? "Result expected " : "Result expected by ") + span
+}
+
+const today = () => new Date().toLocaleDateString("sv")
+function taskList(tasks: { task: string; due?: string; done?: boolean }[]) {
+  const open = tasks.filter((t) => !t.done).sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999"))
+  if (!tasks.length) return ""
+  const line = (t: (typeof tasks)[number]) =>
+    `<li>${esc(t.task)}${t.due ? ` <b>${t.due < today() ? "was due" : "due"} ${esc(t.due)}</b>` : ""}</li>`
+  return `<p><b>To do</b> <small>${tasks.length - open.length} of ${tasks.length} done</small></p>${open.length ? `<ul>${open.map(line).join("")}</ul>` : ""}`
+}
+const basis: Record<string, string> = {
+  receipt: "",
+  reported: "reported, no receipt",
+  not_recorded: "not recorded",
+}
+// Only what weakens a fact is worth saying: a receipt is the normal case.
+function basisLines(p: Row) {
+  return [
+    p.submitted_basis && basis[p.submitted_basis] ? "Submission " + basis[p.submitted_basis] : "",
+    p.outcome_basis && basis[p.outcome_basis] ? "Result " + basis[p.outcome_basis] : "",
+  ]
 }
 
 export function proposalCards(data: Data, id?: string, list = data.proposals) {
@@ -51,34 +62,72 @@ export function proposalCards(data: Data, id?: string, list = data.proposals) {
  ${id ? "" : `<button class="link" data-detail="${esc(p.opportunity_id)}">${esc(r?.title)} ↗</button>`}
  <div class="line"><h3>${esc(p.title)}</h3><span class="badge ${p.status}">${cap(p.status)}</span></div>
  <small>${esc(p.applicants.map(applicantLabel).join(", ") || "Unassigned")}</small>
- ${p.notes ? `<p>${esc(p.notes)}</p>` : ""}
+ ${p.award ? `<p><b>Award:</b> ${esc(p.award)}</p>` : ""}${p.conditions ? `<p><b>Conditions:</b> ${esc(p.conditions)}</p>` : ""}
+ ${taskList(p.tasks ?? [])}
+ ${p.notes ? `<p>${linked(p.notes)}</p>` : ""}
  <div class="docs">${p.drafts.map((d: Row) => `<a href="${esc(d.url)}" rel="noreferrer" target="_blank">${esc(d.label)} ↗</a>`).join("")}</div>
- <div class="line"><small>${esc([p.submitted ? "Submitted " + p.submitted : "", resultLine(p), pendingStage(p.status) && p.next_check ? "Next check " + p.next_check : ""].filter(Boolean).join(" · "))}</small><button data-proposal="${p.id}">Edit application</button></div></div>`
+ <div class="line"><small>${esc([p.submitted ? "Submitted " + p.submitted : "", ...basisLines(p), resultLine(p), pendingStage(p.status) && p.next_check ? "Next check " + p.next_check : ""].filter(Boolean).join(" · "))}</small><button data-proposal="${p.id}">Edit application</button></div></div>`
     })
     .join("")
 }
 const applications = { group: "", search: "" }
-export function otherPage(page: string, root: HTMLElement, data: Data, save: (v: Row) => Promise<unknown>) {
-  if (page === "directory") {
-    root.innerHTML = `<div class="line"><p>Optional profiles help match people and groups to opportunities.</p><button class="primary" data-person="">+ Add entry</button></div>
-   <div class="directory">${data.directory
-     .map(
-       (
-         p,
-       ) => `<section class="entry"><div class="line"><small>${applicantKinds[p.kind]}</small><button data-person="${p.id}">Edit</button></div><h3>${esc(p.name)}</h3>
-   <p>${esc(profileInfo(p, data))}</p>
+export function teamGroups<T extends { kind: string }>(directory: T[]) {
+  const of = (...kinds: string[]) => directory.filter((p) => kinds.includes(p.kind))
+  return [
+    { title: "People", items: of("member") },
+    { title: "Projects and directions", items: of("team") },
+    { title: "Partners", items: of("organisation", "consortium") },
+  ].filter((g) => g.items.length)
+}
+// What a person, project or partner has applied for, by where it stands.
+export function applied(p: { id: string; kind: string; name: string }, proposals: Row[]) {
+  const theirs = proposals.filter((x) =>
+    x.applicants.some((a: Applicant) =>
+      a.profile_id
+        ? a.profile_id === p.id
+        : a.kind === p.kind && a.name.toLowerCase() === p.name.toLowerCase(),
+    ),
+  )
+  return applicationGroups(theirs).map((g) => `${g.items.length} ${g.title.toLowerCase()}`)
+}
+// Web addresses written in a note become links; everything else stays text.
+export const linked = (text: string) =>
+  text
+    .split(/(https?:\/\/[^\s<>"]*[^\s<>".,;:)])/)
+    .map((x, i) =>
+      i % 2
+        ? `<a href="${esc(x)}" rel="noreferrer" target="_blank">${esc(x.replace(/^https?:\/\/(www\.)?/, ""))}</a>`
+        : esc(x),
+    )
+    .join("")
+function profileCard(p: Data["directory"][number], data: Data) {
+  const names = (list: Data["directory"]) => esc(list.map((x) => x.name).join(", "))
+  const members = data.directory.filter((m) => m.groups.includes(p.id))
+  const groups = data.directory.filter((g) => p.groups.includes(g.id))
+  const counts = applied(p, data.proposals)
+  return `<section class="entry"><div class="line"><small>${applicantKinds[p.kind]}</small><button data-person="${p.id}">Edit</button></div><h3>${esc(p.name)}</h3>
+   ${p.affiliation ? `<small>${esc(p.affiliation)}</small>` : ""}
+   ${p.expertise ? `<p>${linked(p.expertise)}</p>` : ""}
+   ${p.notes ? `<p class="muted">${linked(p.notes)}</p>` : ""}
+   ${groups.length ? `<small>Works in: ${names(groups)}</small>` : ""}${members.length ? `<small>People: ${names(members)}</small>` : ""}
    <div class="tags">${data.rubrics
      .filter((r) => p.rubrics.includes(r.id))
      .map((r) => `<span class="chip c4">${esc(r.title)}</span>`)
      .join("")}</div>
-   <small>${esc(
-     data.directory
-       .filter((m) => m.groups.includes(p.id))
-       .map((m) => m.name)
-       .join(", "),
-   )}</small></section>`,
+   ${counts.length ? `<button class="link" data-page="proposals" data-applied="${esc(p.name)}">Applications: ${esc(counts.join(", "))}</button>` : ""}</section>`
+}
+export function otherPage(page: string, root: HTMLElement, data: Data, save: (v: Row) => Promise<unknown>) {
+  if (page === "directory") {
+    root.innerHTML = `<div class="line"><p>${data.directory.length ? "Who we are, what we work on, and what each has applied for." : "Add people, projects and partners to match them with opportunities."}</p><button class="primary" data-person="">+ Add entry</button></div>
+   ${teamGroups(data.directory)
+     .map(
+       (g) =>
+         `<section class="team-group"><h2>${g.title}</h2><div class="directory">${g.items.map((p) => profileCard(p, data)).join("")}</div></section>`,
      )
-     .join("")}</div>`
+     .join("")}`
+    for (const b of root.querySelectorAll<HTMLElement>("[data-applied]"))
+      // The page's own click handler opens Applications next, already narrowed to this name.
+      b.onclick = () => Object.assign(applications, { search: b.dataset.applied!, group: "" })
     for (const btn of root.querySelectorAll<HTMLButtonElement>("[data-person]"))
       btn.onclick = () =>
         editProfile(

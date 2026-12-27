@@ -1,6 +1,6 @@
 # Roadmap and handoff
 
-The current baseline is **0.4.1**, with database schema **7**. The first task for a new contributor is to run the demo and check the two proposals under **Open Science Infrastructure Fund**. The next suggested development task is [importing existing applications](docs/ROADMAP.md#rm1--bring-existing-applications-over-safely).
+The current baseline is **0.4.2**, with database schema **8**. The first task for a new contributor is to run the demo and check the two proposals under **Open Science Infrastructure Fund**. The next suggested development task is [importing existing applications](docs/ROADMAP.md#rm1--bring-existing-applications-over-safely).
 
 ## Resume on another machine
 

@@ -250,6 +250,17 @@ try {
   await page.reload()
   await click("[data-page=proposals]")
   await wait('.application-group[data-title="Turned down by us"] p:text("Needs relocation")')
+  // The Team page groups its entries and opens a name's applications.
+  await click("[data-page=directory]")
+  const teams = await page.locator(".team-group h2").allTextContents()
+  assert.deepEqual(teams, ["People", "Projects and directions", "Partners"])
+  if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, "team.png"), fullPage: true })
+  const name = await page.locator("[data-applied]").first().getAttribute("data-applied")
+  await click("[data-applied]")
+  await wait('#page-title:text("Applications")')
+  assert.equal(await page.inputValue('[aria-label="Find an application"]'), name)
+  assert((await page.locator(".application-group .proposal:visible").count()) > 0)
+  await page.fill('[aria-label="Find an application"]', "")
   if (process.env.SHOTS) {
     await page.screenshot({ path: join(process.env.SHOTS, "applications.png") })
     await page.setViewportSize({ width: 390, height: 844 })
