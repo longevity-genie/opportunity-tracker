@@ -7,6 +7,15 @@ Open work only, in order; the handoff and setup are in [the root ROADMAP.md](../
 **State:** building: tracker-fill landed, search and matching read directions, turned-down reasons and earlier results; left: check them on the runner's first scan with the new skill
 **Owner:** chrome
 
+## RM10 — Switch two holiday-closed sources back on
+
+**State:** waits until 2027-01-03
+**Owner:** lead
+
+Knowledge4Policy open calls and the New European Bauhaus Prizes are offline over the holidays (the runner, 2026-12-27)
+and were paused; unpause both on 3 January and queue them. Also open: the EU health source needs the filtered address in
+the runner's notes.
+
 ## RM9 — Project fit notices to the projects' PMs
 
 **State:** blocked on Newton's list of PM seats and embassy names (asked 2026-12-27)
