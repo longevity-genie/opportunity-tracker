@@ -343,6 +343,9 @@ export class Store {
     }
     check(!f.decision_from || !f.decision_to || f.decision_from <= f.decision_to, "Invalid decision window")
     if (f.decision_from || f.decision_to) check(f.decision_basis, "Supply decision_basis for decision dates")
+    // A read that confirms the current facts adds no version: the history records changes, and an editor holding
+    // the current version is not refused as out of date by a re-read that changed nothing.
+    if (last && columns.every((k) => (f[k] ?? null) === (last[k] ?? null))) return
     this.run(
       `INSERT INTO opportunity_version(opportunity_id,run_id,evidence_id,fields_read,${columns.join(",")})
     VALUES(?,?,?,?,${columns.map(() => "?").join(",")})`,
@@ -708,10 +711,10 @@ export class Store {
     coalesce(t.status,'new') AS status,t.next_action,t.next_check,t.condition,t.priority,t.updated_by,t.updated,coalesce(t.revision,0) AS revision,
     f.score, f.eligibility AS fit, f.reason AS fit_reason, f.missing, b.author AS saved_by,
     (SELECT count(*) FROM note n WHERE n.opportunity_id=o.id) AS comments,
-    max(coalesce(t.updated,''),coalesce((SELECT r.started FROM run r WHERE r.id=v.run_id),''),
+    max(coalesce(t.updated,''),coalesce(rv.started,''),
       coalesce((SELECT max(n.created) FROM note n WHERE n.opportunity_id=o.id),''),
       coalesce((SELECT max(p.updated) FROM proposal p WHERE p.opportunity_id=o.id),'')) AS changed
-    FROM opportunity o JOIN current_version v ON v.opportunity_id=o.id
+    FROM opportunity o JOIN current_version v ON v.opportunity_id=o.id LEFT JOIN run rv ON rv.id=v.run_id
     LEFT JOIN tracking t ON t.opportunity_id=o.id LEFT JOIN current_fit f ON f.opportunity_id=o.id
     LEFT JOIN bookmark b ON b.opportunity_id=o.id AND b.author=?
     WHERE o.state='confirmed' ORDER BY coalesce(v.deadline_date,'9999'),coalesce(v.deadline_utc,'9999'),o.title`,

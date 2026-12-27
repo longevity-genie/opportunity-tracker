@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- A read that confirms a round's current facts adds no version, so a weekly source no longer grows the history or
+  refuses an editor holding the current version. A board row's `changed` time joins its version's run directly.
+
 - `bun run move preview` and `move apply` (0.3.0) move a local tracker onto a shared server with the installed plugin
   alone: they read the local tracker, upload it in parts, show what would change, wait for approval on the dashboard,
   apply, and read the shared board back. A demo board, a worker's client file and an import client chosen as the default
