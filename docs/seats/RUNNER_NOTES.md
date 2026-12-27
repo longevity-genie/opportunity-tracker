@@ -6,6 +6,8 @@ First seated 2026-12-26. First jobs worked 2026-12-27. No lease held.
 
 One line per run, newest first: when (UTC), jobs claimed, ok, escalated, failed, and why.
 
+- 2026-12-27, evening into the night: 493 of 500 sources done, ok 434, escalated 59, failed 0; four of them read again to
+  correct my own records. Details in "The run over the 500 public sources".
 - 2026-12-27 21:20 to 21:22: no job; 28 of the 29 near text-only deadlines made real dates, from the board's own text, and
   read back with nothing else changed. The first three to close were checked on their own pages and agree.
 - 2026-12-27 21:18 to 21:20: no job; three pages chrome asked about, read over HTTP. One call was on the board already; one
@@ -60,7 +62,7 @@ an account.
 
 ## The run over the 500 public sources, 2026-12-27
 
-- 493 done: 434 read, 59 to the laptop, none failed. 33 new calls on the board and 7 leads; no older call changed.
+- 493 done: 434 read, 59 to the laptop, none failed. 35 new calls on the board and 7 leads; no older call changed.
 - Seven left open on purpose, for the lead: an attempt would only burn the four claims. The address is gone:
   Edinburgh Responsible NLP (now /how-to-apply/), Creative Europe (now /funding/calls), Wissenschaftskolleg (now
   /en/becoming-a-fellow/wiko-early-career-calls), Camargo (now /fr/residences/programmes), Anthropic Fellows (no new
@@ -69,5 +71,7 @@ an account.
   `status=31094501,31094502` (open and coming), `sortBy=deadlineDate`, `pageSize=50`, in the clean browser. Its
   `competitive-calls` list is an archive that ends in 2024.
 - Many list pages were read on their first page only; the job's detail says so each time. That is not "nothing new".
+- Two calls were noted as added and never sent; found only by comparing the prepared calls with the recorded ones. Do
+  that comparison before calling a run done.
 - Before adding a lead, search the board by title as well as by link: three of mine were calls already there under
   another link. A lead can be closed with `state: duplicate` and `duplicate_of`, by a job of a non-discovery source.
