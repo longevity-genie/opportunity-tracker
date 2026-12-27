@@ -100,7 +100,14 @@ export const linked = (text: string) =>
         : esc(x),
     )
     .join("")
-function profileCard(p: Data["directory"][number], data: Data) {
+const linkNames: Record<string, string> = {
+  website: "Website",
+  linkedin: "LinkedIn",
+  github: "GitHub",
+  scholar: "Google Scholar",
+  orcid: "ORCID",
+}
+export function profileCard(p: Data["directory"][number], data: Data) {
   const names = (list: Data["directory"]) => esc(list.map((x) => x.name).join(", "))
   const members = data.directory.filter((m) => m.groups.includes(p.id))
   const groups = data.directory.filter((g) => p.groups.includes(g.id))
@@ -109,6 +116,7 @@ function profileCard(p: Data["directory"][number], data: Data) {
    ${p.affiliation ? `<small>${esc(p.affiliation)}</small>` : ""}
    ${p.expertise ? `<p>${linked(p.expertise)}</p>` : ""}
    ${p.notes ? `<p class="muted">${linked(p.notes)}</p>` : ""}
+   ${p.links?.length ? `<div class="docs">${p.links.map((l) => `<a href="${esc(l.url)}" rel="noreferrer" target="_blank">${esc(linkNames[l.kind] ?? URL.parse(l.url)?.hostname ?? "Link")} ↗</a>`).join("")}</div>` : ""}
    ${groups.length ? `<small>Works in: ${names(groups)}</small>` : ""}${members.length ? `<small>People: ${names(members)}</small>` : ""}
    <div class="tags">${data.rubrics
      .filter((r) => p.rubrics.includes(r.id))

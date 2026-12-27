@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- Team cards show the profile links as labelled links, and tracker-fill writes them as fields.
+
 - Profile links as fields (RM6, schema 9): a person's or group's `links`, each `{kind, url}` with kind website,
   linkedin, github, scholar, orcid or other. In the directory form (one address per line, its kind read from the
   host), `tracker_context`'s directory and tracker exports; an edit that omits them keeps them.

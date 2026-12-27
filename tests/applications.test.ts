@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 import { stages } from "../src/opportunity"
-import { applicationGroups, applied, linked, proposalCards } from "../web/sections"
+import { applicationGroups, applied, linked, profileCard, proposalCards } from "../web/sections"
 
 test("applications are grouped by where they stand, the nearest result first and undated ones last", () => {
   const p = (title: string, status: string, more = {}) => ({ title, status, ...more })
@@ -71,4 +71,19 @@ test("an application card shows what a win asks for and which facts lack a recei
   expect(html).not.toContain("Finished")
   expect(html.indexOf("Sooner")).toBeLessThan(html.indexOf("Later"))
   expect(card({})).not.toContain("To do")
+})
+
+test("a team card names its links and escapes their addresses", () => {
+  const entry = { id: "p", kind: "member", name: "Ann", revision: 1, groups: [], rubrics: [] }
+  const card = (links: object[]) =>
+    profileCard({ ...entry, links } as any, { directory: [], proposals: [], rubrics: [] } as any)
+  const html = card([
+    { kind: "scholar", url: "https://scholar.google.com/citations?user=x&hl=en" },
+    { kind: "other", url: 'https://example.org/"><b>' },
+  ])
+  expect(html).toContain('href="https://scholar.google.com/citations?user=x&amp;hl=en"')
+  expect(html).toContain("Google Scholar ↗")
+  expect(html).toContain("example.org ↗")
+  expect(html).not.toContain('"><b>')
+  expect(card([])).not.toContain("docs")
 })

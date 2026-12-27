@@ -19,6 +19,7 @@ The user's request covers the whole job. Read, prepare, preview, import and read
    - For a win, put the amount in `award`, what it requires in `conditions`, and what is still to do in `tasks`, each `{"task":"Upload the logo","due":"2027-01-18"}`.
    - A call the team turned down is an opportunity with status `excluded` (cannot apply) or `passed` (chose not to), its reason in `declined_reason` and the team's own comment as a note. Later searches read both.
    - Projects and lines of work, scientific and artistic, are profiles of kind `team`. In `expertise` write what is done, in `notes` what it could connect to. Link the people to them through `groups`.
+   - Put web addresses of people, projects and partners in `links`, each `{"kind":"github","url":"https://…"}` with kind website, linkedin, github, scholar, orcid or other, never in the notes.
    - Leave out phone numbers, addresses, health details, mailbox ids and anything private about a person.
 4. Write the records to one JSON file outside version control and preview it:
 
