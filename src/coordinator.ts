@@ -319,18 +319,21 @@ export class Tracker extends Store {
       const rubrics = this.all("SELECT rubric_id FROM source_rubric WHERE source_id=?", s.id).map(
         (r) => r.rubric_id,
       )
-      for (const c of a.calls) {
+      // A call a Chrome client may not write (another source's round) is named and left out; the rest are saved.
+      const skipped: { id: string; reason: string }[] = []
+      const calls = a.calls.filter((c) => {
         check(
           c.rubrics.every((r) => rubrics.includes(r)),
-          "Rubric not assigned to this source",
+          "Rubric not assigned to this source: " + c.id,
         )
-        check(s.kind !== "discovery" || c.state === "lead", "Discovery items must be leads")
-        if (actor.role === "browser") {
-          const prev = this.get("SELECT found_via FROM opportunity WHERE id=?", c.id)
-          check(!prev || prev.found_via === s.id, "A Chrome client may only update rounds from this source")
-          check(!c.fit, "Fit assessment runs on the server")
-        }
-      }
+        check(s.kind !== "discovery" || c.state === "lead", "Discovery items must be leads: " + c.id)
+        if (actor.role !== "browser") return true
+        check(!c.fit, "Fit assessment runs on the server: " + c.id)
+        const prev = this.get("SELECT found_via FROM opportunity WHERE id=?", c.id)
+        if (!prev || prev.found_via === s.id) return true
+        skipped.push({ id: c.id, reason: "already a round of another source (" + prev.found_via + ")" })
+        return false
+      })
       const run = this.run("INSERT INTO run(actor,started,finished) VALUES(?,?,?)", actor.name, now, now)
       const ev =
         ok || a.content || a.excerpt
@@ -375,7 +378,7 @@ export class Tracker extends Store {
       const changes = a.updates.length
         ? applyUpdates(this, actor, a.updates, false, { id: s.id, rubrics })
         : undefined
-      if (ev) for (const c of a.calls) this.version(c, run, ev, s.id)
+      if (ev) for (const c of calls) this.version(c, run, ev, s.id)
       if (a.result) {
         this.run(
           "INSERT INTO outcome_seen(opportunity_id,audience_id,run_id,evidence_id,kind,note,seen) VALUES(?,?,?,?,?,?,?)",
@@ -454,7 +457,12 @@ export class Tracker extends Store {
             j.id,
           )
       }
-      return { observation: obs, changes, ...this.get("SELECT status,capability FROM job WHERE id=?", j.id) }
+      return {
+        observation: obs,
+        changes,
+        ...(skipped.length ? { skipped } : {}),
+        ...this.get("SELECT status,capability FROM job WHERE id=?", j.id),
+      }
     })
   }
   memory(source: string, method: string, owner: string) {

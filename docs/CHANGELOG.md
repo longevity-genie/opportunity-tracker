@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `record_attempt` from a Chrome client saves the calls it may write and returns the others as `skipped`, each with
+  its id and reason (a round another source holds), instead of refusing the whole batch without naming the id.
+
 - A call marked submitted moves to its proposals' outcome once every proposal is decided: rejected (into Completed),
   accepted, or withdrawn. While any is pending it stays submitted. The maintainer: "why if a submitted project got
   rejected it won't move in the completed tab?"

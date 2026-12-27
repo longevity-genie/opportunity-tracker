@@ -261,3 +261,20 @@ test("a human reply clears the question until the next follow-up", () => {
   c.tick()
   expect(c.all("SELECT * FROM open_question")).toHaveLength(1)
 })
+
+test("a browser batch saves its own calls and names the one belonging to another source", () => {
+  using f = fixture()
+  const c = f.core
+  // A round the server's public source already holds.
+  const pub = c.claim(server)!
+  c.observe(server, record(pub, { calls: [{ ...round, rubrics: ["calls"] }] }))
+  const job = c.claim(laptop)!
+  const fresh = { ...round, id: "round-new", link: "https://example.org/new", title: "New", rubrics: ["art"] }
+  const out = c.observe(
+    laptop,
+    record(job, { method: "browser", calls: [{ ...round, rubrics: ["art"] }, fresh] }),
+  ) as any
+  expect(out.skipped).toEqual([{ id: round.id, reason: "already a round of another source (public)" }])
+  expect(c.get("SELECT found_via FROM opportunity WHERE id='round-new'")?.found_via).toBe("login")
+  expect(c.get("SELECT title FROM opportunity WHERE id=?", round.id)?.title).toBe(round.title)
+})
