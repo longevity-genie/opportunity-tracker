@@ -1775,3 +1775,10 @@ label.inline input {
   text-underline-offset: 2px;
   overflow-wrap: anywhere;
 }
+#login .login-note {
+  max-width: 340px;
+  margin: 14px auto 0;
+  color: #6b7586;
+  font-size: 12.5px;
+  line-height: 1.5;
+}

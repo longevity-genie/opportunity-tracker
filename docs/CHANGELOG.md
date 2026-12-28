@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- The sign-in page says that GitHub's next screen names the app's registrant on its button, and that people still
+  sign in as themselves with only their public profile read (a team member found "Authorize <owner>" confusing).
+
 - Desktop Comments now opens at 25% of the board width (at least 320 pixels) and supports dragging
   the header edge to resize it. Pinned headers cover the labels scrolling behind them.
 
