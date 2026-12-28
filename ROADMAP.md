@@ -1,6 +1,9 @@
 # Roadmap and handoff
 
-The current baseline is **0.5.0**, with database schema **10**. The first task for a new contributor is to run the demo and check the two proposals under **Open Science Infrastructure Fund**. The next suggested development task is [importing existing applications](docs/ROADMAP.md#rm1--bring-existing-applications-over-safely).
+The current baseline is **0.5.0**, with database schema **10**. The team already runs a shared server.
+Prioritize the [client–server workflow](docs/DECISIONS.md#d7--prioritize-the-deployed-clientserver-workflow-2026-12-28).
+For example, verify that a paired worker can complete an assigned check and the team can see the result
+on the shared dashboard. Standalone support continues in parallel, with colleagues testing it as time permits.
 
 ## Resume on another machine
 
@@ -13,10 +16,9 @@ bun install --frozen-lockfile
 bun run check
 bun test tests
 bun run test:ui
-bun run demo
 ```
 
-Open [the local dashboard](http://127.0.0.1:4317/). In a second terminal in the checkout, run `bun run connect status`. On a fresh machine it should report a local demo. Change a priority in its cell, filter by it using the funnel beside the sort arrows, then reload. The edit should persist. Demo data lives in `.data/demo`.
+For an optional local demo, run `bun run demo`, open [the local dashboard](http://127.0.0.1:4317/) and check the two proposals under **Open Science Infrastructure Fund**. In a second terminal in the checkout, run `bun run connect status`. On a fresh machine it should report a local demo. Change a priority in its cell, filter by it using the funnel beside the sort arrows, then reload. The edit should persist. Demo data lives in `.data/demo`.
 
 ### Choose how to continue
 

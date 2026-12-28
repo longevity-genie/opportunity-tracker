@@ -136,6 +136,10 @@ upgrade test from an existing database. Test inputs stay synthetic: never a real
 **Run the commands yourself** rather than telling the person to run them, except where a command
 needs an interactive terminal: then hand over the exact line.
 
+Prioritize the deployed client–server workflow for hands-on checks. Keep standalone support and its
+automated coverage in parallel. Colleagues can test standalone use as time permits. The maintainer
+does not need to repeat the same checks in both modes.
+
 ---
 
 ## 5. Code and tests
@@ -209,3 +213,4 @@ machine and this project that reading the code does not reveal.
 - 2026-12-27: decided work is finished without waiting for a yes, and no approval step is added that the maintainer
   did not ask for: "why the fuck should I approve everything", and "I told you to work autonomously as I would be
   sleeping, why the fuck you gate stuff on me".
+- 2026-12-28: "I do not have time to test both" and "I would rather make client-server work smoothly in paralell having standalone support but its testabiity will be of lower priority and depend on other collegues".

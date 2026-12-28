@@ -42,3 +42,11 @@ The maintainer: "why the fuck should I approve everything, can we put no-approva
 change it? Also, approval question was useless anyways as it gave very little info". Amends D4, whose approval step
 the seats had added and the maintainer had not asked for. An import only adds, and only an import client can send one.
 `TRACKER_IMPORT_APPROVAL=1` turns approval on. Rejected: approval always on, which stops decided work until someone is there.
+
+## D7 — Prioritize the deployed client–server workflow (2026-12-28)
+
+The team already uses a shared server. Focus development and hands-on verification on the path from
+the plugin and workers to the shared board. Maintain standalone support in parallel, keep automated
+checks for both modes and rely on colleagues for lower-priority standalone trials as they are available.
+The maintainer has time to test one workflow. We rejected putting standalone onboarding first or
+requiring a second manual pass before client–server work can proceed.

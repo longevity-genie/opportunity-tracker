@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- The contributor handoff prioritizes the deployed client–server workflow and leaves standalone trials to colleagues as time permits.
+
 - The README illustrates local and shared setups, lists Chrome control options and groups technical instructions in expandable sections.
 
 - `record_attempt` from a Chrome client saves the calls it may write and returns the others as `skipped`, each with
