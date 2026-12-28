@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- Saved opens with every bookmark, then restores the previous board filters when you leave it.
+  The active tab shows the matching count and total when filters hide rows.
+
 - Schema 12 (0.8.0) adds search history to Sources. Expand a batch for attempts by reader,
   failed and recovered sources and public links. Filter the catalog to current failures and
   partial results. The upgrade keeps available observations together where batch boundaries

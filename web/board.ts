@@ -64,8 +64,7 @@ export function comparison(rows: Row[]) {
 function select(label: string, k: string, values: string) {
   return `<label>${label}<select name="${k}">${option("", "Any")}${values}</select></label>`
 }
-export function advanced(form: HTMLFormElement, data: Data) {
-  const current = Object.fromEntries(new FormData(form))
+export function advanced(form: HTMLFormElement, data: Data, current = new FormData(form)) {
   const candidates: Applicant[] = [
     ...data.directory,
     ...data.rows.flatMap((r) => r.applicants),
@@ -115,7 +114,7 @@ export function advanced(form: HTMLFormElement, data: Data) {
     '<label>Opportunity title contains<input name="title" type="search" placeholder="Title…"></label>',
     '<label>Benefit contains<input name="benefit" type="search" placeholder="Amount, credit, grant…"></label>',
   ].join("")
-  for (const [key, value] of Object.entries(current)) {
+  for (const [key, value] of current) {
     const input = form.elements.namedItem(key)
     if (input instanceof HTMLInputElement || input instanceof HTMLSelectElement) input.value = String(value)
   }

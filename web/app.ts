@@ -242,9 +242,9 @@ function filter() {
   const test = tabs.find((t) => t[0] === view)![3],
     q = search.value.toLowerCase().trim()
   const result = predicate(data, filters, q)
-  visible = data.rows.filter(
+  const inView = data.rows.filter(test)
+  visible = inView.filter(
     (r) =>
-      test(r) &&
       (!status.value || (r.call_status ?? r.status) === status.value) &&
       (!category.value || r.rubrics.includes(category.value)) &&
       result.test(r),
@@ -252,7 +252,13 @@ function filter() {
   if (comparing) $("#comparison").innerHTML = comparison(visible)
   cursor = -1
   $("#clear").hidden = !(q || category.value || status.value || result.count)
-  $("#count").textContent = visible.length + " of " + data.rows.length + " opportunities"
+  const shown = visible.length + " of " + inView.length
+  $('#views [aria-pressed="true"] span').textContent =
+    visible.length === inView.length ? String(inView.length) : shown
+  $("#count").textContent =
+    view === "saved"
+      ? shown + " saved opportunities"
+      : visible.length + " of " + data.rows.length + " opportunities"
   if (loaded && !comparing) table.replaceData(visible)
 }
 function tracking(r: Row, patch: Row) {
@@ -744,6 +750,31 @@ function reset() {
   search.value = category.value = status.value = ""
   filter()
 }
+// Saved starts with every bookmark. Keep the team's board filters while visiting it,
+// even when a refresh rebuilds the form (for example after removing a star).
+let boardFilters: { query: string; category: string; status: string; fields: FormData } | undefined
+function switchView(next: string) {
+  if (next === view) return
+  if (next === "saved") {
+    boardFilters = {
+      query: search.value,
+      category: category.value,
+      status: status.value,
+      fields: new FormData(filters),
+    }
+    filters.reset()
+    search.value = category.value = status.value = ""
+  } else if (view === "saved" && boardFilters) {
+    search.value = boardFilters.query
+    category.value = boardFilters.category
+    status.value = boardFilters.status
+    advanced(filters, data, boardFilters.fields)
+    boardFilters = undefined
+  }
+  view = next
+  updateTabs()
+  filter()
+}
 async function init() {
   paint()
   const session = await request("/ui/session")
@@ -818,9 +849,10 @@ async function init() {
     })
     create.close()
     $<HTMLFormElement>("#new-form").reset()
+    boardFilters = undefined
     view = "all"
-    reset()
     updateTabs()
+    reset()
     await openDetail(result.id)
   })
   document.addEventListener("click", (e) => {
@@ -828,11 +860,7 @@ async function init() {
     const b = t.closest<HTMLElement>("button")
     for (const d of document.querySelectorAll<HTMLDetailsElement>("header details, #export"))
       if (!d.contains(t) || t.closest("a")) d.open = false
-    if (b?.dataset.view) {
-      view = b.dataset.view
-      updateTabs()
-      filter()
-    }
+    if (b?.dataset.view) switchView(b.dataset.view)
     if (b?.dataset.page) {
       page = b.dataset.page
       navigation()
