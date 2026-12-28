@@ -141,6 +141,12 @@ Use the round status for a single application or a team-wide decision. For multi
 
 </details>
 
+### Read the board in bulk
+
+On a local, server or import client, ask the plugin to run `list_opportunities` with `{"limit":"all"}` to read the entire board in one request. For a smaller batch, pass any positive integer as `limit`. Omitting it returns up to 20 rows.
+
+The server filters by `view`, `search` and `changed_since` before applying `offset` and `limit`. The response includes the matching `total` before pagination. Save the returned `cursor` after reading all pages of the board and pass it as `changed_since` for the next board update. For large responses, use a client that can consume the full JSON or request smaller pages.
+
 ### Update a list with the plugin
 
 On the core host, ask Claude Code or Codex to use **tracker-update**. For example, “Read the Grants tab at this Sheet link. Update deadlines, eligibility and AI policy for matching rounds. Show me which rows could not be matched.” For a local file, give the path and the requested fields. The agent reads it with the host's available tools. The core treats references as evidence and never opens a supplied filesystem path.

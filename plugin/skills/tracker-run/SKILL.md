@@ -7,6 +7,8 @@ Use the opportunities MCP tools. If tracker_context is absent this is a Chrome c
 
 Check tracker_connection before working. If the user named another destination, follow tracker-setup and verify the active session before writing. Keep live records out of demo mode.
 
+For a complete board read on tracker 0.6.0 or later, use list_opportunities with `{"limit":"all"}` or any positive integer page size. Without a limit the server returns up to 20 rows. Check the returned rows against `total` before concluding a call is missing. If the host truncates the result, read smaller pages with `offset`.
+
 1. For a scheduled run, call schedule_check once. Read tracker_context and list_opportunities for likely matches. For a review only, list the requested view without claiming work.
 2. Claim one job at a time with claim_job. Stop on null. Renew the lease before its 15 minutes elapse. Carry job_id and generation on every attempt. Discard stale work.
 3. For public URLs read the configured page using HTTP. Record the actual method and outcome immediately. If told to retry headless, use a clean, signed-out browser on the same lease. Report shell_only for an empty application shell and login_wall or blocked for an access barrier. Leave login to the Chrome worker. For a browser_session job on a solo installation use tracker-chrome on the existing lease.

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import { Auth, settings } from "../src/auth"
 import { handler } from "../src/server"
 import { applyBatch, previewBatch, upload } from "../src/importapi"
-import { fixture } from "./fixture"
+import { fixture, round } from "./fixture"
 import type { Actor } from "../src/model"
 
 // Synthetic: the old list's export shape, two placements of one round in two numbered tabs, one readback.
@@ -145,6 +145,43 @@ test("import over the API: chunks, preview, approval, apply, replay and dashboar
   c.change("alice", { type: "answer", question: q3.id, body: "no", verdict: "declined" })
   expect(() => applyBatch(c, importer, third.batch)).toThrow("declined")
   expect(c.board("alice")).toHaveLength(1)
+})
+
+test("list_opportunities accepts large pages or all matches after filtering and offset", async () => {
+  using f = fixture()
+  const route = handler(f.core, new Auth(cfg))
+  const request = async (args: Record<string, unknown>) =>
+    (await call(route, "i".repeat(32), "tools/call", { name: "list_opportunities", arguments: args })).result
+  const list = async (args: Record<string, unknown>) => {
+    const result = await request(args)
+    if (result.isError) throw new Error(result.content[0].text)
+    const { rows, total, cursor } = JSON.parse(result.content[0].text)
+    return { ids: rows.map((r: { id: string }) => r.id), total, cursor }
+  }
+  const ids = Array.from({ length: 106 }, (_, i) => "bulk-" + String(i).padStart(3, "0"))
+  f.core.atomic(() => {
+    for (const id of ids.toReversed())
+      f.core.manual({ ...round, id, title: id, link: round.link + "/" + id }, "alice")
+  })
+  const first = await list({})
+  expect(first.ids).toEqual(ids.slice(0, 20))
+  expect(await list({ limit: 101, offset: 2 })).toEqual({
+    ids: ids.slice(2, 103),
+    total: ids.length,
+    cursor: first.cursor,
+  })
+  expect(await list({ limit: "all" })).toEqual({ ids, total: ids.length, cursor: first.cursor })
+  expect((await list({ limit: 10000 })).ids).toEqual(ids)
+  const matches = ids.filter((id) => id.startsWith("bulk-10"))
+  expect(await list({ limit: "all", search: "bulk-10", offset: 1 })).toEqual({
+    ids: matches.slice(1),
+    total: matches.length,
+    cursor: first.cursor,
+  })
+  expect((await list({ limit: "all", offset: ids.length })).ids).toEqual([])
+  expect((await list({ limit: "all", changed_since: first.cursor })).ids).toEqual([])
+  for (const limit of [0, -1, 1.5, null, "100", "everything"])
+    expect((await request({ limit })).isError).toBe(true)
 })
 
 test("read back: list_opportunities with changed_since returns only rounds changed after the cursor", async () => {

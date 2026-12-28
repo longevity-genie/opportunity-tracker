@@ -33,7 +33,7 @@ type Connection = {
 }
 
 export async function mcp(req: Request, core: Tracker, actor: Actor, connection: Connection) {
-  const server = new McpServer({ name: "opportunity-tracker", version: "0.5.0" })
+  const server = new McpServer({ name: "opportunity-tracker", version: "0.6.0" })
   if (actor.role !== "import") {
     server.registerTool(
       "claim_job",
@@ -210,12 +210,12 @@ export async function mcp(req: Request, core: Tracker, actor: Actor, connection:
       "list_opportunities",
       {
         description:
-          "Read the team board, including actionable and urgent flags, or inspect unconfirmed leads. Paginated. Pass the returned cursor as changed_since to read only rounds changed since.",
+          'Read the team board, including actionable and urgent flags, or inspect unconfirmed leads. Set limit to a positive integer (default 20) or "all" for every match after offset. Pass the returned cursor as changed_since to read only rounds changed since.',
         inputSchema: {
           view: z.enum(["board", "urgent", "leads", "submitted", "alerts"]).default("board"),
           search: text.optional(),
           offset: z.int().nonnegative().default(0),
-          limit: z.int().min(1).max(100).default(20),
+          limit: z.union([z.int().positive(), z.literal("all")]).default(20),
           changed_since: z.iso.datetime().optional(),
         },
       },
@@ -245,7 +245,7 @@ export async function mcp(req: Request, core: Tracker, actor: Actor, connection:
           return {
             total: matches.length,
             cursor: cursor || null,
-            rows: matches.slice(a.offset, a.offset + a.limit),
+            rows: matches.slice(a.offset, a.limit === "all" ? undefined : a.offset + a.limit),
           }
         }),
     )

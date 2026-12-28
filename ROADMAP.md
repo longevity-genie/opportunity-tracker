@@ -1,6 +1,6 @@
 # Roadmap and handoff
 
-The current baseline is **0.5.0**, with database schema **10**. The team already runs a shared server.
+The current baseline is **0.6.0**, with database schema **10**. The team already runs a shared server.
 Prioritize the [client–server workflow](docs/DECISIONS.md#d7--prioritize-the-deployed-clientserver-workflow-2026-12-28).
 For example, verify that a paired worker can complete an assigned check and the team can see the result
 on the shared dashboard. Standalone support continues in parallel, with colleagues testing it as time permits.

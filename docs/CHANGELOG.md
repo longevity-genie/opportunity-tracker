@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- `list_opportunities` (0.6.0) accepts any positive integer page size or `"all"` for all matching rows
+  after the offset. The default stays at 20. This removes the 100-row read limit for all views.
+
 - The contributor handoff prioritizes the deployed client–server workflow and leaves standalone trials to colleagues as time permits.
 
 - The README illustrates local and shared setups, lists Chrome control options and groups technical instructions in expandable sections.
