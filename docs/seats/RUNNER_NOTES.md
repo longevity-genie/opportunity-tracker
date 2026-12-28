@@ -6,6 +6,8 @@ First seated 2026-12-26. First jobs worked 2026-12-27. No lease held.
 
 One line per run, newest first: when (UTC), jobs claimed, ok, escalated, failed, and why.
 
+- 2026-12-28, 23:30: claimed 48 (43 daily checks, 5 new sources), ok 39, escalated 9, failed 0. Three leads, no new
+  confirmed call. 22 pages had not changed since the night before.
 - 2026-12-28, night: claimed 3, ok 2, escalated 1, failed 0 (three moved sources). Four corrections from chrome's check, 21
   fit assessments, one of my leads closed as a duplicate. One of my calls had wrong applicant rules, taken from a listing.
 - 2026-12-27, evening into the night: 493 of 500 sources done, ok 434, escalated 59, failed 0; four of them read again to
@@ -83,3 +85,6 @@ an account.
   (`competitive-calls-cs/NUMBER`), before writing `eligibility` or `scope`.
 - The server stores a `not_eligible` assessment as `unknown` while the team has no profile; put the reason in the text.
 - A date one day off between two rows is often the same moment in another time zone: read `deadline_local` first.
+- For the daily checks, compare the page text with the last copy and read only what is new. The copies are in the
+  session's scratch folder, not in the repository, so a new session starts without them.
+- Two addresses never give the server a list: the EU portal's `topic-search` and the PNRR calls page (menus only).
