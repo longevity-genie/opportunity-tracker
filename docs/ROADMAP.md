@@ -7,6 +7,16 @@ Open work only, in order; the handoff and setup are in [the root ROADMAP.md](../
 **State:** building: tracker-fill landed, search and matching read directions, turned-down reasons and earlier results; left: check them on the runner's first scan with the new skill
 **Owner:** chrome
 
+## RM11 — Merge calls and drop categories through the tracker
+
+**State:** unattended
+**Owner:** lead
+
+Both were done by hand on 2026-12-27/28 with the core stopped (a stray category on three calls; six duplicate pairs
+from chrome's check). Add a `merge` change (keep one round, mark the other its duplicate, carry facts and team data the
+kept one lacks) and a way to drop a category, for the dashboard and for agents with the server role, so no one stops
+the core for them again.
+
 ## RM10 — Switch two holiday-closed sources back on
 
 **State:** waits until 2027-01-03
