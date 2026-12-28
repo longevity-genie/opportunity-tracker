@@ -13,6 +13,12 @@ import { esc, cap, options, option, levels, type Row, type Data } from "./forms"
 export const names = (people: Applicant[]) => people.map((a) => a.name).join(", ")
 export const priority = (n: number | null) =>
   `<span class="rank rank-${n ?? "unset"}">${priorityLabel(n)}</span>`
+export function organiser(r: Row) {
+  const url = URL.parse(r.link)
+  if (!url || !["http:", "https:"].includes(url.protocol) || url.username || url.password)
+    return '<span class="muted">No usable link</span>'
+  return `<a class="organiser" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(r.title)} in a new tab">${esc(r.link)}</a>`
+}
 export function links(v: string) {
   return v
     .split(/(https?:\/\/[^\s<>"']+)/i)
@@ -48,6 +54,7 @@ export function comparison(rows: Row[]) {
       .map(
         (r) => `<section class="compare-entry">
   <div class="line"><button class="link" data-detail="${esc(r.id)}">${esc(r.title)} ↗</button>${priority(r.priority)}</div>
+  ${organiser(r)}
   <small>${esc([r.deadline_date ?? r.deadline_local, r.benefit, names(r.applicants)].filter(Boolean).join(" · "))}</small>
   <div class="compare-fields">${keys.map((k) => `<div><b>${facts[k][0]}</b>${factContent(r, k)}</div>`).join("")}</div></section>`,
       )

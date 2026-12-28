@@ -114,7 +114,9 @@ For a dedicated worker, set `OPPORTUNITY_CLIENT` to an absolute client file path
 
 **Open** shows eligibility, expected project, benefit and previous winners alongside each opportunity. Text wraps to show the full entry. On phones, the same four fields appear below the title. Recovered facts show their report date and whether the report was published or a draft. A note that no winners were found records a gap in the research.
 
-On desktop, scroll across the board to see team tracking. The opportunity title stays visible. Use **Columns** to show or hide fields for this visit, including the organiser link, next action, scope, event or decision, mechanism, location, focus, source and AI policy. Reloading restores the default columns.
+Select the URL below a title to open the organiser’s page in a new tab. Select the title itself to read or edit the tracker record.
+
+On desktop, drag the right edge of a research column’s header to adjust its width. Scroll across to see team tracking while the title and URL stay in view. Use **Columns** to show or hide fields for this visit, including next action, scope, event or decision, mechanism, location, focus, source and AI policy. Reloading restores the defaults.
 
 Use **Compare** to review calls side by side. **Directions** connects projects with people and past work. **Applications** tracks each proposal through submission and decision.
 

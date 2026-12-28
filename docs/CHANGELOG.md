@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- The full organiser URL opens in a new tab from the board, phone layout and comparison view. Desktop
+  research columns use more of the available width and can be resized by dragging a header edge.
+
 - The board wraps long entries and shows eligibility, expected project, benefit and previous winners
   on desktop and phones. Report labels follow each recovered field into the board, details and comparison.
   Desktop users can choose columns while keeping titles in view. Status filters follow the visible badge.

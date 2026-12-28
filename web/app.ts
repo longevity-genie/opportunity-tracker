@@ -12,7 +12,7 @@ import {
   type Data,
   type Row,
 } from "./forms"
-import { comparison, predicate, priority, names, factContent, advanced } from "./board"
+import { comparison, predicate, priority, names, factContent, organiser, advanced } from "./board"
 import { headerFilters, assignApplicants, columnPicker } from "./table-controls"
 import { proposalCards, otherPage } from "./sections"
 import { directionsPage } from "./directions"
@@ -275,13 +275,20 @@ function quickPeople(r: Row, compact = false) {
   const kinds = [...new Set(a.map((x) => cap(x.kind)))].join(", ")
   return `<button type="button" class="quick-people" aria-expanded="false" aria-label="Who applies for ${esc(r.title)}: ${esc(label)}" title="${esc(a.map(applicantLabel).join(", ") || "Choose applicants")}">${compact ? esc(label) : a.length ? `<span class="stack"><b>${esc(label)}</b><small>${esc(kinds)}</small></span>` : "<small>Unassigned</small>"}${icon("chevron-down")}</button>`
 }
-const decisionFields = ["eligibility", "expected_project", "benefit", "previous_winners"] as const
+const decisionWidths = {
+  eligibility: "18%",
+  expected_project: "13%",
+  benefit: "15%",
+  previous_winners: "16%",
+}
+const decisionFields = Object.keys(decisionWidths) as (keyof typeof decisionWidths)[]
 function researchColumn(field: string, title: string, minWidth: number, visible = true): ColumnDefinition {
   return {
     field,
     title,
     minWidth,
     visible,
+    resizable: "header",
     widthGrow: 2,
     formatter: (c) => `<div class="research">${factContent(c.getRow().getData(), field)}</div>`,
   }
@@ -304,7 +311,7 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
           minWidth: 115,
           formatter: (c) => {
             const r = c.getRow().getData()
-            return `<div class="stack"><b>${esc(r.title)}</b><small>${quickChoice(r, "status")} · ${esc(rubric(r))}</small><small class="compact-edit">${quickChoice(r, "priority")} ${quickPeople(r, true)}</small></div>`
+            return `<div class="stack"><b>${esc(r.title)}</b>${organiser(r)}<small>${quickChoice(r, "status")} · ${esc(rubric(r))}</small><small class="compact-edit">${quickChoice(r, "priority")} ${quickPeople(r, true)}</small></div>`
           },
         },
         {
@@ -327,11 +334,12 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
         {
           title: "Opportunity",
           field: "title",
-          width: 200,
+          width: "14%",
+          minWidth: 206,
           frozen: true,
           formatter: (c) => {
             const r = c.getRow().getData()
-            return `<div class="stack"><b title="${esc(r.title)}">${esc(r.title)}</b><small>${r.location ? icon("map-pin") + esc(r.location) : esc(new URL(r.link).hostname)}${r.proposal_count ? " · " + r.proposal_count + " proposal" + (r.proposal_count > 1 ? "s" : "") : ""}</small></div>`
+            return `<div class="stack"><b>${esc(r.title)}</b>${organiser(r)}<small>${[r.location && icon("map-pin") + esc(r.location), r.proposal_count ? r.proposal_count + " proposal" + (r.proposal_count > 1 ? "s" : "") : ""].filter(Boolean).join(" · ")}</small></div>`
           },
         },
         {
@@ -351,7 +359,10 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
           sorter: "string",
           sorterParams: { alignEmptyValues: "bottom" },
         },
-        ...decisionFields.map((k) => researchColumn(k, facts[k][0], k === "benefit" ? 140 : 192)),
+        ...decisionFields.map((k) => ({
+          ...researchColumn(k, facts[k][0], k === "eligibility" ? 242 : 196),
+          width: decisionWidths[k],
+        })),
         {
           title: "Status",
           field: "call_status",
@@ -438,7 +449,23 @@ function makeTable() {
   }
   table.on("tableBuilt", () => {
     connectHeaders()
-    narrow.onchange = connectHeaders
+    narrow.onchange = () => {
+      if (mobile !== narrow.matches) connectHeaders()
+    }
+    // Tabulator resolves percentage widths when it builds a column, even when the board is hidden.
+    // Recalculate them when the board itself changes width, leaving manual drags alone between resizes.
+    let lastWidth = 0
+    new ResizeObserver(([entry]) => {
+      const width = Math.floor(entry.contentRect.width)
+      if (mobile || !width || width === lastWidth) return
+      lastWidth = width
+      for (const column of table.getColumns()) {
+        const share = column.getDefinition().width
+        if (typeof share === "string" && share.endsWith("%"))
+          column.setWidth(Math.floor((width * parseFloat(share)) / 100))
+      }
+      table.redraw()
+    }).observe($("#table"))
   })
 
   table.on("cellClick", (e: UIEvent, c: CellComponent) => {

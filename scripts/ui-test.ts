@@ -66,7 +66,9 @@ try {
   const click = async (sel: string) => page.locator(sel).first().click()
   const wait = async (sel: string) => page.locator(sel).first().waitFor()
   const sampleRow = page.locator('.tabulator-row:has([data-row="demo-0"])')
+  const organiser = sampleRow.locator("[tabulator-field=title] a")
   const checkEvidence = async () => {
+    assert.equal(await page.locator(".tabulator-col[tabulator-field=title] .column-filter").count(), 1)
     const text = await sampleRow.textContent()
     for (const value of [sample.title, sample.eligibility, ...Object.values(research)])
       assert(text?.includes(value), "Missing board text: " + value)
@@ -86,8 +88,41 @@ try {
           .map((el) => el.className + " " + el.getAttribute("tabulator-field")),
       )
     assert.deepEqual(clipped, [])
+    assert.equal(await organiser.count(), 1)
+    assert.equal(await organiser.getAttribute("href"), sample.link)
+    assert.equal(await organiser.innerText(), sample.link)
   }
   await checkEvidence()
+  await page.context().route(sample.link, (route) => route.fulfill({ body: sample.title }))
+  const [external] = await Promise.all([page.waitForEvent("popup"), organiser.click()])
+  await external.waitForURL(sample.link)
+  await external.close()
+  assert.equal(await page.locator("#drawer[open]").count(), 0)
+  const cellWidth = (field: string) =>
+    sampleRow.locator(`[tabulator-field="${field}"]`).evaluate((el) => el.clientWidth)
+  const initialWidth = await cellWidth("eligibility")
+  await page.setViewportSize({ width: 1920, height: 940 })
+  await page.waitForFunction(
+    (before) => document.querySelector(".tabulator-row [tabulator-field=eligibility]")!.clientWidth > before,
+    initialWidth,
+  )
+  assert((await cellWidth("eligibility")) > (await cellWidth("expected_project")))
+  assert((await cellWidth("benefit")) > (await cellWidth("deadline_date")))
+  assert((await cellWidth("previous_winners")) > (await cellWidth("expected_project")))
+  const holder = (await page.locator(".tabulator-tableholder").boundingBox())!
+  const winners = (await sampleRow.locator("[tabulator-field=previous_winners]").boundingBox())!
+  assert(winners.x + winners.width <= holder.x + holder.width)
+  const beforeDrag = await cellWidth("eligibility")
+  const grip = (await page
+    .locator(".tabulator-col[tabulator-field=eligibility] + .tabulator-col-resize-handle")
+    .boundingBox())!
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(grip.x + 55, grip.y + grip.height / 2)
+  await page.mouse.up()
+  assert((await cellWidth("eligibility")) > beforeDrag)
+  await checkEvidence()
+  await page.setViewportSize({ width: 1440, height: 940 })
   if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, "board.png") })
   await click('[data-view="urgent"]')
   await wait('#count:text("7 of 12")')
@@ -199,7 +234,7 @@ try {
   await wait('#notice:text("Status saved")')
   await click('button[aria-label="Save New Perspectives in Health"]')
   await wait('button[aria-label="Unsave New Perspectives in Health"]')
-  await click(".tabulator-row [tabulator-field=title]")
+  await click(".tabulator-row [tabulator-field=title] b")
   await wait('#drawer .fact:has-text("' + research.previous_winners_source + '")')
   await page.selectOption("#track [name=status]", "submitted")
   await click("#track .primary")
@@ -213,7 +248,7 @@ try {
   await wait('.note p:text("Stakeholder review")')
   // Exclude a call not yet applied for, with a reason, then restore it.
   await page.keyboard.press("Escape")
-  await click('.tabulator-row [tabulator-field=title]:has-text("Creative Data Residency")')
+  await click('.tabulator-row [tabulator-field=title] b:has-text("Creative Data Residency")')
   page.once("dialog", (d) => d.accept("Not our field"))
   await click("#exclude")
   await wait('#notice:text("Moved to Removed")')
@@ -269,6 +304,14 @@ try {
   await wait('.compare-fields:has-text("generated images")')
   await click("#clear")
   await wait('.compare-entry:has-text("' + research.previous_winners_source + '")')
+  assert.equal(
+    await page
+      .locator(".compare-entry")
+      .filter({ hasText: sample.title })
+      .locator("a.organiser")
+      .getAttribute("href"),
+    sample.link,
+  )
   await click("#compare")
   await click("[data-page=directory]")
   await click('[data-person=""]')
@@ -283,7 +326,7 @@ try {
   await click("#editor .primary")
   await wait('.directory h3:text("Example person")')
   await click("[data-page=board]")
-  await click(".tabulator-row [tabulator-field=title]")
+  await click(".tabulator-row [tabulator-field=title] b")
   await click("#edit-details")
   await page.fill("#editor [name=ai_policy]", "Authorship disclosure only")
   await click("#editor .primary")
