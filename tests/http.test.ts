@@ -27,6 +27,7 @@ test("split mode is closed to unauthenticated requests and scopes browser tools"
   using f = fixture()
   const route = handler(f.core, new Auth(split))
   expect((await route(request(split, "/ui/board"))).status).toBe(401)
+  expect((await route(request(split, "/ui/searches"))).status).toBe(401)
   expect((await route(request(split, "/export/board.csv"))).status).toBe(401)
   expect((await route(rpc("tools/list"))).status).toBe(401)
   const browser = await route(rpc("tools/list", {}, "l".repeat(32)))

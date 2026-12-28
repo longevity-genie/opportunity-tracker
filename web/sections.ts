@@ -1,3 +1,4 @@
+import { sourceLink } from "./searches"
 import { applicantLabel, applicantKinds, cadences, pendingStage, type Applicant } from "../src/opportunity"
 import { esc, cap, editProfile, editSource, editProposal, option, type Data, type Row } from "./forms"
 
@@ -208,8 +209,16 @@ export function otherPage(page: string, root: HTMLElement, data: Data, save: (v:
         save,
       )
   } else if (page === "sources") {
-    root.innerHTML = `<div class="line"><p>${data.sources.length} sources · ${data.health.filter((s) => s.status === "open" || s.status === "leased").length} pending</p><button class="primary" id="new-source">+ Add source</button></div>
-  <input type="search" placeholder="Find a source, channel or owner…" aria-label="Find a source">
+    const problems = new Set(
+      data.health
+        .filter((h) => (h.last_outcome && h.last_outcome !== "ok") || h.status === "gave_up")
+        .map((h) => h.source_id),
+    )
+    const paused = data.sources.filter(({ definition: s }) => s.kind === "connector" && s.paused).length
+    root.innerHTML = `<div class="line"><p>${data.sources.length} sources · ${data.health.filter((s) => s.status === "open" || s.status === "leased").length} pending${paused ? " · " + paused + " paused connector sources" : ""}</p><button class="primary" id="new-source">+ Add source</button></div>
+  <section id="searches" class="entry"></section>
+  <div class="line source-filters"><input type="search" placeholder="Find a source, channel or owner…" aria-label="Find a source">
+  <button id="failed-only" aria-pressed="false">Failed or partial (${problems.size})</button></div>
   ${data.sources
     .map((entry) => {
       const s = entry.definition,
@@ -221,14 +230,23 @@ export function otherPage(page: string, root: HTMLElement, data: Data, save: (v:
           : (h?.gave_up_reason ?? cap(h?.status ?? "not due"))
       return `<div class="entry source-row"><div class="line"><h3>${esc(s.title ?? s.id)}</h3><b>${esc(status)}</b></div>
      <small>${esc([s.connector ?? s.kind, s.cadence, s.owner, s.account, h?.last_ok ? "Last verified " + h.last_ok.slice(0, 10) : "Awaiting first check", h?.last_outcome].filter(Boolean).join(" · "))}</small>
-     <p>${esc(s.url)}</p><p>${esc([s.pull?.query, s.pull?.instructions].filter(Boolean).join(" · "))}</p>
+     <p>${s.kind === "connector" ? esc(s.url) : sourceLink(s.url, s.url)}</p><p>${esc([s.pull?.query, s.pull?.instructions].filter(Boolean).join(" · "))}</p>
      <div class="end"><button data-source="${esc(s.id)}">Edit</button>${s.paused ? "" : `<button data-queue="${esc(s.id)}">Queue check</button>`}</div></div>`
     })
     .join("")}`
     const search = root.querySelector("input")!
-    search.oninput = () => {
+    const failed = root.querySelector<HTMLButtonElement>("#failed-only")!
+    const filter = () => {
       for (const r of root.querySelectorAll<HTMLElement>(".source-row"))
-        r.hidden = !r.textContent?.toLowerCase().includes(search.value.toLowerCase())
+        r.hidden =
+          (failed.ariaPressed === "true" &&
+            !problems.has(r.querySelector<HTMLButtonElement>("[data-source]")!.dataset.source)) ||
+          !r.textContent?.toLowerCase().includes(search.value.toLowerCase())
+    }
+    search.oninput = filter
+    failed.onclick = () => {
+      failed.ariaPressed = String(failed.ariaPressed !== "true")
+      filter()
     }
     root.querySelector<HTMLButtonElement>("#new-source")!.onclick = () => editSource(data, save)
     for (const btn of root.querySelectorAll<HTMLButtonElement>("[data-source]"))

@@ -15,6 +15,7 @@ import {
 import { comparison, predicate, priority, names, factContent, organiser, advanced } from "./board"
 import { headerFilters, assignApplicants, columnPicker } from "./table-controls"
 import { proposalCards, otherPage } from "./sections"
+import { searches } from "./searches"
 import { directionsPage } from "./directions"
 import {
   TabulatorFull as Tabulator,
@@ -572,8 +573,8 @@ async function openDetail(key: string, focus = false) {
   if (restore)
     restore.onclick = async () => {
       await change({ type: "track", id: key, revision: r.revision, status: "new" })
-      notice("Restored")
       await openDetail(key)
+      notice("Restored")
     }
   $("#edit-details").onclick = () => editDetails(r, save)
   $("#add-proposal").onclick = () => editProposal(data, r, save)
@@ -716,7 +717,10 @@ function navigation() {
           notice("Answer saved")
         })
   } else if (page === "directions") directionsPage(other, data, change)
-  else otherPage(page, other, data, change)
+  else {
+    otherPage(page, other, data, change)
+    if (page === "sources") searches($("#searches"), request, stamp)
+  }
   paint()
 }
 async function refresh() {

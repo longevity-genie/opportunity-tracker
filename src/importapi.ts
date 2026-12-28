@@ -247,6 +247,7 @@ function describe(results: Outcome[]) {
     ["New opportunities", created("opportunity")],
     ["New directions and projects", created("topic")],
     ["New sources", created("source")],
+    ["New connector search summaries", created("search")],
     [
       "Added to what the board already has",
       results

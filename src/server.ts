@@ -1,4 +1,5 @@
 import { join } from "node:path"
+import { searchHistory } from "./searches"
 import { Auth } from "./auth"
 import { mcp } from "./mcp"
 import type { Tracker } from "./coordinator"
@@ -36,6 +37,14 @@ export function handler(core: Tracker, auth: Auth, demo = false) {
     if (get && p === "/ui/session") return Response.json({ user, mode: cfg.mode, demo, github: cfg.oauth })
     check(user, "Sign in to continue", 401)
     if (get) {
+      if (p === "/ui/searches") {
+        const before = u.searchParams.get("before")
+        check(
+          before === null || (/^\d+$/.test(before) && Number.isSafeInteger(Number(before))),
+          "Invalid search cursor",
+        )
+        return Response.json(searchHistory(core, before === null ? undefined : Number(before)))
+      }
       if (p === "/ui/board")
         return Response.json({
           audience: core.config.audience,

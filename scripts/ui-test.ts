@@ -9,6 +9,8 @@ import { catalogSchema } from "../src/model"
 import { Tracker } from "../src/coordinator"
 import { Auth, settings } from "../src/auth"
 import { handler } from "../src/server"
+import { record, server as worker } from "../tests/fixture"
+import { importRecords } from "../src/transfer"
 
 await build()
 const folder = mkdtempSync(join(tmpdir(), "tracker-ui-"))
@@ -50,6 +52,22 @@ core.change("demo", {
   drafts: [],
 })
 core.tick()
+const failedSource = core.config.sources[0]
+core.observe(worker, record(core.claim(worker, false, failedSource.id), { outcome: "timeout" }))
+importRecords(
+  core,
+  { name: "reader", role: "import" },
+  [
+    {
+      type: "search",
+      id: "test-coverage",
+      side: "laptop",
+      started: core.now(),
+      connectors: [{ connector: "whatsapp", read: 3, unverified: 2, failed: 1 }],
+    },
+  ],
+  false,
+)
 const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("starting") })
 const cfg = settings({ PORT: String(server.port), TRACKER_DASHBOARD: "1" })
 server.reload({ fetch: handler(core, new Auth(cfg), true) })
@@ -267,6 +285,28 @@ try {
   await click(".entry form button")
   await wait('#question-count:text("1")')
   await click('[data-page="sources"]')
+  await wait('#searches:has-text("WhatsApp")')
+  await wait('#searches:has-text("2 unverified")')
+  await click("#searches .search-batch summary")
+  await wait('#searches .search-problem:has-text("Timeout")')
+  assert.equal(
+    await page.locator("#searches .search-problem a").first().getAttribute("href"),
+    failedSource.url,
+  )
+  assert.equal(await page.locator("#searches .search-problem a").first().getAttribute("target"), "_blank")
+  await click("#failed-only")
+  assert.deepEqual(
+    await page
+      .locator(".source-row:visible [data-source]")
+      .evaluateAll((buttons) => buttons.map((b) => b.getAttribute("data-source"))),
+    [failedSource.id],
+  )
+  await page.getByRole("searchbox", { name: "Find a source" }).fill("no matching sources")
+  assert.equal(await page.locator(".source-row:visible").count(), 0)
+  await page.getByRole("searchbox", { name: "Find a source" }).fill("")
+  if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, "searches.png") })
+  await click("#failed-only")
+  assert.ok((await page.locator(".source-row:visible").count()) > 1)
   await wait(".entry h3")
   await click('[data-page="board"]')
   await page.setViewportSize({ width: 390, height: 844 })

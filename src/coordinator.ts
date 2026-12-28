@@ -41,7 +41,8 @@ export class Tracker extends Store {
         if (j.attempts >= 4) this.giveUp(j, "Worker lease expired repeatedly")
         else this.run("UPDATE job SET status='open',leased_by=NULL,lease_expires=NULL WHERE id=?", j.id)
       }
-      for (const s of this.all("SELECT * FROM source WHERE enabled=1")) {
+      let search: number | undefined
+      for (const s of this.all("SELECT * FROM source WHERE enabled=1 ORDER BY rowid")) {
         const last = this.get(
           "SELECT * FROM job WHERE source_id=? AND kind='read_source' ORDER BY id DESC LIMIT 1",
           s.id,
@@ -56,12 +57,17 @@ export class Tracker extends Store {
           )
             continue
         }
-        this.queueSource(s)
+        search ??= this.run(
+          "INSERT INTO search_batch(started,kind) VALUES(?,?)",
+          now,
+          manual ? "manual" : "scheduled",
+        )
+        this.queueSource(s, undefined, search)
       }
       this.watch()
     })
   }
-  queueSource(s: Row, callId?: string) {
+  queueSource(s: Row, callId?: string, search?: number) {
     const preferred =
       s.fallback &&
       this.get(
@@ -73,8 +79,10 @@ export class Tracker extends Store {
     const owner = preferred ? s.fallback : s.read_by
     const capability =
       owner !== "server" ? "browser_session" : s.kind === "connector" ? "personal_connector" : "public"
+    if (!callId && search === undefined)
+      search = this.run("INSERT INTO search_batch(started,kind) VALUES(?,'single')", this.now())
     return this.run(
-      "INSERT INTO job(kind,capability,owner,source_id,opportunity_id,url,want,created) VALUES(?,?,?,?,?,?,?,?)",
+      "INSERT INTO job(kind,capability,owner,source_id,opportunity_id,url,want,created,search_id) VALUES(?,?,?,?,?,?,?,?,?)",
       callId ? "check_outcome" : "read_source",
       capability,
       owner,
@@ -85,16 +93,18 @@ export class Tracker extends Store {
         ? "Look for a published result or revised decision date"
         : "Check all new items and verify the source",
       this.now(),
+      search,
     )
   }
   trigger(source: string) {
     const s = this.get("SELECT * FROM source WHERE id=? AND enabled=1", source)
     check(s, "Unknown source")
-    return (
-      this.get(
-        "SELECT id FROM job WHERE source_id=? AND status IN ('leased','open') AND kind='read_source'",
-        source,
-      )?.id ?? this.queueSource(s)
+    return this.atomic(
+      () =>
+        this.get(
+          "SELECT id FROM job WHERE source_id=? AND status IN ('leased','open') AND kind='read_source'",
+          source,
+        )?.id ?? this.queueSource(s),
     )
   }
   giveUp(j: Row, why: string) {
@@ -375,6 +385,15 @@ export class Tracker extends Store {
         ev,
         now,
       )
+      if (j.kind === "read_source")
+        this.run(
+          "INSERT INTO search_visit(job_id,side,method,outcome,at) VALUES(?,?,?,?,?)",
+          j.id,
+          actor.role,
+          a.method === "connector" ? (s.connector ?? a.method) : a.method,
+          a.outcome,
+          now,
+        )
       const changes = a.updates.length
         ? applyUpdates(this, actor, a.updates, false, { id: s.id, rubrics })
         : undefined

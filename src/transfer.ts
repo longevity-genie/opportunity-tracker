@@ -2,6 +2,7 @@
 // The sender reads self-contained records and the receiver adds what it lacks. What the receiver already holds is
 // never changed, so a repeated or interrupted transfer is simply run again.
 import { z } from "zod"
+import { addSearch, searchRecord } from "./searches"
 import {
   call,
   check,
@@ -149,6 +150,7 @@ const reportRecord = z
   })
   .refine((r) => r.expected_project || r.previous_winners, "No research supplied")
 export const transferRecord = z.discriminatedUnion("type", [
+  searchRecord,
   reportRecord,
   profileRecord,
   sourceRecord,
@@ -758,15 +760,17 @@ export function importRecords(
   const sent = new Set(records.flatMap((r) => (r.type === "opportunity" ? [r.id] : [])))
   const refused = new Map<TransferRecord, Outcome>()
   const add = (r: TransferRecord): Outcome =>
-    r.type === "report"
-      ? addResearch(core, actor.name, r, dryRun)
-      : r.type === "profile"
-        ? addProfile(core, actor.name, r)
-        : r.type === "source"
-          ? addSource(core, actor.name, r)
-          : r.type === "topic"
-            ? addTopic(core, actor.name, r)
-            : addOpportunity(core, actor.name, r, dryRun, sent, resolutions[r.id])
+    r.type === "search"
+      ? addSearch(core, actor.name, r)
+      : r.type === "report"
+        ? addResearch(core, actor.name, r, dryRun)
+        : r.type === "profile"
+          ? addProfile(core, actor.name, r)
+          : r.type === "source"
+            ? addSource(core, actor.name, r)
+            : r.type === "topic"
+              ? addTopic(core, actor.name, r)
+              : addOpportunity(core, actor.name, r, dryRun, sent, resolutions[r.id])
   const pass = () => {
     let results: Outcome[] | undefined
     try {
@@ -810,4 +814,4 @@ export function importRecords(
 const nameOf = (r: TransferRecord) =>
   r.type === "source"
     ? { id: r.definition.id, title: r.definition.title ?? r.definition.id }
-    : { id: r.id, title: r.type === "profile" ? r.name : r.title }
+    : { id: r.id, title: r.type === "search" ? r.started : r.type === "profile" ? r.name : r.title }

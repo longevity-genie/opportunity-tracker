@@ -33,7 +33,7 @@ type Connection = {
 }
 
 export async function mcp(req: Request, core: Tracker, actor: Actor, connection: Connection) {
-  const server = new McpServer({ name: "opportunity-tracker", version: "0.7.0" })
+  const server = new McpServer({ name: "opportunity-tracker", version: "0.8.0" })
   if (actor.role !== "import") {
     server.registerTool(
       "claim_job",

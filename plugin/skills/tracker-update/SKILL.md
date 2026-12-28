@@ -14,6 +14,8 @@ Check tracker_connection before working. If the user named another destination, 
 5. Check the returned results and read the changed rows back. Report applied, unchanged and review counts with unresolved identities. Record a team question for unresolved direct matches. Preserve private priorities, assignments, draft links, submissions and comments. Never infer a decision from silence.
 6. If the user also asked for edits to a source spreadsheet or document, use its host connector to change just the requested cells or text. Match identities again before writing, preserve formatting, notes and formulas, and read back. Distinguish an unavailable write-back from a successful tracker update.
 
+When reporting a search outside the queue on tracker 0.8.0 or later, use a paired import client if available. Preview a records batch with a single `search` record. Give it a stable non-identifying `id`, UTC `started`, `side` (laptop, local or server) and one entry in `connectors` per queried `connector` (telegram, whatsapp or gmail). Count each source once as `read`, `unverified` (including empty buffers) or `failed`. Never include chat names, handles, account details or messages. Verify the preview before applying. This does not move checkpoints. Queued work already records attempts automatically.
+
 Example direct update with a fictional link
 
 ```json

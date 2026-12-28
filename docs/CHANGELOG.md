@@ -4,6 +4,12 @@ Newest first.
 
 ## Unreleased
 
+- Schema 12 (0.8.0) adds search history to Sources. Expand a batch for attempts by reader,
+  failed and recovered sources and public links. Filter the catalog to current failures and
+  partial results. The upgrade keeps available observations together where batch boundaries
+  are unknown. Import clients can report per-connector totals from a separate search without
+  advancing checkpoints. The restore notice now waits for the details panel to reopen.
+
 - The README maps the four optional seats to the laptop and server and links their handoff rules.
 
 - The full organiser URL opens in a new tab from the board, phone layout and comparison view. Desktop

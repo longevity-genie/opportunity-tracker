@@ -247,6 +247,21 @@ In **Sources**, choose **Add source**. Supply an id, stable target, categories, 
 
 Choose **Queue check**, then run **tracker-run** for server work or **tracker-chrome** for assigned browser jobs. Check **Sources** for completion and **Questions** for problems.
 
+### Which sources did we check?
+
+Open **Sources → Search history**. Expand a search to see where each problem occurred, which reader tried it, and whether a retry recovered it. Click a public source to open it yourself. **Failed or partial** filters the source list to current problems. Paused connector sources appear separately in the totals.
+
+Each scheduling pass groups the new checks it queues. A single-source check gets its own entry. A source counts once per search, even if the server hands it to Chrome. Pending includes retries. The earlier group shows the latest job per source using the attempts still on file. The tracker cannot reconstruct the original search boundaries.
+
+<details>
+<summary><strong>Reporting a private connector search from another machine</strong></summary>
+
+From 0.8.0, an import client can include a `search` record in a records batch via `import_upload`, `import_preview` and `import_apply`. Supply a stable, non-identifying `id`, a UTC `started` timestamp, `side` (`server`, `laptop` or `local`) and a `connectors` array. Use each `connector` (`gmail`, `telegram` or `whatsapp`) once with separate integer counts for `read`, `unverified` and `failed`. Count a queried source only once. An empty buffer leaves coverage unverified. Omit sources you did not try.
+
+These reports are manual. They contain totals only and leave checkpoints and queued work alone. Repeating an identical report from the same client is safe. Changing it under the same id flags it for review.
+
+</details>
+
 <details>
 <summary><strong>Source types, frequency and evidence rules</strong></summary>
 
