@@ -122,7 +122,7 @@ For a dedicated worker, set `OPPORTUNITY_CLIENT` to an absolute client file path
 
 Select the URL below a title to open the organiser’s page in a new tab. Select the title itself to read or edit the tracker record.
 
-On desktop, drag the right edge of a research column’s header to adjust its width. Scroll across to see team tracking while the title and URL stay in view. Use **Columns** to show or hide fields for this visit, including next action, scope, event or decision, mechanism, location, focus, source and AI policy. Reloading restores the defaults.
+On desktop, **Comments** starts at a quarter of the board width, with a minimum of 320 pixels. Drag the right edge of a research or Comments header to adjust its width. Scroll across to see team tracking while the title and URL stay in view. Use **Columns** to show or hide fields for this visit, including next action, scope, event or decision, mechanism, location, focus, source and AI policy. Reloading restores the defaults.
 
 Use **Compare** to review calls side by side. **Directions** connects projects with people and past work. **Applications** tracks each proposal through submission and decision.
 

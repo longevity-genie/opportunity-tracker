@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- Desktop Comments now opens at 25% of the board width (at least 320 pixels) and supports dragging
+  the header edge to resize it. Pinned headers cover the labels scrolling behind them.
+
 - The dashboard editor and plugin now ask for the work, evidence and deliverables in Expected
   project. Funding amounts and payment terms belong in Benefit.
 

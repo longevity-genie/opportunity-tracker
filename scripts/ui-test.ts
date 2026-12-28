@@ -24,6 +24,11 @@ const core = new Tracker(
 seed(core)
 enrichDemo(core)
 const sample = core.board("local").find((r) => r.id === "demo-0")!
+const discussion = [
+  "Confirm which partner can maintain the service and provide training after the first six months.",
+  "The budget review needs the hosting estimate and the updated support plan. Include the figures for both years and explain who will handle each request.",
+].join("\n\n")
+core.change("demo", { type: "comment", id: sample.id, body: discussion })
 const resultsUrl = "https://example.org/results/" + "a".repeat(64)
 const research = {
   expected_project:
@@ -126,6 +131,7 @@ try {
   const cellWidth = (field: string) =>
     sampleRow.locator(`[tabulator-field="${field}"]`).evaluate((el) => el.clientWidth)
   const initialWidth = await cellWidth("eligibility")
+  const initialComments = await cellWidth("comments")
   await page.setViewportSize({ width: 1920, height: 940 })
   await page.waitForFunction(
     (before) => document.querySelector(".tabulator-row [tabulator-field=eligibility]")!.clientWidth > before,
@@ -137,16 +143,36 @@ try {
   const holder = (await page.locator(".tabulator-tableholder").boundingBox())!
   const winners = (await sampleRow.locator("[tabulator-field=previous_winners]").boundingBox())!
   assert(winners.x + winners.width <= holder.x + holder.width)
-  const beforeDrag = await cellWidth("eligibility")
-  const grip = (await page
-    .locator(".tabulator-col[tabulator-field=eligibility] + .tabulator-col-resize-handle")
-    .boundingBox())!
-  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
-  await page.mouse.down()
-  await page.mouse.move(grip.x + 55, grip.y + grip.height / 2)
-  await page.mouse.up()
-  assert((await cellWidth("eligibility")) > beforeDrag)
+  const resizeColumn = async (field: string, delta: number) => {
+    const before = await cellWidth(field)
+    const grip = (await page
+      .locator(`.tabulator-col[tabulator-field=${field}] + .tabulator-col-resize-handle`)
+      .boundingBox())!
+    const x = grip.x + grip.width / 2,
+      y = grip.y + grip.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + delta, y)
+    await page.mouse.up()
+    assert.equal(await cellWidth(field), before + delta)
+  }
+  await resizeColumn("eligibility", 52)
+  const comments = sampleRow.locator(".comment-text span")
+  await comments.scrollIntoViewIfNeeded()
+  assert.equal(await comments.textContent(), discussion)
+  if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, "comments.png") })
+  const titleHeader = page.locator(".tabulator-col[tabulator-field=title]")
+  assert.equal(
+    await titleHeader.evaluate((el) => getComputedStyle(el).backgroundColor),
+    await page.locator(".tabulator-header").evaluate((el) => getComputedStyle(el).backgroundColor),
+    "Scrolling labels must be covered by the pinned header",
+  )
+  assert(initialComments >= initialWidth, `Comments only occupy ${initialComments}px`)
+  assert((await cellWidth("comments")) > initialComments)
+  assert((await cellWidth("comments")) > (await cellWidth("eligibility")))
+  await resizeColumn("comments", -52)
   await checkEvidence()
+  await page.locator(".tabulator-tableholder").evaluate((el) => (el.scrollLeft = 0))
   await page.setViewportSize({ width: 1440, height: 940 })
   if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, "board.png") })
   await click('[data-view="urgent"]')

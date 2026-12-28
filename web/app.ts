@@ -396,8 +396,9 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
         {
           title: "Comments",
           field: "comments",
-          widthGrow: 1.6,
-          minWidth: 120,
+          width: "25%",
+          minWidth: 320,
+          resizable: "header",
           headerSort: false,
           // The latest comment, readable in the cell; a count only when there are more.
           formatter: (c) => {

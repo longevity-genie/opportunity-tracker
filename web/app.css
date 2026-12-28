@@ -413,13 +413,19 @@ kbd {
 .tabulator .tabulator-header {
   color: #606d83;
   border-bottom: 1px solid var(--line);
-  background: #f8fafd;
   font-weight: 550;
   font-size: 12px;
 }
+.tabulator .tabulator-header,
 .tabulator .tabulator-header .tabulator-col {
-  background: transparent;
+  background: #f8fafd;
+}
+.tabulator .tabulator-header .tabulator-col {
   border: none;
+}
+.tabulator .tabulator-header .tabulator-frozen {
+  /* Keep scrolling resize handles behind the pinned headers. */
+  z-index: 12;
 }
 .tabulator .tabulator-header .tabulator-frozen.tabulator-frozen-left,
 .tabulator-row .tabulator-cell.tabulator-frozen.tabulator-frozen-left {
