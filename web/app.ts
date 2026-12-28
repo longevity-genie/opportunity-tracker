@@ -495,6 +495,40 @@ function makeTable() {
     else run(() => openDetail(r.id, c.getField() === "comments"))
   })
 }
+// A self-contained prompt for researching one call further in a chat assistant: what is known, what to find out.
+function researchPrompt(r: Row, notes: Row[]) {
+  const line = (label: string, v: unknown) => (v ? `- ${label}: ${String(v).trim()}` : "")
+  const known = [
+    line("Official page", r.link),
+    line("Deadline", r.deadline_local ?? r.deadline_date),
+    line("Eligibility", r.eligibility),
+    line("Expected project", r.expected_project),
+    line("Benefit", r.benefit),
+    line("Mechanism", r.mechanism),
+    line("Previous winners", r.previous_winners),
+    line("AI use rules", r.ai_policy),
+    line("Our status", r.call_status ?? r.status),
+    line("Our condition or doubt", r.condition),
+    line("Our next action", r.next_action),
+  ].filter(Boolean)
+  const comments = notes.slice(-5).map((n) => `- ${n.author}: ${String(n.body).trim()}`)
+  return [
+    `I am researching a funding call: "${r.title}".`,
+    "",
+    "What our tracker already records (it may be outdated or incomplete; verify against the official page):",
+    ...known,
+    ...(comments.length ? ["", "Our team's latest comments:", ...comments] : []),
+    "",
+    "Please find out, citing the official sources for each point:",
+    "1. Is the call still open, and what is the exact deadline with its time zone? Are there earlier stages or registrations?",
+    "2. Who exactly may apply (country, legal entity, career stage, consortium rules), and anything that would exclude us?",
+    "3. What do they fund, how much, and what must the application contain (forms, signatures, letters, budget rules)?",
+    "4. Who won in earlier rounds, and what do successful projects have in common?",
+    "5. What are the rules on using AI in the application?",
+    "6. What is still unclear, and whom should we ask?",
+    "Separate what you verified from what you inferred.",
+  ].join("\n")
+}
 async function openDetail(key: string, focus = false) {
   selected = key
   const d = await request("/ui/detail?id=" + encodeURIComponent(key))
@@ -515,7 +549,7 @@ async function openDetail(key: string, focus = false) {
    .slice(0, 1)
    .map((a) => `<p class="soon">${cap(a.kind)} · ${stamp(a.fired)}</p>`)
    .join("")}
- <div class="quick-actions"><button data-jump="track">Who applies</button><button data-jump="proposals">Proposals (${data.proposals.filter((p) => p.opportunity_id === r.id).length})</button><button data-jump="discussion">Comments (${r.comments})</button>${
+ <div class="quick-actions"><button data-jump="track">Who applies</button><button data-jump="proposals">Proposals (${data.proposals.filter((p) => p.opportunity_id === r.id).length})</button><button data-jump="discussion">Comments (${r.comments})</button><button id="copy-prompt" title="A prompt to research this call further in Claude or ChatGPT">Copy research prompt</button>${
    ["passed", "excluded"].includes(r.status)
      ? `<button id="restore">Restore</button>`
      : ["new", "conditional", "applying"].includes(r.status)
@@ -585,6 +619,14 @@ async function openDetail(key: string, focus = false) {
       await openDetail(key)
       notice("Restored")
     }
+  dialog.querySelector<HTMLButtonElement>("#copy-prompt")!.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(researchPrompt(r, d.notes ?? []))
+      notice("Prompt copied: paste it into Claude or ChatGPT")
+    } catch {
+      notice("The browser refused the clipboard; allow it for this site and try again")
+    }
+  }
   $("#edit-details").onclick = () => editDetails(r, save)
   $("#add-proposal").onclick = () => editProposal(data, r, save)
   for (const b of dialog.querySelectorAll<HTMLButtonElement>("[data-jump]"))

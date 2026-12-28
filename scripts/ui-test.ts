@@ -342,6 +342,15 @@ try {
   await wait('.excluded-why:has-text("Not our field")')
   await click("#restore")
   await wait('#notice:text("Restored")')
+  // A research prompt for the call, copied for a chat assistant.
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: cfg.origin })
+  await click("#copy-prompt")
+  await wait('#notice:text("Prompt copied")')
+  const prompt = await page.evaluate(() => navigator.clipboard.readText())
+  assert.ok(
+    prompt.includes('"Creative Data Residency"') && prompt.includes("Who exactly may apply"),
+    prompt.slice(0, 200),
+  )
   await page.keyboard.press("Escape")
   await click("#add")
   await page.fill("#new-form [name=title]", "New grant")

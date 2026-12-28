@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- **Copy research prompt** in a call's panel: copies a self-contained prompt for Claude or ChatGPT with what the
+  tracker records about the call (page, deadline, eligibility, expected project, benefit, past winners, AI rules, the
+  team's status, doubt, next action and latest comments) and the questions to research, sources cited (asked by a team
+  member).
+
 - Dashboard sessions survive a restart: they are kept in `sessions.json` in the data folder (hashes of the session
   keys only, mode 0600) and reloaded at start; a logout or an expiry is kept too. Every deploy used to sign everyone
   out, which a team member met as being asked to sign in again on a click.
