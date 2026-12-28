@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- Schema 13 (0.8.1) keeps failed source checks in Sources. The upgrade retires matching
+  automatic notices from Questions without deleting records or recording replies. Sign-in
+  requests and team decisions stay visible. Source failures use plain-language descriptions.
+
 - Saved opens with every bookmark, then restores the previous board filters when you leave it.
   The active tab shows the matching count and total when filters hide rows.
 

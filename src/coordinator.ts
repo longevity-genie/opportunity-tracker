@@ -113,6 +113,9 @@ export class Tracker extends Store {
       why,
       j.id,
     )
+    // Sources keeps failed reads and retries. A sign-in request, if needed,
+    // already has its own question. A failed search needs no human answer.
+    if (j.kind === "read_source") return
     this.question(
       "Review " + (j.source_id ?? j.kind) + " access or coverage",
       "other",

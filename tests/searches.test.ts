@@ -8,6 +8,111 @@ import { fixture, server, laptop, record, config } from "./fixture"
 import { searchHistory } from "../src/searches"
 import { applyBatch, previewBatch, upload } from "../src/importapi"
 
+test("exhausted source checks stay in Sources and a sign-in request survives without a second question", () => {
+  for (const outcome of ["blocked", "timeout", "partial", "session_expired", "expired lease"]) {
+    using f = fixture()
+    const c = f.core
+    f.advance(60) // Start after local midnight so no next-day job is due during retries.
+    const site = config.sources.find((s) => s.kind === "login")!
+    const job = c.trigger(site.id)
+    for (let i = 0; i < 4; i++) {
+      const claim = c.claim(laptop, true, site.id)!
+      expect(claim.job_id).toBe(job)
+      if (outcome !== "expired lease") c.observe(laptop, record(claim, { method: "browser", outcome }))
+      f.advance(21)
+    }
+    c.tick()
+    expect(c.health().find((s) => s.source_id === site.id)).toMatchObject({ status: "gave_up" })
+    const source = searchHistory(c)
+      .searches.flatMap((b) => b.sources)
+      .find((s) => s.id === site.id)!
+    expect(source).toMatchObject({ title: site.title, url: site.url, status: "gave_up" })
+    expect(source.visits.map((v) => v.outcome)).toEqual(
+      outcome === "expired lease" ? [] : Array(4).fill(outcome),
+    )
+    expect(c.all("SELECT kind FROM question")).toEqual(
+      outcome === "session_expired" ? [{ kind: "sign_in" }] : [],
+    )
+    const next = c.trigger(site.id)
+    expect(next).not.toBe(job)
+    expect(c.claim(laptop, true, site.id)!.job_id).toBe(next)
+  }
+})
+
+test("upgrade from 12 retires only exact unanswered source notices and preserves history", () => {
+  const dir = mkdtempSync(join(tmpdir(), "tracker-notices-"))
+  try {
+    const db = new Database(join(dir, "tracker.db"))
+    const load = (file: string) => db.exec(readFileSync(join(import.meta.dir, "../src", file), "utf8"))
+    db.exec("BEGIN")
+    load("schema.sql")
+    for (let i = 2; i <= 12; i++) load("migrations/" + String(i).padStart(3, "0") + ".sql")
+    const site = config.sources[0],
+      audience = config.audience,
+      at = new Date().toISOString()
+    db.run("INSERT INTO audience(id,title,timezone) VALUES(?,?,?)", [
+      audience.id,
+      audience.title,
+      audience.timezone,
+    ])
+    db.run("INSERT INTO source(id,url,kind,cadence) VALUES(?,?,?,?)", [
+      site.id,
+      site.url,
+      site.kind,
+      site.cadence,
+    ])
+    db.run("INSERT INTO search_batch(started,kind) VALUES(?,'single')", [at])
+    db.run(
+      "INSERT INTO job(kind,capability,owner,source_id,url,created,status,gave_up_reason,search_id) VALUES('read_source','public','server',?,?,?,'gave_up','timeout',1)",
+      [site.id, site.url, at],
+    )
+    db.run("INSERT INTO search_visit(job_id,side,method,outcome,at) VALUES(1,'server','http','timeout',?)", [
+      at,
+    ])
+    const body = "Review " + site.id + " access or coverage"
+    const notices = [
+      ["coordinator", "other", body],
+      ["owner", "other", body],
+      ["coordinator", "sign_in", body],
+      ["coordinator", "other", body + "?"],
+      ["coordinator", "other", "Review missing access or coverage"],
+      ["coordinator", "other", body],
+    ]
+    for (const [author, kind, title] of notices)
+      db.run(
+        "INSERT INTO question(audience_id,raised_by,kind,body,reason,created) VALUES(?,?,?,?,'timeout',?)",
+        [audience.id, author, kind, title, at],
+      )
+    db.run("INSERT INTO answer(question_id,author,body,created) VALUES(?,'owner','Previously answered',?)", [
+      notices.length,
+      at,
+    ])
+    const before = db.query<Record<string, unknown>, []>("SELECT * FROM question ORDER BY id").all()
+    const answers = db.query<Record<string, unknown>, []>("SELECT * FROM answer").all()
+    db.exec("PRAGMA user_version=12;COMMIT")
+    db.close()
+    const c = new Tracker(dir, config)
+    try {
+      expect(c.all("SELECT * FROM open_question ORDER BY id")).toEqual(before.slice(1, -1))
+      expect(c.all("SELECT * FROM question ORDER BY id")).toEqual(before)
+      expect(c.all("SELECT * FROM answer")).toEqual(answers)
+      expect(() =>
+        c.change("owner", { type: "answer", question: 1, body: "Stale reply", verdict: "answered" }),
+      ).toThrow("unavailable")
+      expect(searchHistory(c).searches[0].sources[0]).toMatchObject({
+        id: site.id,
+        status: "gave_up",
+        visits: [{ outcome: "timeout" }],
+      })
+      expect(c.all("PRAGMA foreign_key_check")).toEqual([])
+    } finally {
+      c.close()
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test("group queued sources once across retries and preserve the reader of each failed attempt", () => {
   using f = fixture()
   const c = f.core

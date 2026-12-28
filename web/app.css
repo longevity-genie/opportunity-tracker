@@ -1754,6 +1754,10 @@ label.inline input {
   padding: 10px 0;
   overflow-wrap: anywhere;
 }
+.search-problem small {
+  display: block;
+  margin-top: 3px;
+}
 .search-problem strong {
   color: #944118;
   font-weight: 550;

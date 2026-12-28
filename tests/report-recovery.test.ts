@@ -139,7 +139,7 @@ test("schema 10 upgrades without assigning a source to existing research", () =>
     db.close()
     const core = new Tracker(dir, config)
     try {
-      expect(core.get("PRAGMA user_version")?.user_version).toBe(12)
+      expect(core.get("PRAGMA user_version")?.user_version).toBe(13)
       expect(core.board("me")[0]).toMatchObject({
         previous_winners: item.previous_winners,
         previous_winners_source: null,

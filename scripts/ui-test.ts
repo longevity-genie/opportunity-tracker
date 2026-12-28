@@ -14,9 +14,12 @@ import { importRecords } from "../src/transfer"
 
 await build()
 const folder = mkdtempSync(join(tmpdir(), "tracker-ui-"))
+let now = Date.parse("2026-12-01T10:00:00Z")
 const core = new Tracker(
   folder,
   catalogSchema.parse(Bun.YAML.parse(await Bun.file("config/rubrics.yaml").text())),
+  [],
+  () => new Date(now),
 )
 seed(core)
 enrichDemo(core)
@@ -53,7 +56,11 @@ core.change("demo", {
 })
 core.tick()
 const failedSource = core.config.sources[0]
-core.observe(worker, record(core.claim(worker, false, failedSource.id), { outcome: "timeout" }))
+const decisions = core.all("SELECT body FROM open_question ORDER BY id")
+for (let i = 0; i < 4; i++) {
+  core.observe(worker, record(core.claim(worker, false, failedSource.id), { outcome: "timeout" }))
+  now += 21 * 60_000
+}
 importRecords(
   core,
   { name: "reader", role: "import" },
@@ -317,6 +324,10 @@ try {
   await wait('#drawer h2:text("New grant")')
   await page.keyboard.press("Escape")
   await click('[data-page="questions"]')
+  assert.deepEqual(
+    (await page.locator(".entry h3").allTextContents()).sort(),
+    decisions.map((q) => q.body).sort(),
+  )
   await page.locator(".entry input").first().fill("Confirmed")
   await click(".entry form button")
   await wait('#question-count:text("1")')
@@ -324,7 +335,15 @@ try {
   await wait('#searches:has-text("WhatsApp")')
   await wait('#searches:has-text("2 unverified")')
   await click("#searches .search-batch summary")
-  await wait('#searches .search-problem:has-text("Timeout")')
+  await wait('#searches .search-problem:has-text("The check timed out")')
+  const attempts = await page
+    .locator("#searches .search-problem small")
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top))
+  assert.equal(attempts.length, 4)
+  assert(
+    attempts.every((top, index) => !index || top > attempts[index - 1]),
+    "Retry times must be on separate lines",
+  )
   assert.equal(
     await page.locator("#searches .search-problem a").first().getAttribute("href"),
     failedSource.url,
@@ -341,7 +360,9 @@ try {
   assert.equal(await page.locator(".source-row:visible").count(), 0)
   await page.getByRole("searchbox", { name: "Find a source" }).fill("")
   if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, "searches.png") })
-  await click("#failed-only")
+  await click(".source-row:visible [data-queue]")
+  await wait('#notice:text("Source check queued")')
+  assert.equal(core.health().find((h) => h.source_id === failedSource.id)?.status, "open")
   assert.ok((await page.locator(".source-row:visible").count()) > 1)
   await wait(".entry h3")
   await click('[data-page="board"]')

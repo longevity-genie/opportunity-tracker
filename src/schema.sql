@@ -165,7 +165,7 @@ CREATE TABLE job (                 -- [v2] replaces todo: all work, for server a
   lease_expires TEXT,
   generation INTEGER NOT NULL DEFAULT 0,      -- bumped on every lease; a completion with an old value is refused
   attempts  INTEGER NOT NULL DEFAULT 0,
-  gave_up_reason TEXT,             -- a job that gives up also raises a question
+  gave_up_reason TEXT,             -- retained for source health and diagnostics
   created   TEXT NOT NULL
 );
 CREATE INDEX job_open ON job (status, capability, owner);

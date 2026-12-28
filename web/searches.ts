@@ -17,7 +17,14 @@ const names: Record<string, string> = {
   browser_session: "Chrome",
   personal_connector: "Connector",
   public: "Server",
+  blocked: "Access blocked",
+  partial: "Only part of this source was checked",
+  timeout: "The check timed out",
+  session_expired: "Sign-in expired",
+  login_wall: "Sign-in required",
+  shell_only: "Page opened without its content",
 }
+export const sourceOutcome = (outcome: string) => (Object.hasOwn(names, outcome) ? names[outcome] : outcome)
 const name = (s: string) => (Object.hasOwn(names, s) ? names[s] : cap(s.replaceAll("_", " ")))
 const reader = (v: Source["visits"][number]) =>
   v.side === v.method ? name(v.side) : name(v.side) + " / " + name(v.method)

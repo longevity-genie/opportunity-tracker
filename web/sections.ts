@@ -1,4 +1,4 @@
-import { sourceLink } from "./searches"
+import { sourceLink, sourceOutcome } from "./searches"
 import { applicantLabel, applicantKinds, cadences, pendingStage, type Applicant } from "../src/opportunity"
 import { esc, cap, editProfile, editSource, editProposal, option, type Data, type Row } from "./forms"
 
@@ -227,9 +227,11 @@ export function otherPage(page: string, root: HTMLElement, data: Data, save: (v:
         ? "Paused"
         : h?.capability === "browser_session" && h.status === "open"
           ? "Waiting for Chrome · " + h.owner
-          : (h?.gave_up_reason ?? cap(h?.status ?? "not due"))
+          : h?.gave_up_reason
+            ? sourceOutcome(h.gave_up_reason)
+            : cap(h?.status ?? "not due")
       return `<div class="entry source-row"><div class="line"><h3>${esc(s.title ?? s.id)}</h3><b>${esc(status)}</b></div>
-     <small>${esc([s.connector ?? s.kind, s.cadence, s.owner, s.account, h?.last_ok ? "Last verified " + h.last_ok.slice(0, 10) : "Awaiting first check", h?.last_outcome].filter(Boolean).join(" · "))}</small>
+     <small>${esc([s.connector ?? s.kind, s.cadence, s.owner, s.account, h?.last_ok ? "Last verified " + h.last_ok.slice(0, 10) : h?.last_attempt ? "No complete check yet" : "Awaiting first check", h?.last_outcome && h.last_outcome !== h.gave_up_reason ? sourceOutcome(h.last_outcome) : ""].filter(Boolean).join(" · "))}</small>
      <p>${s.kind === "connector" ? esc(s.url) : sourceLink(s.url, s.url)}</p><p>${esc([s.pull?.query, s.pull?.instructions].filter(Boolean).join(" · "))}</p>
      <div class="end"><button data-source="${esc(s.id)}">Edit</button>${s.paused ? "" : `<button data-queue="${esc(s.id)}">Queue check</button>`}</div></div>`
     })

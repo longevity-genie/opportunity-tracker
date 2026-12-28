@@ -134,7 +134,7 @@ Use **Compare** to review calls side by side. **Directions** connects projects w
 * **Saved** opens with all your stars. You can filter them there. Returning to another board tab restores your previous filters. When a filter hides rows, the active tab shows how many match out of its total. **Reset** clears filters and keeps your stars.
 * Status, feedback and comments belong to the team. Open the speech bubble for the discussion. A comment is stored verbatim and cannot be overwritten by an agent.
 * **Due soon** includes today and the next 20 local calendar days. A known timestamp drops off at the cutoff. Date-only calls stay visible for their whole date. Submitted calls move to decision monitoring. Record an explicit outcome to close a submission.
-* **Questions** collects access problems, uncertain eligibility and pending decisions. Answering a question records the reply. Use the round’s status to confirm an outcome. **Sources** shows pending, incomplete and completed work, including Chrome jobs.
+* **Questions** collects decisions, eligibility questions and requests to sign in. Answering records a reply. Use the round’s status to confirm an outcome. For a failed search, open **Sources → Failed or partial**. Open the source link to investigate or choose **Queue check** to request another attempt.
 * Search with `/`, move through the table with `j` and `k`, open the selected row with Enter and close with Escape. Use **Export** for CSV, HTML or iCalendar.
 
 </details>
