@@ -409,11 +409,11 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
               : `<button class="icon comments" aria-label="Add a comment">${icon("message-square")}</button>`
           },
         },
-        researchColumn("next_action", "Next action", 190, false),
+        researchColumn("next_action", "Next action", 260),
         researchColumn("link", "Link", 185, false),
         ...factKeys
           .filter((k) => !decisionFields.some((field) => field === k))
-          .map((k) => researchColumn(k, facts[k][0], 190, false)),
+          .map((k) => researchColumn(k, facts[k][0], 280)),
         { title: "", field: "id", width: 32, headerSort: false, formatter: () => icon("chevron-right") },
       ]
 }

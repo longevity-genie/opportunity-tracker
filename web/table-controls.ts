@@ -69,10 +69,25 @@ type Control = HTMLInputElement | HTMLSelectElement
 
 // Keep choices as the board refreshes and switches between phone and desktop layouts.
 const chosen = new Map<string, boolean>()
+const preference = (field: string) => "opportunity-tracker.columns.v1." + field
+let storageWarning = ""
+function warnStorage() {
+  storageWarning = "Browser storage unavailable. Changes last only until reload."
+}
 export function columnPicker(button: HTMLButtonElement, table: Tabulator) {
   const columns = table.getColumns().filter((c) => c.getDefinition().title && c.getField() !== "title")
   for (const c of columns) {
-    const show = chosen.get(c.getField())
+    const field = c.getField()
+    if (!chosen.has(field)) {
+      try {
+        const value = localStorage.getItem(preference(field))
+        if (value === "true" || value === "false") chosen.set(field, value === "true")
+        else if (value !== null) storageWarning = "Invalid column setting. Using the default for that field."
+      } catch {
+        warnStorage()
+      }
+    }
+    const show = chosen.get(field)
     if (show !== undefined && show !== c.isVisible()) c.toggle()
   }
   button.onclick = (event) => {
@@ -80,6 +95,10 @@ export function columnPicker(button: HTMLButtonElement, table: Tabulator) {
     const panel = popover(button, "Board columns")
     if (!panel) return
     panel.classList.add("column-picker")
+    const warning = document.createElement("small")
+    warning.setAttribute("role", "status")
+    warning.textContent = storageWarning
+    panel.append(warning)
     for (const column of columns) {
       const input = document.createElement("input")
       input.type = "checkbox"
@@ -87,6 +106,12 @@ export function columnPicker(button: HTMLButtonElement, table: Tabulator) {
       input.checked = column.isVisible()
       input.onchange = () => {
         chosen.set(input.value, input.checked)
+        try {
+          localStorage.setItem(preference(input.value), String(input.checked))
+        } catch {
+          warnStorage()
+          warning.textContent = storageWarning
+        }
         column.toggle()
         table.redraw(true)
       }

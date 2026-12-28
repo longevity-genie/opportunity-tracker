@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- The desktop board shows every research field and Next action by default. **Columns** remembers
+  visibility in this browser across reloads. The compact phone layout stays unchanged.
+
 - **Copy research prompt** in a call's panel: copies a self-contained prompt for Claude or ChatGPT with what the
   tracker records about the call (page, deadline, eligibility, expected project, benefit, past winners, AI rules, the
   team's status, doubt, next action and latest comments) and the questions to research, sources cited (asked by a team

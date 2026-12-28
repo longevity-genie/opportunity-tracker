@@ -3,6 +3,7 @@ import { strict as assert } from "node:assert"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { factKeys } from "../src/opportunity"
 import { build } from "./build"
 import { seed, enrichDemo } from "../src/demo"
 import { catalogSchema } from "../src/model"
@@ -201,8 +202,8 @@ try {
     await page.keyboard.press("Enter")
     await click("#clear")
   }
-  await click("#columns")
-  await page.check('.column-picker [value="mechanism"]')
+  for (const field of [...factKeys, "next_action"])
+    assert.equal(await page.locator(header(field)).isVisible(), true, field)
   await wait(header("mechanism"))
   assert.equal(await sampleRow.locator("[tabulator-field=mechanism]").innerText(), sample.mechanism)
   await page.keyboard.press("Escape")
@@ -214,7 +215,17 @@ try {
   await click("#columns")
   await page.uncheck('.column-picker [value="mechanism"]')
   await page.keyboard.press("Escape")
+  await page.reload()
+  await wait(".tabulator-row")
   assert.equal(await page.locator(header("mechanism")).isVisible(), false)
+  await click("#columns")
+  await page.check('.column-picker [value="mechanism"]')
+  await page.keyboard.press("Escape")
+  await page.reload()
+  await wait(".tabulator-row")
+  await wait(header("mechanism"))
+  await click('[data-view="all"]')
+  await wait('#count:text("12 of 12")')
   await checkEvidence()
   await click(header("title") + " .tabulator-col-sorter")
   await wait(header("title") + '[aria-sort="ascending"]')
