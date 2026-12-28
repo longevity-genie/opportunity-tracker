@@ -1,6 +1,14 @@
 # CHROME notes
 
-State on 2026-12-27, late evening. No job claimed, no lease held.
+Last catch-up 2026-12-28 02:55 UTC in Codex. No lease held. No sign-in needed.
+
+## Run log
+
+- 2026-12-28 02:53–02:55 UTC. Claimed 5, completed 2, no calls added. Observations 670–674.
+  The weekly feed had no calls and the unfiltered residency list displayed no results.
+  Three reached the retry limit. Job 71 required a CAPTCHA and a follow-up returned 403.
+  Job 126 covered only the first 12 of 15,766 results and needs a narrower query.
+  Job 225 returned 522 from the origin. Browser queue after recording all five had 0 ready and 0 waiting.
 
 ## Model
 
