@@ -137,8 +137,6 @@ try {
   await click("#restore")
   await wait('#notice:text("Restored")')
   await page.keyboard.press("Escape")
-  await click(".tabulator-row .comments")
-  await page.keyboard.press("Escape")
   await click("#add")
   await page.fill("#new-form [name=title]", "New grant")
   await page.fill("#new-form [name=link]", "https://example.org/new")
