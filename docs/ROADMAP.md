@@ -7,6 +7,15 @@ Open work only, in order; the handoff and setup are in [the root ROADMAP.md](../
 **State:** building: tracker-fill landed, search and matching read directions, turned-down reasons and earlier results; left: check them on the runner's first scan with the new skill
 **Owner:** chrome
 
+## RM12 — Judge fit against the Team and Directions pages
+
+**State:** unattended
+**Owner:** lead
+
+The server turns a "not eligible" fit into "unknown" when no profile file is configured (`TRACKER_PROFILE`), and this
+server has none: the team lives in the directory and the topics now. Read eligibility and fit evidence from those, so a
+worker's "not eligible" stands where the team's people and projects show it (the runner, 2026-12-28).
+
 ## RM11 — Merge calls and drop categories through the tracker
 
 **State:** unattended
