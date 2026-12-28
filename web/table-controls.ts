@@ -59,10 +59,44 @@ const fields: Record<string, string[]> = {
   applicants: ["person", "kind"],
   rubrics: ["rubric"],
   deadline_date: ["due", "from", "to"],
+  eligibility: ["eligibility"],
+  expected_project: ["expected_project"],
+  previous_winners: ["previous_winners"],
   benefit: ["benefit"],
   call_status: ["status"],
 }
 type Control = HTMLInputElement | HTMLSelectElement
+
+// Keep choices as the board refreshes and switches between phone and desktop layouts.
+const chosen = new Map<string, boolean>()
+export function columnPicker(button: HTMLButtonElement, table: Tabulator) {
+  const columns = table.getColumns().filter((c) => c.getDefinition().title && c.getField() !== "title")
+  for (const c of columns) {
+    const show = chosen.get(c.getField())
+    if (show !== undefined && show !== c.isVisible()) c.toggle()
+  }
+  button.onclick = (event) => {
+    event.preventDefault()
+    const panel = popover(button, "Board columns")
+    if (!panel) return
+    panel.classList.add("column-picker")
+    for (const column of columns) {
+      const input = document.createElement("input")
+      input.type = "checkbox"
+      input.value = column.getField()
+      input.checked = column.isVisible()
+      input.onchange = () => {
+        chosen.set(input.value, input.checked)
+        column.toggle()
+        table.redraw(true)
+      }
+      const label = document.createElement("label")
+      label.append(input, column.getDefinition().title)
+      panel.append(label)
+    }
+    panel.querySelector("input")?.focus({ preventScroll: true })
+  }
+}
 
 export function headerFilters(table: Tabulator, filters: HTMLFormElement, apply: () => void) {
   // Resolve the original controls on demand. A board refresh rebuilds the advanced form.

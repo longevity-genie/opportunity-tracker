@@ -18,7 +18,9 @@ export function links(v: string) {
     .split(/(https?:\/\/[^\s<>"']+)/i)
     .map((part, i) => {
       if (i % 2 === 0) return esc(part)
-      const addr = part.replace(/[.,;]+$/, "")
+      let addr = part.replace(/[.,;]+$/, "")
+      // Reports cite pages as "recipient (URL)". Keep parentheses belonging to the actual path.
+      while (addr.endsWith(")") && addr.split(")").length > addr.split("(").length) addr = addr.slice(0, -1)
       const url = URL.parse(addr)
       return url && !url.username && !url.password
         ? `<a href="${esc(url.href)}" target="_blank" rel="noreferrer">${esc(addr)}</a>${esc(part.slice(addr.length))}`
@@ -33,6 +35,12 @@ export function describe(r: Row, k: string) {
   }
   return r[k]
 }
+export function factContent(r: Row, key: string) {
+  const value = describe(r, key)
+  if (!value) return '<span class="muted">Not recorded</span>'
+  const source = r[key + "_source"]
+  return links(value) + (source ? `<small class="attribution">${esc(source)}</small>` : "")
+}
 export function comparison(rows: Row[]) {
   const keys = ["eligibility", "expected_project", "ai_policy", "previous_winners"] as const
   return (
@@ -41,7 +49,7 @@ export function comparison(rows: Row[]) {
         (r) => `<section class="compare-entry">
   <div class="line"><button class="link" data-detail="${esc(r.id)}">${esc(r.title)} ↗</button>${priority(r.priority)}</div>
   <small>${esc([r.deadline_date ?? r.deadline_local, r.benefit, names(r.applicants)].filter(Boolean).join(" · "))}</small>
-  <div class="compare-fields">${keys.map((k) => `<div><b>${facts[k][0]}</b>${links(describe(r, k) || "Not recorded")}</div>`).join("")}</div></section>`,
+  <div class="compare-fields">${keys.map((k) => `<div><b>${facts[k][0]}</b>${factContent(r, k)}</div>`).join("")}</div></section>`,
       )
       .join("") || '<p class="entry">No opportunities match these filters.</p>'
   )
@@ -95,6 +103,8 @@ export function advanced(form: HTMLFormElement, data: Data) {
       sources.map((k) => option(k, data.health.find((s) => s.source_id === k)?.title ?? k)).join(""),
     ),
     '<label>Eligibility contains<input name="eligibility" placeholder="Country, degree, role…"></label>',
+    '<label>Expected project contains<input type="search" name="expected_project"></label>',
+    '<label>Previous winners contains<input type="search" name="previous_winners"></label>',
     '<label>Opportunity title contains<input name="title" type="search" placeholder="Title…"></label>',
     '<label>Benefit contains<input name="benefit" type="search" placeholder="Amount, credit, grant…"></label>',
   ].join("")
@@ -121,7 +131,7 @@ export function predicate(data: Data, form: HTMLFormElement, q: string) {
       if (f.priority && (r.priority == null ? "unset" : String(r.priority)) !== f.priority) return false
       if (f.policy && (r.ai_policy_status ?? "unknown") !== f.policy) return false
       if (f.fit && (r.fit ?? "unknown") !== f.fit) return false
-      for (const key of ["title", "benefit", "eligibility"])
+      for (const key of ["title", "benefit", "eligibility", "expected_project", "previous_winners"])
         if (f[key] && !r[key]?.toLowerCase().includes(f[key].trim().toLowerCase())) return false
       if ((f.source && f.source !== r.found_via) || (f.missing && describe(r, f.missing))) return false
       if (

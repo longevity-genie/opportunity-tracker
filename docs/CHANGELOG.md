@@ -4,6 +4,11 @@ Newest first.
 
 ## Unreleased
 
+- The board wraps long entries and shows eligibility, expected project, benefit and previous winners
+  on desktop and phones. Report labels follow each recovered field into the board, details and comparison.
+  Desktop users can choose columns while keeping titles in view. Status filters follow the visible badge.
+  The table now switches layouts without destroying a table that may still have a resize pending.
+
 - Added the laptop lead alongside Chrome. Both leads share the plan and assign investigations by access and quota. Server operations stay with the server lead.
 
 - Schema 11 (0.7.0) preserves separate sources for expected projects and previous winners. A `report`

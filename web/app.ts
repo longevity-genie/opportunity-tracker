@@ -12,11 +12,16 @@ import {
   type Data,
   type Row,
 } from "./forms"
-import { comparison, predicate, priority, names, describe, links, advanced } from "./board"
-import { headerFilters, assignApplicants } from "./table-controls"
+import { comparison, predicate, priority, names, factContent, advanced } from "./board"
+import { headerFilters, assignApplicants, columnPicker } from "./table-controls"
 import { proposalCards, otherPage } from "./sections"
 import { directionsPage } from "./directions"
-import { TabulatorFull as Tabulator, type CellComponent, type RowComponent } from "tabulator-tables"
+import {
+  TabulatorFull as Tabulator,
+  type CellComponent,
+  type RowComponent,
+  type ColumnDefinition,
+} from "tabulator-tables"
 import {
   createElement,
   createIcons,
@@ -165,7 +170,7 @@ function badge(r: Row) {
 }
 function label(r: Row) {
   const ix = data.rubrics.findIndex((x) => x.id === r.rubrics[0])
-  return `<span class="chip c${ix % 7}" title="${esc(rubric(r))}">${esc(data.rubrics[ix]?.title ?? r.rubrics[0])}${r.rubrics.length > 1 ? " +" + (r.rubrics.length - 1) : ""}</span>`
+  return `<span class="chip c${ix % 7}" title="${esc(rubric(r))}">${esc(rubric(r))}</span>`
 }
 let timeout: ReturnType<typeof setTimeout>
 const box = $("#notice")
@@ -239,7 +244,7 @@ function filter() {
   visible = data.rows.filter(
     (r) =>
       test(r) &&
-      (!status.value || r.status === status.value) &&
+      (!status.value || (r.call_status ?? r.status) === status.value) &&
       (!category.value || r.rubrics.includes(category.value)) &&
       result.test(r),
   )
@@ -270,12 +275,135 @@ function quickPeople(r: Row, compact = false) {
   const kinds = [...new Set(a.map((x) => cap(x.kind)))].join(", ")
   return `<button type="button" class="quick-people" aria-expanded="false" aria-label="Who applies for ${esc(r.title)}: ${esc(label)}" title="${esc(a.map(applicantLabel).join(", ") || "Choose applicants")}">${compact ? esc(label) : a.length ? `<span class="stack"><b>${esc(label)}</b><small>${esc(kinds)}</small></span>` : "<small>Unassigned</small>"}${icon("chevron-down")}</button>`
 }
+const decisionFields = ["eligibility", "expected_project", "benefit", "previous_winners"] as const
+function researchColumn(field: string, title: string, minWidth: number, visible = true): ColumnDefinition {
+  return {
+    field,
+    title,
+    minWidth,
+    visible,
+    widthGrow: 2,
+    formatter: (c) => `<div class="research">${factContent(c.getRow().getData(), field)}</div>`,
+  }
+}
+function boardColumns(mobile: boolean): ColumnDefinition[] {
+  return mobile
+    ? [
+        {
+          title: "",
+          field: "saved",
+          width: 40,
+          headerSort: false,
+          hozAlign: "center",
+          formatter: (c) => star(c.getRow().getData()),
+        },
+        {
+          title: "Opportunity",
+          field: "title",
+          widthGrow: 3,
+          minWidth: 115,
+          formatter: (c) => {
+            const r = c.getRow().getData()
+            return `<div class="stack"><b>${esc(r.title)}</b><small>${quickChoice(r, "status")} · ${esc(rubric(r))}</small><small class="compact-edit">${quickChoice(r, "priority")} ${quickPeople(r, true)}</small></div>`
+          },
+        },
+        {
+          title: "Deadline",
+          field: "deadline_date",
+          width: 118,
+          formatter: (c) => deadline(c.getRow().getData()),
+        },
+      ]
+    : [
+        {
+          title: "",
+          field: "saved",
+          width: 44,
+          frozen: true,
+          headerSort: false,
+          hozAlign: "center",
+          formatter: (c) => star(c.getRow().getData()),
+        },
+        {
+          title: "Opportunity",
+          field: "title",
+          width: 200,
+          frozen: true,
+          formatter: (c) => {
+            const r = c.getRow().getData()
+            return `<div class="stack"><b title="${esc(r.title)}">${esc(r.title)}</b><small>${r.location ? icon("map-pin") + esc(r.location) : esc(new URL(r.link).hostname)}${r.proposal_count ? " · " + r.proposal_count + " proposal" + (r.proposal_count > 1 ? "s" : "") : ""}</small></div>`
+          },
+        },
+        {
+          title: "Priority",
+          field: "priority",
+          width: 110,
+          formatter: (c) => quickChoice(c.getRow().getData(), "priority"),
+          sorter: "number",
+          sorterParams: { alignEmptyValues: "bottom" },
+        },
+        {
+          title: "Deadline",
+          field: "deadline_date",
+          widthGrow: 1.27,
+          minWidth: 126,
+          formatter: (c) => deadline(c.getRow().getData()),
+          sorter: "string",
+          sorterParams: { alignEmptyValues: "bottom" },
+        },
+        ...decisionFields.map((k) => researchColumn(k, facts[k][0], k === "benefit" ? 140 : 192)),
+        {
+          title: "Status",
+          field: "call_status",
+          widthGrow: 1.2,
+          minWidth: 132,
+          formatter: (c) => quickChoice(c.getRow().getData(), "status"),
+        },
+        {
+          title: "Who applies",
+          field: "applicants",
+          minWidth: 145,
+          widthGrow: 1.55,
+          formatter: (c) => quickPeople(c.getRow().getData()),
+          sorter: (a, b) => names(a).localeCompare(names(b)),
+        },
+        {
+          title: "Category",
+          field: "rubrics",
+          widthGrow: 1.55,
+          minWidth: 135,
+          formatter: (c) => label(c.getRow().getData()),
+          sorter: (_a, _b, a, b) => rubric(a.getData()).localeCompare(rubric(b.getData())),
+        },
+        {
+          title: "Comments",
+          field: "comments",
+          widthGrow: 1.6,
+          minWidth: 120,
+          headerSort: false,
+          // The latest comment, readable in the cell; a count only when there are more.
+          formatter: (c) => {
+            const r = c.getRow().getData(),
+              n = c.getValue() as number
+            return n
+              ? `<button class="comments comment-text" title="${esc(r.last_comment)}" aria-label="Comments (${n}): ${esc(r.last_comment)}">${n > 1 ? `<b>${n}</b> ` : ""}<span class="clip">${esc(r.last_comment)}</span></button>`
+              : `<button class="icon comments" aria-label="Add a comment">${icon("message-square")}</button>`
+          },
+        },
+        researchColumn("next_action", "Next action", 190, false),
+        researchColumn("link", "Link", 185, false),
+        ...factKeys
+          .filter((k) => !decisionFields.some((field) => field === k))
+          .map((k) => researchColumn(k, facts[k][0], 190, false)),
+        { title: "", field: "id", width: 32, headerSort: false, formatter: () => icon("chevron-right") },
+      ]
+}
 function makeTable() {
+  let mobile = narrow.matches
   table = new Tabulator("#table", {
     layout: "fitColumns",
     index: "id",
     height: "min(67vh, 930px)",
-    rowHeight: narrow.matches ? 80 : 70,
     placeholder: "No opportunities match this view",
     // Calls that ended without a win are struck through; a won call is marked.
     rowFormatter: (row: RowComponent) => {
@@ -283,127 +411,38 @@ function makeTable() {
       const el = row.getElement()
       el.classList.toggle("closed-out", ["rejected", "withdrawn", "passed", "excluded"].includes(status))
       el.classList.toggle("won", status === "accepted")
+      el.querySelector(".mobile-facts")?.remove()
+      if (mobile) {
+        const blocks = decisionFields.map(
+          (key) => `<div class="research"><b>${facts[key][0]}</b>${factContent(row.getData(), key)}</div>`,
+        )
+        el.insertAdjacentHTML("beforeend", `<div class="mobile-facts">${blocks.join("")}</div>`)
+      }
     },
-    columnDefaults: { resizable: false, vertAlign: "middle", headerSortTristate: true },
-    columns: narrow.matches
-      ? [
-          {
-            title: "",
-            field: "saved",
-            width: 40,
-            headerSort: false,
-            hozAlign: "center",
-            formatter: (c) => star(c.getRow().getData()),
-          },
-          {
-            title: "Opportunity",
-            field: "title",
-            widthGrow: 3,
-            minWidth: 115,
-            formatter: (c) => {
-              const r = c.getRow().getData()
-              return `<div class="stack"><b>${esc(r.title)}</b><small>${quickChoice(r, "status")} · ${esc(rubric(r))}</small><small class="compact-edit">${quickChoice(r, "priority")} ${quickPeople(r, true)}</small></div>`
-            },
-          },
-          {
-            title: "Deadline",
-            field: "deadline_date",
-            width: 118,
-            formatter: (c) => deadline(c.getRow().getData()),
-          },
-        ]
-      : [
-          {
-            title: "",
-            field: "saved",
-            width: 54,
-            headerSort: false,
-            hozAlign: "center",
-            formatter: (c) => star(c.getRow().getData()),
-          },
-          {
-            title: "Opportunity",
-            field: "title",
-            widthGrow: 3.1,
-            minWidth: 210,
-            formatter: (c) => {
-              const r = c.getRow().getData()
-              return `<div class="stack"><b title="${esc(r.title)}">${esc(r.title)}</b><small>${r.location ? icon("map-pin") + esc(r.location) : esc(new URL(r.link).hostname)}${r.proposal_count ? " · " + r.proposal_count + " proposal" + (r.proposal_count > 1 ? "s" : "") : ""}</small></div>`
-            },
-          },
-          {
-            title: "Priority",
-            field: "priority",
-            width: 110,
-            formatter: (c) => quickChoice(c.getRow().getData(), "priority"),
-            sorter: "number",
-            sorterParams: { alignEmptyValues: "bottom" },
-          },
-          {
-            title: "Who applies",
-            field: "applicants",
-            minWidth: 145,
-            widthGrow: 1.55,
-            formatter: (c) => quickPeople(c.getRow().getData()),
-            sorter: (a, b) => names(a).localeCompare(names(b)),
-          },
-          {
-            title: "Category",
-            field: "rubrics",
-            widthGrow: 1.55,
-            minWidth: 135,
-            formatter: (c) => label(c.getRow().getData()),
-            sorter: (_a, _b, a, b) => rubric(a.getData()).localeCompare(rubric(b.getData())),
-          },
-          {
-            title: "Deadline",
-            field: "deadline_date",
-            widthGrow: 1.27,
-            minWidth: 134,
-            formatter: (c) => deadline(c.getRow().getData()),
-            sorter: "string",
-            sorterParams: { alignEmptyValues: "bottom" },
-          },
-          {
-            title: "Benefit",
-            field: "benefit",
-            widthGrow: 1.45,
-            minWidth: 108,
-            formatter: (c) =>
-              `<span class="clip" title="${esc(c.getValue())}">${esc(c.getValue() ?? "—")}</span>`,
-          },
-          {
-            title: "Status",
-            field: "call_status",
-            widthGrow: 1.2,
-            minWidth: 132,
-            formatter: (c) => quickChoice(c.getRow().getData(), "status"),
-          },
-          {
-            title: "Comments",
-            field: "comments",
-            widthGrow: 1.6,
-            minWidth: 120,
-            headerSort: false,
-            // The latest comment, readable in the cell; a count only when there are more.
-            formatter: (c) => {
-              const r = c.getRow().getData(),
-                n = c.getValue() as number
-              return n
-                ? `<button class="comments comment-text" title="${esc(r.last_comment)}" aria-label="Comments (${n}): ${esc(r.last_comment)}">${n > 1 ? `<b>${n}</b> ` : ""}<span class="clip">${esc(r.last_comment)}</span></button>`
-                : `<button class="icon comments" aria-label="Add a comment">${icon("message-square")}</button>`
-            },
-          },
-          { title: "", field: "id", width: 32, headerSort: false, formatter: () => icon("chevron-right") },
-        ],
+    columnDefaults: { resizable: false, variableHeight: true, vertAlign: "top", headerSortTristate: true },
+    columns: boardColumns(mobile),
   })
-  table.on("tableBuilt", () => {
+  // Keep the table alive across breakpoints. A queued resize can still run after destroy().
+  const connectHeaders = () => {
+    if (mobile !== narrow.matches) {
+      document.querySelector<HTMLElement>(".table-popover:popover-open")?.hidePopover()
+      mobile = narrow.matches
+      table.clearSort()
+      table.setColumns(boardColumns(mobile))
+      updateTabs()
+    }
+    if (!mobile) columnPicker($<HTMLButtonElement>("#columns"), table)
     syncHeaders = headerFilters(table, filters, filter)
     loaded = true
     filter()
+  }
+  table.on("tableBuilt", () => {
+    connectHeaders()
+    narrow.onchange = connectHeaders
   })
 
   table.on("cellClick", (e: UIEvent, c: CellComponent) => {
+    if ((e.target as Element).closest("a")) return
     const r = c.getRow().getData()
     if (c.getField() === "saved") run(() => change({ type: "bookmark", id: r.id, saved: !r.saved }))
     else if (c.getField() === "applicants" || (e.target as Element).closest(".quick-people")) {
@@ -452,10 +491,7 @@ async function openDetail(key: string, focus = false) {
  <div class="line subsection"><h3>Call requirements</h3><button id="edit-details">Edit details</button></div>
  ${factKeys
    .filter((k) => k !== "benefit" && k !== "location")
-   .map(
-     (k) =>
-       `<div class="fact"><small>${facts[k][0]}</small><div>${describe(r, k) ? links(describe(r, k)) : '<span class="muted">Not recorded</span>'}</div></div>`,
-   )
+   .map((k) => `<div class="fact"><small>${facts[k][0]}</small><div>${factContent(r, k)}</div></div>`)
    .join("")}
  ${section("Team fit", r.fit ? cap(r.fit) + " · " + (r.fit_reason ?? "") : "")}${section("Missing information", r.missing)}
  ${section(r.decision_basis === "internal" ? "Internal follow-up" : "Expected decision", [r.decision_from, r.decision_to].filter(Boolean).join(" – "))}
@@ -715,13 +751,6 @@ async function init() {
       }
     })
   })
-  narrow.onchange = () => {
-    loaded = false
-    syncHeaders = () => {}
-    table.destroy()
-    updateTabs()
-    makeTable()
-  }
   $("#refresh").onclick = () =>
     run(async () => {
       await refresh()
@@ -743,7 +772,7 @@ async function init() {
   }
   $("#compare").onclick = () => {
     comparing = !comparing
-    $("#table").hidden = comparing
+    $("#table").hidden = $("#columns").hidden = comparing
     $("#comparison").hidden = !comparing
     $("#compare").setAttribute("aria-pressed", String(comparing))
     if (!comparing) table.redraw(true)

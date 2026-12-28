@@ -18,6 +18,37 @@ const core = new Tracker(
 )
 seed(core)
 enrichDemo(core)
+const sample = core.board("local").find((r) => r.id === "demo-0")!
+const resultsUrl = "https://example.org/results/" + "a".repeat(64)
+const research = {
+  expected_project:
+    sample.expected_project + "\nPublish the results of a usability study with an external partner.",
+  expected_project_source: "Published report · 2026-11-12",
+  previous_winners: sample.previous_winners + " (" + resultsUrl + ")",
+  previous_winners_source: "Draft report · 2026-11-13",
+  benefit: sample.benefit + " for infrastructure, maintenance and documentation",
+}
+core.manual(
+  {
+    id: sample.id,
+    title: sample.title,
+    link: sample.link,
+    rubrics: sample.rubrics,
+    state: "confirmed",
+    fields: research,
+  },
+  "demo",
+)
+const fromProposal = core.board("local").find((r) => r.status === "conditional")!
+core.change("demo", {
+  type: "proposal",
+  id: fromProposal.id,
+  revision: 0,
+  title: "Pilot application",
+  status: "draft",
+  applicants: [],
+  drafts: [],
+})
 core.tick()
 const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("starting") })
 const cfg = settings({ PORT: String(server.port), TRACKER_DASHBOARD: "1" })
@@ -34,9 +65,36 @@ try {
   await page.locator(".tabulator-row").first().waitFor()
   const click = async (sel: string) => page.locator(sel).first().click()
   const wait = async (sel: string) => page.locator(sel).first().waitFor()
+  const sampleRow = page.locator('.tabulator-row:has([data-row="demo-0"])')
+  const checkEvidence = async () => {
+    const text = await sampleRow.textContent()
+    for (const value of [sample.title, sample.eligibility, ...Object.values(research)])
+      assert(text?.includes(value), "Missing board text: " + value)
+    assert.equal(
+      await sampleRow.locator("a").filter({ hasText: resultsUrl }).getAttribute("href"),
+      resultsUrl,
+    )
+    const clipped = await sampleRow
+      .locator(".tabulator-cell, .stack > *, .research, .comment-text span")
+      .evaluateAll((nodes) =>
+        nodes
+          .filter(
+            (el) =>
+              el.clientWidth &&
+              (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1),
+          )
+          .map((el) => el.className + " " + el.getAttribute("tabulator-field")),
+      )
+    assert.deepEqual(clipped, [])
+  }
+  await checkEvidence()
+  if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, "board.png") })
   await click('[data-view="urgent"]')
   await wait('#count:text("7 of 12")')
   await click('[data-view="all"]')
+  await page.selectOption("#status", "applying")
+  await wait(`.tabulator-row:has([data-row="${fromProposal.id}"]) .badge.applying`)
+  await click("#clear")
   await page.fill("#query", "creative data")
   await wait('#count:text("1 of 12")')
   await click("#clear")
@@ -46,7 +104,32 @@ try {
   await wait('#count:text("12 of 12")')
   const header = (field: string) => `.tabulator-header [tabulator-field="${field}"]`
   const funnel = (field: string) => header(field) + " .column-filter"
-  assert.equal(await page.locator(".column-filter").count(), 7)
+  for (const [field, term] of [
+    ["eligibility", "maintainers"],
+    ["expected_project", "usability"],
+    ["previous_winners", "atlas collective"],
+  ]) {
+    await click(funnel(field))
+    await page.fill(".table-popover [name=" + field + "]", term)
+    await wait('#count:text("1 of 12")')
+    await page.keyboard.press("Enter")
+    await click("#clear")
+  }
+  await click("#columns")
+  await page.check('.column-picker [value="mechanism"]')
+  await wait(header("mechanism"))
+  assert.equal(await sampleRow.locator("[tabulator-field=mechanism]").innerText(), sample.mechanism)
+  await page.keyboard.press("Escape")
+  for (const width of [390, 1280, 360, 1440]) {
+    await page.setViewportSize({ width, height: 940 })
+    await wait(width < 760 ? ".mobile-facts" : header("mechanism"))
+    await checkEvidence()
+  }
+  await click("#columns")
+  await page.uncheck('.column-picker [value="mechanism"]')
+  await page.keyboard.press("Escape")
+  assert.equal(await page.locator(header("mechanism")).isVisible(), false)
+  await checkEvidence()
   await click(header("title") + " .tabulator-col-sorter")
   await wait(header("title") + '[aria-sort="ascending"]')
   await click(funnel("priority"))
@@ -117,6 +200,7 @@ try {
   await click('button[aria-label="Save New Perspectives in Health"]')
   await wait('button[aria-label="Unsave New Perspectives in Health"]')
   await click(".tabulator-row [tabulator-field=title]")
+  await wait('#drawer .fact:has-text("' + research.previous_winners_source + '")')
   await page.selectOption("#track [name=status]", "submitted")
   await click("#track .primary")
   await wait("#drawer .badge.submitted")
@@ -153,6 +237,9 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   await wait(".tabulator-row [tabulator-field=deadline_date]")
   await page.waitForFunction(() => document.querySelectorAll(".tabulator-header .tabulator-col").length === 3)
+  await wait(".mobile-facts")
+  await checkEvidence()
+  if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, "board-phone.png") })
   assert(
     (await page.locator(".tabulator-row [tabulator-field=deadline_date]").first().boundingBox())!.x < 270,
   )
@@ -181,6 +268,7 @@ try {
   await click("#compare")
   await wait('.compare-fields:has-text("generated images")')
   await click("#clear")
+  await wait('.compare-entry:has-text("' + research.previous_winners_source + '")')
   await click("#compare")
   await click("[data-page=directory]")
   await click('[data-person=""]')

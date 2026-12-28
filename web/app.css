@@ -421,6 +421,10 @@ kbd {
   background: transparent;
   border: none;
 }
+.tabulator .tabulator-header .tabulator-frozen.tabulator-frozen-left,
+.tabulator-row .tabulator-cell.tabulator-frozen.tabulator-frozen-left {
+  border-right: 1px solid var(--line);
+}
 .tabulator .tabulator-header .tabulator-col .tabulator-col-content {
   padding: 12px 10px;
 }
@@ -436,6 +440,10 @@ kbd {
 .tabulator .tabulator-header .tabulator-col .tabulator-col-content .tabulator-col-title {
   width: auto;
   padding-right: 2px !important;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  min-width: 0;
   display: inline-block;
   vertical-align: middle;
 }
@@ -468,12 +476,15 @@ kbd {
   background: #f6f9ff;
 }
 .tabulator-row .tabulator-cell {
-  padding: 0 10px;
+  padding: 12px 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
   border: none;
   line-height: 1.5;
 }
 .tabulator-row .tabulator-cell[tabulator-field="saved"] {
-  padding: 0 0 0 6px;
+  padding: 5px 0 0 6px;
 }
 .tabulator-row .tabulator-cell[tabulator-field="id"] {
   padding: 0;
@@ -490,14 +501,41 @@ kbd {
   justify-content: center;
   width: 100%;
   gap: 3px;
-  overflow: hidden;
+  min-width: 0;
 }
 .stack > *,
-.clip,
-.chip {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.chip,
+.quick-people,
+.compare-entry .link,
+.comment-text {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.research,
+.fact,
+.comment-text .clip {
+  white-space: pre-line;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.attribution {
+  display: block;
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: #596980;
+}
+.mobile-facts {
+  display: grid;
+  padding: 0 16px 16px;
+  gap: 11px;
+  line-height: 1.5;
+  cursor: auto;
+}
+.mobile-facts b {
+  display: block;
+  font-size: 12px;
+  color: #596980;
+  margin-bottom: 2px;
 }
 .stack b {
   font-weight: 520;
@@ -957,7 +995,10 @@ form :is(input, textarea, select) {
     gap: 3px;
   }
   .tabulator-row .tabulator-cell {
-    padding: 0 5px;
+    padding: 12px 5px;
+  }
+  #columns {
+    display: none;
   }
   .tabulator-row .tabulator-cell[tabulator-field="deadline_date"] {
     padding-left: 9px;
@@ -972,7 +1013,7 @@ form :is(input, textarea, select) {
 }
 /* Comparison, filters and team activity */
 .wrap {
-  width: min(94%, 1560px);
+  width: min(94%, 2400px);
 }
 .bar {
   gap: clamp(20px, 4vw, 70px);
@@ -1193,6 +1234,7 @@ label.inline input {
   margin: 12px 0;
 }
 .docs a,
+.research a,
 .fact a,
 .compare-fields a {
   color: var(--blue);
@@ -1456,6 +1498,20 @@ label.inline input {
 .table-popover:not(:popover-open) {
   display: none;
 }
+.table-popover.column-picker {
+  width: min(400px, 100vw - 16px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.column-picker label {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  padding: 5px 0;
+}
+.column-picker input {
+  accent-color: var(--blue);
+}
 .table-popover.filter-choices {
   width: min(225px, 100vw - 16px);
   padding: 5px;
@@ -1488,6 +1544,9 @@ label.inline input {
   gap: 4px;
   min-width: 0;
 }
+.quick-choice {
+  position: relative;
+}
 .quick-choice select {
   position: absolute;
   inset: 0;
@@ -1515,7 +1574,7 @@ label.inline input {
 }
 .tabulator-cell[tabulator-field="applicants"] .quick-people {
   width: 100%;
-  height: 100%;
+  min-height: 0;
 }
 .tabulator-cell[tabulator-field="status"]:hover,
 .quick-people:hover {
@@ -1531,14 +1590,13 @@ label.inline input {
   .tabulator .tabulator-header .tabulator-col .tabulator-col-content .tabulator-col-sorter {
     margin-left: 1px;
   }
-  .tabulator-cell[tabulator-field="title"] .quick-choice {
-    position: relative;
-  }
+
   .tabulator-cell[tabulator-field="title"] .badge {
     padding: 0 4px;
   }
   .compact-edit {
     display: flex;
+    flex-wrap: wrap;
     gap: 5px;
     align-items: center;
   }
@@ -1547,8 +1605,6 @@ label.inline input {
     font-size: 12px;
     min-height: 20px;
     color: var(--blue);
-    text-overflow: ellipsis;
-    overflow: hidden;
   }
   .compact-edit .quick-people > svg {
     display: none;
@@ -1569,12 +1625,6 @@ label.inline input {
 .comment-text b {
   flex: none;
   color: #284fbb;
-}
-.comment-text .clip {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .comment-text:hover {
   background: #eaf0fb;

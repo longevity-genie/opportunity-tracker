@@ -110,15 +110,19 @@ For a dedicated worker, set `OPPORTUNITY_CLIENT` to an absolute client file path
 
 ## Working with the dashboard
 
-![Demo dashboard with sample calls, saved items and shared application statuses](docs/dashboard.png)
+![Demo board with eligibility, expected project, benefit, previous winners and team tracking](docs/dashboard.png)
 
-Start in **Open** to see upcoming deadlines. Use **Compare** to review calls side by side. **Directions** connects projects with people and past work. **Applications** tracks each proposal through submission and decision.
+**Open** shows eligibility, expected project, benefit and previous winners alongside each opportunity. Text wraps to show the full entry. On phones, the same four fields appear below the title. Recovered facts show their report date and whether the report was published or a draft. A note that no winners were found records a gap in the research.
+
+On desktop, scroll across the board to see team tracking. The opportunity title stays visible. Use **Columns** to show or hide fields for this visit, including the organiser link, next action, scope, event or decision, mechanism, location, focus, source and AI policy. Reloading restores the default columns.
+
+Use **Compare** to review calls side by side. **Directions** connects projects with people and past work. **Applications** tracks each proposal through submission and decision.
 
 <details>
 <summary><strong>Board controls, filters, comments and exports</strong></summary>
 
 * **Add opportunity** creates a round with a link, category and optional deadline. Change **Priority** or **Status** directly in its cell. Selecting a value saves immediately. Select **Who applies** to edit the applicants and save the list. Open the opportunity title to see the full record, condition, next check or next action. A stale save returns a conflict. Refresh to see the other person’s changes.
-* The funnel next to each column’s sort arrows filters that field. A blue funnel marks an active filter. Choose the first option or **Clear** to remove a column filter. **Reset** clears all filters. The toolbar, **Filters** panel and headers share the same values.
+* Use a header funnel to filter its field, including text in eligibility, expected project or previous winners. Status filters match the badge shown, including statuses derived from proposals. A blue funnel marks an active filter. Hiding a column leaves its filter active. Use **Filters** to review the settings or **Reset** to clear them.
 * **Saved** shows your stars. Status, feedback and comments belong to the team. Open the speech bubble for the discussion. A comment is stored verbatim and cannot be overwritten by an agent.
 * **Due soon** includes today and the next 20 local calendar days. A known timestamp drops off at the cutoff. Date-only calls stay visible for their whole date. Submitted calls move to decision monitoring. Record an explicit outcome to close a submission.
 * **Questions** collects access problems, uncertain eligibility and pending decisions. Answering a question records the reply. Use the round’s status to confirm an outcome. **Sources** shows pending, incomplete and completed work, including Chrome jobs.
