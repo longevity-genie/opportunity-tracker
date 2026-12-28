@@ -228,3 +228,47 @@ test("a person on the team page with a GitHub link may sign in; removing the lin
   })
   expect((await login()).status).toBe(403)
 })
+test("a signed-in session survives a restart, and a logout survives it too", async () => {
+  using f = fixture()
+  const file = f.folder + "/sessions.json"
+  const github = async (url: string) =>
+    url === "https://github.com/login/oauth/access_token"
+      ? Response.json({ access_token: "token" })
+      : Response.json({ login: "user53", id: 53 })
+  const signIn = async (route: ReturnType<typeof handler>) => {
+    const start = await route(request(split, "/auth/github"))
+    const url = new URL(start.headers.get("location")!)
+    const res = await route(
+      request(split, "/auth/callback?code=ok&state=" + url.searchParams.get("state"), {
+        headers: { cookie: start.headers.get("set-cookie")!.split(";")[0] },
+      }),
+    )
+    return res.headers.get("set-cookie")!.split(";")[0]
+  }
+  const cookie = await signIn(handler(f.core, new Auth(split, github, undefined, file)))
+  const { statSync } = await import("node:fs")
+  expect(statSync(file).mode & 0o077).toBe(0)
+  expect(await Bun.file(file).text()).not.toContain(cookie.split("=")[1])
+  // A new Auth on the same file stands for a restarted core.
+  const restarted = handler(f.core, new Auth(split, github, undefined, file))
+  expect((await restarted(request(split, "/ui/board", { headers: { cookie } }))).status).toBe(200)
+  const out = await restarted(
+    request(split, "/auth/logout", {
+      headers: { cookie, origin: split.origin, "content-type": "application/json" },
+      body: {},
+    }),
+  )
+  expect(out.status).toBe(200)
+  const again = handler(f.core, new Auth(split, github, undefined, file))
+  expect((await again(request(split, "/ui/board", { headers: { cookie } }))).status).toBe(401)
+  // Without a file, a restart signs everyone out, as before.
+  const memory = await signIn(handler(f.core, new Auth(split, github)))
+  expect(
+    (
+      await handler(
+        f.core,
+        new Auth(split, github),
+      )(request(split, "/ui/board", { headers: { cookie: memory } }))
+    ).status,
+  ).toBe(401)
+})

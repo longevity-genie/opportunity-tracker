@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs"
 import { randomBytes, createHash, timingSafeEqual } from "node:crypto"
 import { z } from "zod"
 import { check, clientRoles, id, type Actor } from "./model"
@@ -86,7 +86,24 @@ export class Auth {
     readonly request: (url: string, options: RequestInit) => Promise<Response> = fetch,
     // GitHub logins of the people on the team page, in lower case: each may sign in beside GITHUB_USER_IDS.
     readonly teamLogins: () => Set<string> = () => new Set(),
-  ) {}
+    // Where sessions survive a restart (hashes of the session keys only, mode 0600); none keeps them in memory.
+    readonly sessionFile?: string,
+  ) {
+    if (sessionFile && existsSync(sessionFile))
+      try {
+        const saved: Record<string, Session> = JSON.parse(readFileSync(sessionFile, "utf8"))
+        for (const [k, v] of Object.entries(saved))
+          if (typeof v?.user === "string" && v.expires > Date.now()) this.sessions.set(k, v)
+      } catch {
+        /* An unreadable file only means everyone signs in again. */
+      }
+  }
+  private persist() {
+    if (!this.sessionFile) return
+    const tmp = this.sessionFile + ".tmp"
+    writeFileSync(tmp, JSON.stringify(Object.fromEntries(this.sessions)), { mode: 0o600 })
+    renameSync(tmp, this.sessionFile)
+  }
   agent(req: Request): Actor {
     check(!req.headers.has("origin") && !req.headers.has("sec-fetch-site"), "Use a tracker agent", 403)
     if (this.cfg.local) return { name: "local", role: "local" }
@@ -125,7 +142,13 @@ export class Auth {
     return null
   }
   cleanup() {
-    for (const [k, v] of this.sessions) if (v.expires < Date.now()) this.sessions.delete(k)
+    let swept = false
+    for (const [k, v] of this.sessions)
+      if (v.expires < Date.now()) {
+        this.sessions.delete(k)
+        swept = true
+      }
+    if (swept) this.persist()
     for (const [k, v] of this.flows) if (v.expires < Date.now()) this.flows.delete(k)
   }
   start() {
@@ -206,6 +229,7 @@ export class Auth {
       user: info.data.login + "#" + info.data.id,
       expires: Date.now() + 8 * 3600000,
     })
+    this.persist()
     const headers = new Headers({ location: "/" })
     headers.append("set-cookie", this.cookie("session", key, 28800))
     headers.append("set-cookie", this.cookie("flow", "", 0))
@@ -213,6 +237,7 @@ export class Auth {
   }
   logout(req: Request) {
     this.sessions.delete(hash(this.read(req, "session")))
+    this.persist()
     return Response.json({ ok: true }, { headers: { "set-cookie": this.cookie("session", "", 0) } })
   }
 }

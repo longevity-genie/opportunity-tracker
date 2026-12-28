@@ -213,7 +213,7 @@ GITHUB_USER_IDS=12345,67890
 
 5. Run `bun start`. Check the public `/healthz` endpoint and sign in. The shared dashboard refuses to boot without the OAuth settings and allowlist. For a headless server set `TRACKER_DASHBOARD=0` and omit the GitHub values. To use GitHub locally supply the same three GitHub settings and register the loopback callback with the local port.
 
-The core checks OAuth state and PKCE, verifies the [authenticated GitHub account](https://docs.github.com/en/rest/users/users#get-the-authenticated-user) and discards the provider token. Sessions use HTTP-only cookies, expire after eight hours and end on restart. GitHub authenticates people. Comments and tracking stay in the team database. The agent endpoint only accepts MCP requests and has no tools for editing people’s records. A Chrome token can claim, renew and record its assigned jobs only. All other connectors, including mail, chat and optional calendar writes, run under the server agent’s configured accounts.
+The core checks OAuth state and PKCE, verifies the [authenticated GitHub account](https://docs.github.com/en/rest/users/users#get-the-authenticated-user) and discards the provider token. Sessions use HTTP-only cookies and expire after eight hours. They survive a restart: the core keeps hashes of the session keys in `sessions.json` in its data folder. GitHub authenticates people. Comments and tracking stay in the team database. The agent endpoint only accepts MCP requests and has no tools for editing people’s records. A Chrome token can claim, renew and record its assigned jobs only. All other connectors, including mail, chat and optional calendar writes, run under the server agent’s configured accounts.
 
 </details>
 

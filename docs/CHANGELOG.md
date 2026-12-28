@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- Dashboard sessions survive a restart: they are kept in `sessions.json` in the data folder (hashes of the session
+  keys only, mode 0600) and reloaded at start; a logout or an expiry is kept too. Every deploy used to sign everyone
+  out, which a team member met as being asked to sign in again on a click.
+
 - Conditional calls (the status for a call the team has doubts about, with its reason in Condition) get a pale
   yellow row, so a doubtful call stands out on the board at a glance (asked by a team member).
 
