@@ -430,6 +430,8 @@ function makeTable() {
       const el = row.getElement()
       el.classList.toggle("closed-out", ["rejected", "withdrawn", "passed", "excluded"].includes(status))
       el.classList.toggle("won", status === "accepted")
+      // A call the team has doubts about (conditional) stands out at a glance.
+      el.classList.toggle("doubt", status === "conditional")
       el.querySelector(".mobile-facts")?.remove()
       if (mobile) {
         const blocks = decisionFields.map(

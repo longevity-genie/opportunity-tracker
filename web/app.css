@@ -1782,3 +1782,10 @@ label.inline input {
   font-size: 12.5px;
   line-height: 1.5;
 }
+.tabulator-row.doubt,
+.tabulator-row.doubt.tabulator-row-even {
+  background: #fff8e1;
+}
+.tabulator-row.doubt:hover {
+  background: #fff1c7;
+}

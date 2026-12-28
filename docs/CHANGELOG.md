@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- Conditional calls (the status for a call the team has doubts about, with its reason in Condition) get a pale
+  yellow row, so a doubtful call stands out on the board at a glance (asked by a team member).
+
 - The sign-in page says that GitHub's next screen names the app's registrant on its button, and that people still
   sign in as themselves with only their public profile read (a team member found "Authorize <owner>" confusing).
 
