@@ -6,6 +6,8 @@ First seated 2026-12-26. First jobs worked 2026-12-27. No lease held.
 
 One line per run, newest first: when (UTC), jobs claimed, ok, escalated, failed, and why.
 
+- 2026-12-28, night: claimed 3, ok 2, escalated 1, failed 0 (three moved sources). Four corrections from chrome's check, 21
+  fit assessments, one of my leads closed as a duplicate. One of my calls had wrong applicant rules, taken from a listing.
 - 2026-12-27, evening into the night: 493 of 500 sources done, ok 434, escalated 59, failed 0; four of them read again to
   correct my own records. Details in "The run over the 500 public sources".
 - 2026-12-27 21:20 to 21:22: no job; 28 of the 29 near text-only deadlines made real dates, from the board's own text, and
@@ -34,7 +36,8 @@ One line per run, newest first: when (UTC), jobs claimed, ok, escalated, failed,
 - With the lead, open 2026-12-27: 273 imported calls still keep the deadline in `deadline_local` only, so the board
   neither sorts them by date nor marks them urgent; 28 of them name a date already past. Left undated on purpose: the
   Nebius grants, open all year with monthly reviews, since a date would show the call as closed.
-- The board lists at most 100 rows a page: page to `total` before saying a call is missing.
+- Read the whole board with `list_opportunities {"limit":"all"}` (tracker 0.6.0) and compare the rows with `total`; the
+  default is 20.
 - To repeat a check now: `schedule_check` with the `source_id`, which the server client has.
 - The `fallback` works on real sources: a page refused over HTTP and in the clean browser went to the laptop by itself.
 
@@ -76,3 +79,7 @@ an account.
   that comparison before calling a run done.
 - Before adding a lead, search the board by title as well as by link: three of mine were calls already there under
   another link. A lead can be closed with `state: duplicate` and `duplicate_of`, by a job of a non-discovery source.
+- A listing's one-line summary is not the applicant rules. Open the call's own page, or the EU portal entry
+  (`competitive-calls-cs/NUMBER`), before writing `eligibility` or `scope`.
+- The server stores a `not_eligible` assessment as `unknown` while the team has no profile; put the reason in the text.
+- A date one day off between two rows is often the same moment in another time zone: read `deadline_local` first.
