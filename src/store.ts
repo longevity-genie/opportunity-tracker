@@ -40,7 +40,7 @@ export class Store {
     this.team = config.audience.id
     this.db.exec("PRAGMA foreign_keys=ON")
     const version = this.get("PRAGMA user_version")!.user_version
-    const latest = 10
+    const latest = 11
     check(version >= 0 && version <= latest, "Unsupported database version")
     if (version < latest)
       this.atomic(() => {
@@ -387,6 +387,11 @@ export class Store {
     const f: Row = {
       ...last,
       ...Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)),
+    }
+    // Keep an attribution across unrelated edits, never attach it to replacement text.
+    for (const key of ["expected_project", "previous_winners"] as const) {
+      const source = `${key}_source` as const
+      if (f[key] !== last?.[key] && patch[source] === undefined) f[source] = null
     }
     if (patch.deadline_utc) {
       f.deadline_date = day(new Date(patch.deadline_utc), this.config.audience.timezone)

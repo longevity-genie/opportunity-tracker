@@ -137,8 +137,12 @@ export const fields = z
     decision_to: date.optional(),
     decision_precision: z.enum(["exact", "window", "month", "unpublished"]).optional(),
     decision_basis: z.enum(["organiser", "internal"]).optional(),
+    expected_project_source: text.max(500).optional(),
+    previous_winners_source: text.max(500).optional(),
     ...descriptions,
   })
+  .refine((f) => !f.expected_project_source || f.expected_project, "A project source requires project text")
+  .refine((f) => !f.previous_winners_source || f.previous_winners, "A winners source requires winners text")
   .refine((f) => !(f.deadline_utc && f.deadline_date), "Send either a timestamp in UTC or a date alone")
   .refine(
     (f) => !f.decision_from || !f.decision_to || f.decision_to >= f.decision_from,

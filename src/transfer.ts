@@ -135,7 +135,21 @@ const topicRecord = z.strictObject({
   rubrics: z.array(id).max(100),
   links: z.array(topicLink).max(500),
 })
+// A historical report can supply missing research for an existing round only.
+const reportRecord = z
+  .strictObject({
+    type: z.literal("report"),
+    id,
+    title: text.max(300),
+    link: call.shape.link,
+    date,
+    publication: z.enum(["published", "draft"]),
+    expected_project: text.optional(),
+    previous_winners: text.optional(),
+  })
+  .refine((r) => r.expected_project || r.previous_winners, "No research supplied")
 export const transferRecord = z.discriminatedUnion("type", [
+  reportRecord,
   profileRecord,
   sourceRecord,
   opportunityRecord,
@@ -682,6 +696,51 @@ function addOpportunity(
   }
 }
 
+function addResearch(core: Store, by: string, r: z.infer<typeof reportRecord>, dryRun: boolean): Outcome {
+  const out = { type: r.type, id: r.id, title: r.title }
+  const matches = core
+    .all("SELECT id,title FROM opportunity WHERE link=? AND state='confirmed'", r.link)
+    .filter((x) => x.title.trim() === r.title)
+  if (matches.length !== 1 || matches[0].id !== r.id)
+    return {
+      ...out,
+      status: "review",
+      reason: "Report needs one confirmed round matching id, title and link.",
+    }
+  const added: string[] = [],
+    kept: string[] = []
+  const patch: Record<string, string> = {}
+  const label = (r.publication === "published" ? "Published" : "Draft") + " report · " + r.date
+  for (const key of ["expected_project", "previous_winners"] as const) {
+    if (!r[key]) continue
+    // Even an empty cell may have been cleared deliberately. Check every version.
+    if (
+      core.get(
+        `SELECT 1 FROM opportunity_version WHERE opportunity_id=? AND ${key} IS NOT NULL LIMIT 1`,
+        r.id,
+      )
+    ) {
+      kept.push(key)
+      continue
+    }
+    patch[key] = r[key]
+    patch[key + "_source"] = label
+    added.push(key)
+  }
+  if (!added.length) return { ...out, status: "kept", kept }
+  const now = core.now()
+  const run = core.run("INSERT INTO run(actor,started,finished) VALUES(?,?,?)", by, now, now)
+  const evidence = dryRun
+    ? core.run(
+        "INSERT INTO evidence(sha256,url,method,fetched,mime) VALUES('preview',?,'connector',?,'application/json')",
+        label,
+        now,
+      )
+    : core.evidence(label, "connector", JSON.stringify(r))
+  core.appendFacts(r.id, patch, run, evidence)
+  return { ...out, status: "merged", added, kept }
+}
+
 class Undo extends Error {}
 
 // A preview takes the same path as the import and is then rolled back, so the two cannot disagree. A record refused
@@ -699,13 +758,15 @@ export function importRecords(
   const sent = new Set(records.flatMap((r) => (r.type === "opportunity" ? [r.id] : [])))
   const refused = new Map<TransferRecord, Outcome>()
   const add = (r: TransferRecord): Outcome =>
-    r.type === "profile"
-      ? addProfile(core, actor.name, r)
-      : r.type === "source"
-        ? addSource(core, actor.name, r)
-        : r.type === "topic"
-          ? addTopic(core, actor.name, r)
-          : addOpportunity(core, actor.name, r, dryRun, sent, resolutions[r.id])
+    r.type === "report"
+      ? addResearch(core, actor.name, r, dryRun)
+      : r.type === "profile"
+        ? addProfile(core, actor.name, r)
+        : r.type === "source"
+          ? addSource(core, actor.name, r)
+          : r.type === "topic"
+            ? addTopic(core, actor.name, r)
+            : addOpportunity(core, actor.name, r, dryRun, sent, resolutions[r.id])
   const pass = () => {
     let results: Outcome[] | undefined
     try {

@@ -321,6 +321,22 @@ Comment authors are shown as `name (via importer)`, since the server cannot veri
 ## Bring over an existing tracker
 
 <details>
+<summary><strong>Restore missing project descriptions and previous winners from historical reports</strong></summary>
+
+On tracker 0.7.0 or later, an import client can include a `report` entry in a records batch via
+`import_upload`, `import_preview` and `import_apply`. Each entry needs `type` set to `report`, the board
+round’s `id`, its exact `title` and `link`, the report’s ISO calendar `date`, `publication` set to
+`published` or `draft`, and the report text for `expected_project`, `previous_winners` or both.
+
+Preview published reports first. Check which fields the preview lists as added or kept. A draft can
+then fill remaining gaps with a separate attribution. Ambiguous matches go to review. This operation
+creates no rounds, preserves existing facts and skips fields that someone cleared. A report may itself
+describe an evidence gap. Check the cited organiser results before treating a name as a winner.
+The API and CSV carry `expected_project_source` and `previous_winners_source` alongside the text.
+
+</details>
+
+<details>
 <summary><strong>Import a legacy spreadsheet snapshot</strong></summary>
 
 The importer accepts a JSON array from the legacy `sheet-final-placements.json` export. It reads the numbered category tabs, skips the duplicate Urgent and historical tabs, and combines matching titles and links. Matching `readback-<tab_id>.ndjson` files in the same directory supply additional fields. It preserves comments, priority wording, next actions and original date text. Conflicting or ambiguous deadlines stay untimed or unparsed. Check imported statuses and submissions manually because this snapshot cannot reliably establish a submission date or decision.

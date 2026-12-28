@@ -32,6 +32,8 @@ export function report(core: Tracker) {
             .join(" · "),
           ai_policy: [policyLabels[r.ai_policy_status as Policy], r.ai_policy].filter(Boolean).join(" · "),
         }
+        for (const k of ["expected_project", "previous_winners"])
+          if (r[k] && r[k + "_source"]) values[k] = r[k] + "\n" + r[k + "_source"]
         const keys = [
           "priority",
           "status",
@@ -91,6 +93,8 @@ export function csv(core: Tracker) {
     "decision_basis",
     "comments",
     "id",
+    "expected_project_source",
+    "previous_winners_source",
   ]
   const cell = (value: unknown) => {
     const s = String(value ?? "")

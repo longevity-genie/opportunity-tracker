@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- Schema 11 (0.7.0) preserves separate sources for expected projects and previous winners. A `report`
+  record can restore these fields through the import API when an existing round matches uniquely and
+  the field has never been filled. Edits clear only the attribution for the text that changed.
+
 - Recorded the maintainer’s preference for comparing eligibility, funder expectations and previous winners before deciding what to pursue.
 
 - `list_opportunities` (0.6.0) accepts any positive integer page size or `"all"` for all matching rows
