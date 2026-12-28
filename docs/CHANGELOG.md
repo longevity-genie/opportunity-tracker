@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- The README illustrates local and shared setups, lists Chrome control options and groups technical instructions in expandable sections.
+
 - `record_attempt` from a Chrome client saves the calls it may write and returns the others as `skipped`, each with
   its id and reason (a round another source holds), instead of refusing the whole batch without naming the id.
 
