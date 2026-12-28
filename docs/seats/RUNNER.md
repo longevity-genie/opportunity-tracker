@@ -55,7 +55,7 @@ page. Commit and push `docs/seats/RUNNER_NOTES.md` only, by fast-forward on `mai
 
 ## Not this seat
 
-The code and the catalog's routing: the lead. Reading in the maintainer's own browser: chrome.
+Catalog routing: the server lead. Coordinate portable research with both leads under the [handoff rules](README.md). Reading in the maintainer's own browser: chrome.
 
 ## Before a reset
 

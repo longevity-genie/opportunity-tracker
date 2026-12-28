@@ -15,11 +15,10 @@ Last catch-up 2026-12-28 02:55 UTC in Codex. No lease held. No sign-in needed.
 - Opus 5.6, not Sonnet: the maintainer, "let it be opus 5.6". The seat table still says Sonnet, so punch-in reports a
   mismatch until the table's master on the desk is changed.
 
-## Split with the lead
+## Split with the leads
 
-- Lead: database, migrations, deployment. This seat: the skills, the import path (`src/transfer.ts`, `src/importapi.ts`,
-  `plugin/move.ts`) and the dashboard pages. Name a page to the lead before starting it.
-- After a push, ask the lead to deploy, then check the live site from outside before telling the maintainer.
+- [Local lead](LOCAL_LEAD.md) now owns plugin, dashboard and import development. Chrome works the assigned browser queue.
+- The server lead deploys. See [the handoff rules](README.md).
 
 ## On the live board
 

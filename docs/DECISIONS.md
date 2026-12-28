@@ -50,3 +50,12 @@ the plugin and workers to the shared board. Maintain standalone support in paral
 checks for both modes and rely on colleagues for lower-priority standalone trials as they are available.
 The maintainer has time to test one workflow. We rejected putting standalone onboarding first or
 requiring a second manual pass before client–server work can proceed.
+
+## D8 — Two leads and two workers on one tracker (2026-12-28)
+
+Amends D1. The server lead and runner keep the shared core and scheduled checks. The laptop has a
+local lead for user requests, research and development, beside Chrome for the existing browser.
+The maintainer: "I likve your idea to have 4 seats" and "YOu have more credtis so you do more work here".
+The leads coordinate portable work by quota and access, with one owner at a time. The server lead keeps
+deployment, backups and the kit pin. We rejected concentrating development on the server when quota
+varies and expecting the browser worker to act as a second lead. The kit remains optional.

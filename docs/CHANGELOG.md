@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- Added the laptop lead alongside Chrome. Both leads share the plan and assign investigations by access and quota. Server operations stay with the server lead.
+
 - Schema 11 (0.7.0) preserves separate sources for expected projects and previous winners. A `report`
   record can restore these fields through the import API when an existing round matches uniquely and
   the field has never been filled. Edits clear only the attribution for the text that changed.

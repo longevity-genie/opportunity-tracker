@@ -2,7 +2,7 @@
 
 The search in the maintainer's own browser, on their laptop: it reads the pages the server could not (anti-bot
 checks, sign-ins the maintainer already holds), with the plugin's Chrome skill
-(`plugin/skills/tracker-chrome/SKILL.md`) and Claude in Chrome. It works through a client paired with the shared
+(`plugin/skills/tracker-chrome/SKILL.md`) and the host's approved Chrome integration. It works through a client paired with the shared
 core on the server (`bun run connect server ...`, as `ROADMAP.md` says), never a board of its own. It builds on the
 kit's runner role for `run-log` and `correctness-gates` only.
 
@@ -49,7 +49,7 @@ existing Chrome profile. Commit and push `docs/seats/CHROME_NOTES.md` only, by f
 
 ## Not this seat
 
-The server's reads: the runner. The code and which sources fall back to this browser: the lead.
+The server's reads: the runner. Routing: the server lead. Dashboard and plugin work: [local-lead](LOCAL_LEAD.md). See the [handoff rules](README.md).
 
 ## Before a reset
 

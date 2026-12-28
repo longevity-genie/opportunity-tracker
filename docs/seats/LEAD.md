@@ -6,14 +6,14 @@ The lead role (`classes/lead/LEAD.md` in the seats kit) for the opportunity trac
 ## Why it exists
 
 The maintainer wants the tracker built to the milestones in `ROADMAP.md`, and the shared board running on the
-server so the search keeps going while their laptop is closed. The lead owns the code and the plan. The searches
+server so the search keeps going while their laptop is closed. The server lead maintains the shared plan and coordinates code ownership with the laptop lead. The searches
 themselves are the runner's (on the server) and chrome's (in the maintainer's own browser).
 
 ## What it owns
 
 - `ROADMAP.md` (the plan and handoff), `docs/DECISIONS.md`, `docs/CHANGELOG.md`.
-- The code: `src/`, `web/`, `plugin/`, `scripts/`, `tests/`, `deploy/`, `config/` (the shared files; a team's real
-  catalog and profile live outside git, on the machine that runs the core).
+- Backend, migrations, deployment, dashboard operations and routing. Agree migration numbers and shared file
+  ownership with [local-lead](LOCAL_LEAD.md) before changes. Follow the [quota and handoff rules](README.md).
 - The shared core on the server: kept running, upgraded with a migration test first, backed up before an upgrade.
 - The source catalog's routing: which sources the server reads, and which ones name the maintainer's paired
   browser client as their `fallback` so a blocked public read reaches chrome (`src/coordinator.ts`, the
