@@ -214,3 +214,4 @@ machine and this project that reading the code does not reveal.
   did not ask for: "why the fuck should I approve everything", and "I told you to work autonomously as I would be
   sleeping, why the fuck you gate stuff on me".
 - 2026-12-28: "I do not have time to test both" and "I would rather make client-server work smoothly in paralell having standalone support but its testabiity will be of lower priority and depend on other collegues".
+- 2026-12-28: "We have to see previos winners, what their expects, eligibility and so on to make decision and not to tunnel-vision on actions which order is imposed by you and not reality".

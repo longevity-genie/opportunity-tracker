@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- Recorded the maintainer’s preference for comparing eligibility, funder expectations and previous winners before deciding what to pursue.
+
 - `list_opportunities` (0.6.0) accepts any positive integer page size or `"all"` for all matching rows
   after the offset. The default stays at 20. This removes the 100-row read limit for all views.
 
