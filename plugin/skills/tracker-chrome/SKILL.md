@@ -14,3 +14,5 @@ Check tracker_connection before working. If the user named another destination, 
 5. Continue until the requested batch is finished or the queue is empty. Report completed and incomplete checks separately.
 
 Report eligibility, expected_project, benefit, previous_winners, scope, event_decision, mechanism, location, focus and source separately where available. Check AI usage and disclosure rules, including fabrication restrictions. Record ai_policy and its supported ai_policy_status. Leave unknown fields absent. Keep references to earlier winners distinct from current decisions.
+
+For expected_project, use the authorised call and any accessible in-scope blank form to identify the work, intended users, evidence required up front and deliverables during the award. Explain how tracks differ. Keep examples distinct from requirements. Put award amounts and payment schedules in benefit. If the work is unclear, report the gap and leave the field unset.

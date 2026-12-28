@@ -3,7 +3,7 @@ export const facts = {
   eligibility: ["Eligibility", "Who can apply, where, and with which partners or qualifications?"],
   expected_project: [
     "Expected project",
-    "What should the team deliver? Include maturity, scale, duration and budget.",
+    "What work does the funder expect, for whom? What evidence is needed now, and what must the team deliver by when?",
   ],
   ai_policy: ["AI policy", "Permitted uses, restrictions, disclosures and a link to the rule"],
   previous_winners: ["Previous winners", "Year, recipient, comparable project and official results URL"],

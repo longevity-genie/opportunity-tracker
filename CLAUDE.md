@@ -218,3 +218,4 @@ machine and this project that reading the code does not reveal.
 - 2026-12-28: "we have to get rid of the words cutting in dashboard and allow wordwrap" so the decision columns remain readable.
 - 2026-12-28: "YOu have more credtis so you do more work here" because quota varies across the two machines. "do not forget to regulary git pull and rebase as server makes its own changes as well".
 - 2026-12-28, on automatic source failures in Questions, "HUMAN CAN NEVER GET THEM AND MAKE DECISIONS". Keep these in Sources. Ask for a decision only when a person can answer it.
+- 2026-12-28, on Expected project, "what is filled gives no info about what they expect other than money-size". Describe the work, evidence and deliverables. Put the amount in Benefit.

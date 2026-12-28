@@ -1,10 +1,21 @@
 import { test, expect } from "bun:test"
 import { fixture, config, round, record, server } from "./fixture"
 import { Tracker } from "../src/coordinator"
-import { mutation, source, update, call } from "../src/model"
+import { mutation, source, update, call, fields as factFields } from "../src/model"
+import { descriptionInputs } from "../web/forms"
 import { applyUpdates } from "../src/updates"
 import { csv, report } from "../src/report"
 import { preview } from "../src/import"
+
+test("the editor and worker prompts separate project evidence and deliverables from award amounts", () => {
+  const project = factFields.shape.expected_project.unwrap().description!
+  const benefit = factFields.shape.benefit.unwrap().description!
+  expect(project).toMatch(/evidence/i)
+  expect(project).toMatch(/deliver/i)
+  expect(project).not.toMatch(/budget|amount/i)
+  expect(benefit).toMatch(/amount/i)
+  expect(descriptionInputs()).toContain(project)
+})
 
 test("requirements survive selective reads, corrections are attributed and stale writes fail", () => {
   using f = fixture()

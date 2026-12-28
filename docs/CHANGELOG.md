@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- The dashboard editor and plugin now ask for the work, evidence and deliverables in Expected
+  project. Funding amounts and payment terms belong in Benefit.
+
 - Schema 13 (0.8.1) keeps failed source checks in Sources. The upgrade retires matching
   automatic notices from Questions without deleting records or recording replies. Sign-in
   requests and team decisions stay visible. Source failures use plain-language descriptions.
