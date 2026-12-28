@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- The README maps the four optional seats to the laptop and server and links their handoff rules.
+
 - The full organiser URL opens in a new tab from the board, phone layout and comparison view. Desktop
   research columns use more of the available width and can be resized by dragging a header edge.
 

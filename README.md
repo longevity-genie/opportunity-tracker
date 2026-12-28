@@ -34,6 +34,12 @@ Choose this for a team or for checks that continue while your laptop sleeps. The
 
 Already have a local board? [Preview a move to the server](#move-a-local-tracker-to-a-shared-server) before switching.
 
+### Four optional seats for a shared tracker
+
+![On a laptop, local-lead and chrome work with lead and runner on the server. Both sides share one board and queue.](docs/SEATS.svg)
+
+The two leads agree who owns each investigation based on access and available quota. The runner checks public pages and connected services. Chrome handles assigned pages that need the user’s browser. [See the four roles and handoff rules](docs/seats/README.md). Both setups also work without the Seats kit.
+
 ## Chrome control
 
 Chrome control is optional. Use it when a source requires your signed-in browser or a public check falls back to your computer. Choose one setup on the computer with the Chrome profile you want to use.
