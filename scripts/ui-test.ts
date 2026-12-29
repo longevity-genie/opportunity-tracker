@@ -135,6 +135,56 @@ try {
     assert.equal(await organiser.innerText(), sample.link)
   }
   await checkEvidence()
+  await click('[data-ask="demo-0"]')
+  await page.fill("#ask-body", "Is this open to individuals?")
+  await click("#ask-lead .primary")
+  await wait('#qa-history:has-text("Waiting for lead")')
+  const [pending] = core.requests()
+  assert.equal(pending.opportunity_id, sample.id)
+  const clientFile = join(folder, "qa-client.json")
+  await Bun.write(clientFile, JSON.stringify({ origin: cfg.origin }))
+  const watcher = Bun.spawn([process.execPath, "--no-env-file", "scripts/watch-requests.ts", "--once"], {
+    env: { ...process.env, OPPORTUNITY_CLIENT: clientFile },
+    stdout: "pipe",
+  })
+  const line = await new Response(watcher.stdout).text()
+  assert.equal(await watcher.exited, 0)
+  assert(line.includes("1 open") && !line.includes(pending.body))
+  await page.fill("#ask-body", "Unsent follow-up")
+  const reply = await page.request.post(cfg.origin + "/mcp", {
+    headers: { Accept: "application/json, text/event-stream" },
+    data: {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: {
+        name: "resolve_request",
+        arguments: {
+          request_id: pending.id,
+          answer: "Yes. See https://example.org/faq#individuals",
+          correction: {
+            expected_version: pending.version,
+            reference: "https://example.org/faq",
+            fields: { scope: "Individual applications accepted." },
+          },
+        },
+      },
+    },
+  })
+  assert.equal((await reply.json()).result.isError, undefined)
+  await page.locator('#qa-history a[href="https://example.org/faq#individuals"]').waitFor({ timeout: 10000 })
+  await wait('#qa-history:has-text("Changed: Scope")')
+  assert.equal(await page.inputValue("#ask-body"), "Unsent follow-up")
+  await page.keyboard.press("Escape")
+  await page.reload()
+  await wait('#qa-count:text("1")')
+  await click("#qa-inbox")
+  await click("#qa-history [data-read]")
+  await page.locator("#qa-count:empty").waitFor({ state: "attached" })
+  await click("#qa-history [data-round]")
+  await wait('#drawer:has-text("Individual applications accepted.")')
+  await page.keyboard.press("Escape")
+  await page.locator(".tabulator-row").first().waitFor()
   await page.context().route(sample.link, (route) => route.fulfill({ body: sample.title }))
   const [external] = await Promise.all([page.waitForEvent("popup"), organiser.click()])
   await external.waitForURL(sample.link)

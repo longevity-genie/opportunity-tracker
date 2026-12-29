@@ -1817,3 +1817,65 @@ label.inline input {
 .tabulator-row.doubt:hover {
   background: #fff1c7;
 }
+#qa-count:empty {
+  display: none;
+}
+#qa-count:not(:empty) {
+  background: var(--blue);
+  color: white;
+}
+.stack .ask {
+  width: fit-content;
+  font-weight: 650;
+  font-size: 12px;
+}
+#qa {
+  width: min(630px, 96vw);
+  padding: 22px;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+#qa h2 {
+  font-size: 20px;
+  line-height: 1.35;
+}
+#qa-alerts {
+  font-size: 12px;
+  margin: 8px 0;
+}
+#ask-lead:not([hidden]) {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+#qa-history section {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 16px;
+}
+#qa-history button {
+  display: block;
+  text-align: left;
+  white-space: normal;
+  height: auto;
+  margin: 6px 0;
+}
+#qa-history p {
+  white-space: pre-wrap;
+  margin: 8px 0;
+}
+.qa-answer {
+  background: #f1f6ff;
+  padding: 12px;
+  border-radius: 8px;
+}
+#qa-history strong {
+  font-size: 13px;
+  color: #37578a;
+}
+#qa [hidden] {
+  display: none;
+}
+#qa textarea {
+  width: 100%;
+}

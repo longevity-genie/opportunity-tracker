@@ -4,6 +4,10 @@ Newest first.
 
 ## Unreleased
 
+- Schema 14 (0.9.0) adds team Q&A with live reply alerts, an unread inbox and a watcher for
+  the lead. Server and local agents can list open requests and answer with a version-checked
+  factual correction. Questions that require a human decision remain separate.
+
 - Workers preserve an existing project or winners attribution when instructed to append only a
   reference. Replacing the underlying claims still requires checking the source again.
 

@@ -22,9 +22,9 @@
           >Sign in with GitHub</a
         >
         <p class="login-note">
-          GitHub’s next screen names the person or organisation that registered this tracker’s sign-in app on its
-          button (“Authorize” followed by their GitHub name). You still sign in as yourself, and only your public GitHub profile is
-          read.
+          GitHub’s next screen names the person or organisation that registered this tracker’s sign-in app on
+          its button (“Authorize” followed by their GitHub name). You still sign in as yourself, and only your
+          public GitHub profile is read.
         </p>
       </div>
     </section>
@@ -34,6 +34,7 @@
           <a class="brand" href="/"><img src="/brand.svg" alt="" width="32" />Opportunity Tracker</a>
           <nav>
             <button data-page="board"><i data-lucide="table-2"></i>Board</button
+            ><button id="qa-inbox">Q&amp;A <span id="qa-count" aria-live="polite"></span></button
             ><button data-page="proposals"><i data-lucide="file-text"></i>Applications</button>
             <button data-page="directions"><i data-lucide="compass"></i>Directions</button>
             <button data-page="directory"><i data-lucide="users"></i>Teams</button>
@@ -116,6 +117,31 @@
         <section id="other" hidden></section>
       </main>
     </div>
+    <dialog id="qa" aria-labelledby="qa-title">
+      <div class="line">
+        <h2 id="qa-title">Team Q&amp;A</h2>
+        <button id="qa-close" aria-label="Close Q&A">Close</button>
+      </div>
+      <small>Connecting to live replies…</small>
+      <button id="qa-alerts">Enable desktop alerts</button>
+      <form id="ask-lead">
+        <label
+          >Ask the lead a question or request a correction
+          <textarea
+            id="ask-body"
+            rows="3"
+            maxlength="4000"
+            required
+            placeholder="What should the lead verify or update?"
+          ></textarea>
+        </label>
+        <div class="line">
+          <small>Visible to the team</small><button class="primary">Send to lead</button>
+        </div>
+      </form>
+      <div role="status"></div>
+      <div id="qa-history"></div>
+    </dialog>
     <dialog id="drawer" aria-label="Opportunity details"></dialog>
     <dialog id="create" aria-label="Add opportunity">
       <form id="new-form">

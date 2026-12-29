@@ -1,3 +1,4 @@
+import { requestInbox } from "./requests"
 import { factKeys, facts, applicantLabel, pendingStage, type Applicant } from "../src/opportunity"
 import {
   picker,
@@ -322,7 +323,7 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
           minWidth: 115,
           formatter: (c) => {
             const r = c.getRow().getData()
-            return `<div class="stack"><b>${esc(r.title)}</b>${fitWarning(r)}${organiser(r)}<small>${quickChoice(r, "status")} · ${esc(rubric(r))}</small><small class="compact-edit">${quickChoice(r, "priority")} ${quickPeople(r, true)}</small></div>`
+            return `<div class="stack"><b>${esc(r.title)}</b>${fitWarning(r)}<button class="link ask" data-ask="${esc(r.id)}">Q&amp;A</button>${organiser(r)}<small>${quickChoice(r, "status")} · ${esc(rubric(r))}</small><small class="compact-edit">${quickChoice(r, "priority")} ${quickPeople(r, true)}</small></div>`
           },
         },
         {
@@ -350,7 +351,7 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
           frozen: true,
           formatter: (c) => {
             const r = c.getRow().getData()
-            return `<div class="stack"><b>${esc(r.title)}</b>${fitWarning(r)}${organiser(r)}<small>${[r.location && icon("map-pin") + esc(r.location), r.proposal_count ? r.proposal_count + " proposal" + (r.proposal_count > 1 ? "s" : "") : ""].filter(Boolean).join(" · ")}</small></div>`
+            return `<div class="stack"><b>${esc(r.title)}</b>${fitWarning(r)}<button class="link ask" data-ask="${esc(r.id)}">Q&amp;A</button>${organiser(r)}<small>${[r.location && icon("map-pin") + esc(r.location), r.proposal_count ? r.proposal_count + " proposal" + (r.proposal_count > 1 ? "s" : "") : ""].filter(Boolean).join(" · ")}</small></div>`
           },
         },
         {
@@ -421,6 +422,7 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
         { title: "", field: "id", width: 32, headerSort: false, formatter: () => icon("chevron-right") },
       ]
 }
+let showQA: ReturnType<typeof requestInbox>
 function makeTable() {
   let mobile = narrow.matches
   table = new Tabulator("#table", {
@@ -483,7 +485,7 @@ function makeTable() {
   })
 
   table.on("cellClick", (e: UIEvent, c: CellComponent) => {
-    if ((e.target as Element).closest("a")) return
+    if ((e.target as Element).closest("a,[data-ask]")) return
     const r = c.getRow().getData()
     if (c.getField() === "saved") run(() => change({ type: "bookmark", id: r.id, saved: !r.saved }))
     else if (c.getField() === "applicants" || (e.target as Element).closest(".quick-people")) {
@@ -554,7 +556,7 @@ async function openDetail(key: string, focus = false) {
    .slice(0, 1)
    .map((a) => `<p class="soon">${cap(a.kind)} · ${stamp(a.fired)}</p>`)
    .join("")}
- <div class="quick-actions"><button data-jump="track">Who applies</button><button data-jump="proposals">Proposals (${data.proposals.filter((p) => p.opportunity_id === r.id).length})</button><button data-jump="discussion">Comments (${r.comments})</button><button id="copy-prompt" title="A prompt to research this call further in Claude or ChatGPT">Copy research prompt</button>${
+ <div class="quick-actions"><button data-ask="${esc(key)}">Q&amp;A</button><button data-jump="track">Who applies</button><button data-jump="proposals">Proposals (${data.proposals.filter((p) => p.opportunity_id === r.id).length})</button><button data-jump="discussion">Comments (${r.comments})</button><button id="copy-prompt" title="A prompt to research this call further in Claude or ChatGPT">Copy research prompt</button>${
    ["passed", "excluded"].includes(r.status)
      ? `<button id="restore">Restore</button>`
      : ["new", "conditional", "applying"].includes(r.status)
@@ -588,7 +590,10 @@ async function openDetail(key: string, focus = false) {
  <details class="evidence" id="organise"><summary>Categories and duplicates</summary>
  <form id="categories"><div class="checks">${data.rubrics.map((x) => `<label><input type="checkbox" name="rubric" value="${esc(x.id)}" ${r.rubrics.includes(x.id) ? "checked" : ""}>${esc(x.title)}</label>`).join("")}</div><button>Save categories</button></form>
  <form id="merge"><label>Another record of this same round<input name="duplicate" list="merge-list" placeholder="Start typing its title" required></label>
- <datalist id="merge-list">${data.rows.filter((x) => x.id !== r.id).map((x) => `<option value="${esc(x.title)} · ${esc(x.id)}"></option>`).join("")}</datalist>
+ <datalist id="merge-list">${data.rows
+   .filter((x) => x.id !== r.id)
+   .map((x) => `<option value="${esc(x.title)} · ${esc(x.id)}"></option>`)
+   .join("")}</datalist>
  <small>Its comments, team status, proposals and bookmarks move here; facts this call lacks are copied. It then leaves the board.</small><button>Merge into this call</button></form></details>
  <details class="evidence"><summary>Review the recommendation</summary>
  <form id="feedback"><select name="verdict" aria-label="Your assessment">${["relevant", "irrelevant", "wrong_rubric", "wrong_eligibility"].map((v) => option(v, cap(v))).join("")}</select><textarea name="comment" placeholder="Reason (optional)"></textarea><button>Record feedback</button></form></details>
@@ -631,7 +636,9 @@ async function openDetail(key: string, focus = false) {
     }
   $("#categories").onsubmit = async (e: Event) => {
     e.preventDefault()
-    const rubrics = [...dialog.querySelectorAll<HTMLInputElement>("#categories input:checked")].map((x) => x.value)
+    const rubrics = [...dialog.querySelectorAll<HTMLInputElement>("#categories input:checked")].map(
+      (x) => x.value,
+    )
     if (!rubrics.length) return notice("Keep at least one category")
     try {
       await change({ type: "categories", id: key, rubrics })
@@ -875,6 +882,14 @@ async function init() {
     })
   await refresh()
   makeTable()
+  showQA = requestInbox(request, stamp, notice, async (id) => {
+    if (dialog.open) {
+      notice("Close the details panel before reloading to keep any unsaved edits.")
+      return
+    }
+    await refresh()
+    await openDetail(id)
+  })
   $("#table").addEventListener("change", (e) => {
     const input = e.target
     if (!(input instanceof HTMLSelectElement) || !input.dataset.tracking) return
@@ -941,6 +956,7 @@ async function init() {
     const b = t.closest<HTMLElement>("button")
     for (const d of document.querySelectorAll<HTMLDetailsElement>("header details, #export"))
       if (!d.contains(t) || t.closest("a")) d.open = false
+    if (b?.dataset.ask) showQA(b.dataset.ask, data.rows.find((r) => r.id === b.dataset.ask)?.title)
     if (b?.dataset.view) switchView(b.dataset.view)
     if (b?.dataset.page) {
       page = b.dataset.page
@@ -973,6 +989,7 @@ async function init() {
   document.addEventListener("keydown", (e) => {
     if (
       page !== "board" ||
+      $<HTMLDialogElement>("#qa").open ||
       document.querySelector(".table-popover:popover-open") ||
       comparing ||
       $<HTMLDialogElement>("#editor").open ||

@@ -37,6 +37,40 @@ export function handler(core: Tracker, auth: Auth, demo = false) {
     if (get && p === "/ui/session") return Response.json({ user, mode: cfg.mode, demo, github: cfg.oauth })
     check(user, "Sign in to continue", 401)
     if (get) {
+      if (p === "/ui/requests") return Response.json(core.requests(user))
+      if (p === "/ui/request-events") {
+        // Only send invalidations. Each read of the actual thread requires a current dashboard session.
+        let timer: ReturnType<typeof setInterval>
+        const stream = new ReadableStream({
+          start(controller) {
+            let previous = ""
+            const tick = () => {
+              if (req.signal.aborted || auth.user(req) !== user) {
+                clearInterval(timer)
+                controller.close()
+                return
+              }
+              const revision = JSON.stringify(
+                core.get(
+                  "SELECT count(*) AS n,count(answered) AS answers,count(read_at) AS seen FROM lead_request",
+                ),
+              )
+              controller.enqueue(
+                new TextEncoder().encode(revision === previous ? ": keepalive\n\n" : "data: refresh\n\n"),
+              )
+              previous = revision
+            }
+            timer = setInterval(tick, 4000)
+            tick()
+          },
+          cancel() {
+            clearInterval(timer)
+          },
+        })
+        return new Response(stream, {
+          headers: { "Content-Type": "text/event-stream", "X-Accel-Buffering": "no" },
+        })
+      }
       if (p === "/ui/searches") {
         const before = u.searchParams.get("before")
         check(

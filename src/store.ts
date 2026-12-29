@@ -40,7 +40,7 @@ export class Store {
     this.team = config.audience.id
     this.db.exec("PRAGMA foreign_keys=ON")
     const version = this.get("PRAGMA user_version")!.user_version
-    const latest = 13
+    const latest = 14
     check(version >= 0 && version <= latest, "Unsupported database version")
     if (version < latest)
       this.atomic(() => {
@@ -679,6 +679,18 @@ export class Store {
     }
     return id
   }
+  requests(user?: string) {
+    return this.all(
+      `SELECT q.*,o.title,o.link,
+      (SELECT max(v.id) FROM opportunity_version v WHERE v.opportunity_id=q.opportunity_id) AS version
+      FROM lead_request q JOIN opportunity o ON o.id=q.opportunity_id
+      ${user === undefined ? "WHERE q.answered IS NULL" : ""} ORDER BY q.id DESC`,
+    ).map((r): Row => ({
+      ...r,
+      changed: JSON.parse(r.changed),
+      unread: r.author === user && !!r.answered && !r.read_at,
+    }))
+  }
   change(user: string, m: Mutation) {
     return this.atomic(() => {
       const now = this.now()
@@ -701,6 +713,42 @@ export class Store {
             revision: 0,
           })
         return id
+      }
+      if (m.type === "ask_lead") {
+        check(
+          this.get("SELECT id FROM opportunity WHERE id=? AND state='confirmed'", m.id),
+          "Opportunity unavailable",
+          404,
+        )
+        const pending = this.get(
+          "SELECT id FROM lead_request WHERE opportunity_id=? AND author=? AND body=? AND answered IS NULL",
+          m.id,
+          user,
+          m.body,
+        )
+        return (
+          pending?.id ??
+          this.run(
+            "INSERT INTO lead_request(opportunity_id,author,body,created) VALUES(?,?,?,?)",
+            m.id,
+            user,
+            m.body,
+            now,
+          )
+        )
+      }
+      if (m.type === "read_reply") {
+        check(
+          this.get(
+            "SELECT id FROM lead_request WHERE id=? AND author=? AND answered IS NOT NULL",
+            m.request_id,
+            user,
+          ),
+          "Reply unavailable",
+          404,
+        )
+        this.run("UPDATE lead_request SET read_at=coalesce(read_at,?) WHERE id=?", now, m.request_id)
+        return m.request_id
       }
       if (m.type === "answer") {
         check(
@@ -858,7 +906,8 @@ export class Store {
       const fill: Row = {}
       for (const k of ["priority", "condition", "next_action", "next_check", "declined_reason"])
         if (a[k] == null && b[k] != null) fill[k] = b[k]
-      if ((a.applicants ?? "[]") === "[]" && b.applicants && b.applicants !== "[]") fill.applicants = b.applicants
+      if ((a.applicants ?? "[]") === "[]" && b.applicants && b.applicants !== "[]")
+        fill.applicants = b.applicants
       const keys = Object.keys(fill)
       if (keys.length)
         this.run(
@@ -870,14 +919,18 @@ export class Store {
         )
       this.run("DELETE FROM tracking WHERE opportunity_id=?", dup)
     }
-    for (const t of ["note", "submission", "proposal", "label", "outcome_seen"])
+    for (const t of ["note", "submission", "proposal", "label", "outcome_seen", "lead_request"])
       this.run(`UPDATE ${t} SET opportunity_id=? WHERE opportunity_id=?`, keep, dup)
     // Reminders already kept for the kept round win; the duplicate's own are dropped.
     for (const t of ["calendar_event", "alert"]) {
       this.run(`UPDATE OR IGNORE ${t} SET opportunity_id=? WHERE opportunity_id=?`, keep, dup)
       this.run(`DELETE FROM ${t} WHERE opportunity_id=?`, dup)
     }
-    this.run("INSERT OR IGNORE INTO bookmark SELECT author,?,created FROM bookmark WHERE opportunity_id=?", keep, dup)
+    this.run(
+      "INSERT OR IGNORE INTO bookmark SELECT author,?,created FROM bookmark WHERE opportunity_id=?",
+      keep,
+      dup,
+    )
     this.run("DELETE FROM bookmark WHERE opportunity_id=?", dup)
     this.run(
       "INSERT OR IGNORE INTO opportunity_rubric(opportunity_id,rubric_id) SELECT ?,rubric_id FROM opportunity_rubric WHERE opportunity_id=?",
@@ -890,10 +943,7 @@ export class Store {
       dup,
     )
     this.run("DELETE FROM topic_link WHERE target_kind='opportunity' AND target_id=?", dup)
-    this.run(
-      "UPDATE job SET status='done' WHERE opportunity_id=? AND status IN ('leased','open')",
-      dup,
-    )
+    this.run("UPDATE job SET status='done' WHERE opportunity_id=? AND status IN ('leased','open')", dup)
     const kv = this.get("SELECT * FROM current_version WHERE opportunity_id=?", keep)
     const dv = this.get("SELECT * FROM current_version WHERE opportunity_id=?", dup)
     if (dv) {
@@ -907,7 +957,11 @@ export class Store {
         const now = this.now()
         const run = this.run("INSERT INTO run(actor,started,finished) VALUES(?,?,?)", user, now, now)
         const link = this.get("SELECT link FROM opportunity WHERE id=?", keep)!.link
-        const ev = this.evidence(link, "connector", JSON.stringify({ merged: dup, into: keep, by: user, fields: patch }))
+        const ev = this.evidence(
+          link,
+          "connector",
+          JSON.stringify({ merged: dup, into: keep, by: user, fields: patch }),
+        )
         this.appendFacts(keep, patch, run, ev)
       }
     }

@@ -272,3 +272,63 @@ test("a signed-in session survives a restart, and a logout survives it too", asy
     ).status,
   ).toBe(401)
 })
+
+test("team requests go to server agents only, version checks protect answers and corrections", async () => {
+  using f = fixture()
+  f.core.manual(round, "team")
+  const local = settings({ TRACKER_DASHBOARD: "1" })
+  const ui = handler(f.core, new Auth(local))
+  const route = handler(f.core, new Auth(split))
+  const change = async (body: unknown) =>
+    ui(
+      request(local, "/ui/change", {
+        headers: { origin: local.origin, "content-type": "application/json" },
+        body,
+      }),
+    )
+  const tool = async (name: string, args = {}, letter = "s") => {
+    const packet = (await (
+      await route(rpc("tools/call", { name, arguments: args }, letter.repeat(32)))
+    ).json()) as any
+    return packet.error || packet.result.isError ? null : JSON.parse(packet.result.content[0].text)
+  }
+  expect((await route(request(split, "/ui/requests"))).status).toBe(401)
+  expect((await route(request(split, "/ui/request-events"))).status).toBe(401)
+  const ask = { type: "ask_lead", id: round.id, body: "Please verify the amount." }
+  expect((await change({ ...ask, body: " " })).status).toBe(400)
+  expect((await change({ ...ask, id: "missing" })).status).toBe(404)
+  const result = await change(ask)
+  expect(result.status).toBe(200)
+  const { id } = (await result.json()) as any
+  expect(f.core.all("SELECT * FROM open_question")).toEqual([])
+  expect(await tool("list_requests", {}, "l")).toBeNull()
+  const [q] = await tool("list_requests")
+  expect(q).toMatchObject({ id, opportunity_id: round.id, body: ask.body, title: round.title })
+  const reply = {
+    request_id: id,
+    answer: "The award is a travel allowance.",
+    correction: {
+      expected_version: q.version,
+      reference: round.link,
+      fields: { benefit: "Travel allowance" },
+    },
+  }
+  expect(await tool("resolve_request", reply, "l")).toBeNull()
+  expect(
+    await tool("resolve_request", {
+      ...reply,
+      correction: { ...reply.correction, expected_version: q.version + 1 },
+    }),
+  ).toBeNull()
+  expect(await tool("list_requests")).toHaveLength(1)
+  expect(f.core.board("local")[0].benefit).toBe(round.fields.benefit)
+  expect(await tool("resolve_request", reply)).toMatchObject({ changed: ["benefit"] })
+  expect(await tool("resolve_request", reply)).toBeNull()
+  expect(await tool("list_requests")).toEqual([])
+  expect(f.core.board("local")[0].benefit).toBe(reply.correction.fields.benefit)
+  const read = async () => (await (await ui(request(local, "/ui/requests"))).json()) as any
+  expect((await read())[0]).toMatchObject({ answer: reply.answer, changed: ["benefit"], unread: true })
+  expect(() => f.core.change("other", { type: "read_reply", request_id: id })).toThrow()
+  expect((await change({ type: "read_reply", request_id: id })).status).toBe(200)
+  expect((await read())[0].unread).toBe(false)
+})
