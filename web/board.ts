@@ -84,7 +84,7 @@ export function advanced(form: HTMLFormElement, data: Data, current = new FormDa
     select(
       "Team eligibility",
       "fit",
-      options({ eligible: "Eligible", not_eligible: "Not eligible", unknown: "Unknown" }),
+      options({ eligible: "Eligible", not_eligible: "Likely not a match", unknown: "Unknown" }),
     ),
     select(
       "Proposal stage",
@@ -172,6 +172,7 @@ export function predicate(data: Data, form: HTMLFormElement, q: string) {
           r.title,
           r.next_action,
           r.condition,
+          r.fit_reason,
           r.link,
           ...factKeys.map((k) => describe(r, k)),
           names(people),

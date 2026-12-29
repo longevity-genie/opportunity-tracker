@@ -558,6 +558,17 @@ kbd {
   color: #596980;
   margin-bottom: 2px;
 }
+.fit-warning {
+  background: #fff0ec;
+  color: #842910;
+  border-left: 3px solid #c64b24;
+  padding: 5px 8px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.fit-warning strong {
+  display: block;
+}
 .stack b {
   font-weight: 520;
 }

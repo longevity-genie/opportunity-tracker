@@ -161,6 +161,10 @@ function star(r: Row) {
   const action = r.saved ? "Unsave" : "Save"
   return `<button class="icon star ${r.saved ? "saved" : ""}" aria-pressed="${r.saved}" aria-label="${action} ${esc(r.title)}" title="${action}">${icon("star")}</button>`
 }
+function fitWarning(r: Row) {
+  if (r.fit !== "not_eligible") return ""
+  return `<div class="fit-warning"><strong>Likely not a match</strong>${esc(r.fit_reason ?? "")}</div>`
+}
 function badge(r: Row) {
   const status = r.call_status ?? r.status
   const from =
@@ -318,7 +322,7 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
           minWidth: 115,
           formatter: (c) => {
             const r = c.getRow().getData()
-            return `<div class="stack"><b>${esc(r.title)}</b>${organiser(r)}<small>${quickChoice(r, "status")} · ${esc(rubric(r))}</small><small class="compact-edit">${quickChoice(r, "priority")} ${quickPeople(r, true)}</small></div>`
+            return `<div class="stack"><b>${esc(r.title)}</b>${fitWarning(r)}${organiser(r)}<small>${quickChoice(r, "status")} · ${esc(rubric(r))}</small><small class="compact-edit">${quickChoice(r, "priority")} ${quickPeople(r, true)}</small></div>`
           },
         },
         {
@@ -346,7 +350,7 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
           frozen: true,
           formatter: (c) => {
             const r = c.getRow().getData()
-            return `<div class="stack"><b>${esc(r.title)}</b>${organiser(r)}<small>${[r.location && icon("map-pin") + esc(r.location), r.proposal_count ? r.proposal_count + " proposal" + (r.proposal_count > 1 ? "s" : "") : ""].filter(Boolean).join(" · ")}</small></div>`
+            return `<div class="stack"><b>${esc(r.title)}</b>${fitWarning(r)}${organiser(r)}<small>${[r.location && icon("map-pin") + esc(r.location), r.proposal_count ? r.proposal_count + " proposal" + (r.proposal_count > 1 ? "s" : "") : ""].filter(Boolean).join(" · ")}</small></div>`
           },
         },
         {

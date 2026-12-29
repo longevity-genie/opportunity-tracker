@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- **Likely not a match** appears beneath the title with the team eligibility blocker on desktop and
+  mobile. Search includes the reason. The warning leaves the team's status and priority unchanged.
+
 - A worker's "not eligible" now stands once the Team or Directions page has an entry, without a profile file
   (RM12). Before, a server with no `TRACKER_PROFILE` turned every such verdict into unknown.
 - Duplicate calls are merged and categories changed through the tracker, with the core running (RM11). A

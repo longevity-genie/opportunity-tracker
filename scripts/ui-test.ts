@@ -39,6 +39,7 @@ const research = {
   previous_winners_source: "Draft report · 2026-11-13",
   benefit: sample.benefit + " for infrastructure, maintenance and documentation",
 }
+const blocker = "Requires an enrolled student. No team member is enrolled."
 core.manual(
   {
     id: sample.id,
@@ -47,6 +48,7 @@ core.manual(
     rubrics: sample.rubrics,
     state: "confirmed",
     fields: research,
+    fit: { eligibility: "not_eligible", reason: blocker },
   },
   "demo",
 )
@@ -100,6 +102,10 @@ try {
   const organiser = sampleRow.locator("[tabulator-field=title] a")
   const checkEvidence = async () => {
     assert.equal(await page.locator(".tabulator-col[tabulator-field=title] .column-filter").count(), 1)
+    const warning = sampleRow.locator("[tabulator-field=title] .fit-warning")
+    assert.equal(await warning.count(), 1)
+    assert.equal(await warning.innerText(), "Likely not a match\n" + blocker)
+    assert.equal(await page.locator(".tabulator-row .fit-warning").count(), 1)
     const text = await sampleRow.textContent()
     for (const value of [sample.title, sample.eligibility, ...Object.values(research)])
       assert(text?.includes(value), "Missing board text: " + value)
@@ -182,6 +188,9 @@ try {
   await page.selectOption("#status", "applying")
   await wait(`.tabulator-row:has([data-row="${fromProposal.id}"]) .badge.applying`)
   await click("#clear")
+  await page.fill("#query", "no team member is enrolled")
+  await wait('#count:text("1 of 12")')
+  await wait(".tabulator-row .fit-warning")
   await page.fill("#query", "creative data")
   await wait('#count:text("1 of 12")')
   await click("#clear")
