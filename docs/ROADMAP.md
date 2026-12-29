@@ -18,7 +18,7 @@ the runner's notes.
 
 ## RM9 — Project fit notices to the projects' PMs
 
-**State:** blocked on Newton's list of PM seats and embassy names (asked 2026-12-27)
+**State:** blocked on an embassy between this organisation and longevity-crew (Newton sent the PM list 2026-12-29: just-dna-compiler, just-dna-registry, just-dna-lite, just-module-creator, just-vcf and agents-kit PMs; just-prs through its lead); the lead holds no embassy keys yet
 **Owner:** lead (design), runner (the duty)
 
 Newton, 2026-12-27: project cards for just-dna-format, just-vcf and the kit (done), and "when grants are surveyed,
