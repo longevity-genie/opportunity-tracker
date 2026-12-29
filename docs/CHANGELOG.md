@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- Workers preserve an existing project or winners attribution when instructed to append only a
+  reference. Replacing the underlying claims still requires checking the source again.
+
 - Research cells highlight key phrases and end with clickable links to the relevant FAQ or guide
   sections when recorded. Workers now collect those links field by field.
 
