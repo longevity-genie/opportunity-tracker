@@ -19,11 +19,17 @@ export function organiser(r: Row) {
     return '<span class="muted">No usable link</span>'
   return `<a class="organiser" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(r.title)} in a new tab">${esc(r.link)}</a>`
 }
-export function links(v: string) {
+function benefitText(value: string) {
+  return value
+    .split(/(\d+(?:[.,\u00a0\u202f ’']\d+)*)/)
+    .map((part, i) => (i % 2 ? `<strong>${esc(part)}</strong>` : esc(part)))
+    .join("")
+}
+export function links(v: string, renderText: (part: string) => string = esc) {
   return v
     .split(/(https?:\/\/[^\s<>"']+)/i)
     .map((part, i) => {
-      if (i % 2 === 0) return esc(part)
+      if (i % 2 === 0) return renderText(part)
       let addr = part.replace(/[.,;]+$/, "")
       // Reports cite pages as "recipient (URL)". Keep parentheses belonging to the actual path.
       while (addr.endsWith(")") && addr.split(")").length > addr.split("(").length) addr = addr.slice(0, -1)
@@ -45,7 +51,7 @@ export function factContent(r: Row, key: string) {
   const value = describe(r, key)
   if (!value) return '<span class="muted">Not recorded</span>'
   const source = r[key + "_source"]
-  return links(value) + (source ? `<small class="attribution">${esc(source)}</small>` : "")
+  return links(value, key === "benefit" ? benefitText : esc) + (source ? `<small class="attribution">${esc(source)}</small>` : "")
 }
 export function comparison(rows: Row[]) {
   const keys = ["eligibility", "expected_project", "ai_policy", "previous_winners"] as const
@@ -55,7 +61,7 @@ export function comparison(rows: Row[]) {
         (r) => `<section class="compare-entry">
   <div class="line"><button class="link" data-detail="${esc(r.id)}">${esc(r.title)} ↗</button>${priority(r.priority)}</div>
   ${organiser(r)}
-  <small>${esc([r.deadline_date ?? r.deadline_local, r.benefit, names(r.applicants)].filter(Boolean).join(" · "))}</small>
+  <small>${[esc(r.deadline_date ?? r.deadline_local), r.benefit && factContent(r, "benefit"), esc(names(r.applicants))].filter(Boolean).join(" · ")}</small>
   <div class="compare-fields">${keys.map((k) => `<div><b>${facts[k][0]}</b>${factContent(r, k)}</div>`).join("")}</div></section>`,
       )
       .join("") || '<p class="entry">No opportunities match these filters.</p>'

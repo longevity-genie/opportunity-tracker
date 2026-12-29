@@ -2,6 +2,7 @@ import { test, expect } from "bun:test"
 import { fixture, config, round, record, server } from "./fixture"
 import { Tracker } from "../src/coordinator"
 import { mutation, source, update, call, fields as factFields } from "../src/model"
+import { factContent } from "../web/board"
 import { descriptionInputs } from "../web/forms"
 import { applyUpdates } from "../src/updates"
 import { csv, report } from "../src/report"
@@ -14,6 +15,7 @@ test("the editor and worker prompts separate project evidence and deliverables f
   expect(project).toMatch(/deliver/i)
   expect(project).not.toMatch(/budget|amount/i)
   expect(benefit).toMatch(/amount/i)
+  expect(benefit).toMatch(/approximate EUR/i)
   expect(descriptionInputs()).toContain(project)
 })
 
@@ -273,4 +275,15 @@ test("v1 migration retains facts, comments and tracking and supports the new fie
   } finally {
     rmSync(dir, { recursive: true })
   }
+})
+
+test("Benefit highlights figures without changing links, escaping or other facts", () => {
+  const value = "US$1,250.50–2,000 (≈ €1 150,25), 50% & 'fees' <br> https://example.org/2027"
+  const html = factContent({ benefit: value }, "benefit")
+  expect(html).toContain("US$<strong>1,250.50</strong>–<strong>2,000</strong> (≈ €<strong>1 150,25</strong>)")
+  expect(html).toContain("<strong>50</strong>% &amp; &#39;fees&#39; &lt;br&gt;")
+  expect(html).toContain('href="https://example.org/2027"')
+  expect(html).toContain(">https://example.org/2027</a>")
+  expect(factContent({ eligibility: value }, "eligibility")).not.toContain("<strong>")
+  expect(factContent({ benefit: null }, "benefit")).toContain("Not recorded")
 })

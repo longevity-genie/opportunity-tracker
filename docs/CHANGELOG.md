@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- Benefit comes before Eligibility on the board and highlights figures in bold. Research instructions
+  ask for approximate euro amounts alongside the original figures and a dated exchange rate source.
+
 - **Likely not a match** appears beneath the title with the team eligibility blocker on desktop and
   mobile. Search includes the reason. The warning leaves the team's status and priority unchanged.
 

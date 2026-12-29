@@ -1,5 +1,6 @@
 // Display names and the import vocabulary are shared by the browser and core.
 export const facts = {
+  benefit: ["Benefit", "Amount per applicant, original currency and cost sharing. Add approximate EUR for non-euro amounts with rate source and date."],
   eligibility: ["Eligibility", "Who can apply, where, and with which partners or qualifications?"],
   expected_project: [
     "Expected project",
@@ -10,7 +11,6 @@ export const facts = {
   scope: ["Scope", "What must be proposed, built or submitted?"],
   event_decision: ["Event/decision", "Interviews, event dates and when decisions are announced"],
   mechanism: ["Mechanism", "Grant, fellowship, equity, credit, fees or obligations"],
-  benefit: ["Benefit", "Amount per applicant, currency and cost sharing"],
   location: ["Location", "Location, mode and required attendance"],
   focus: ["Focus", "Relevant topic, person or team project"],
   source: ["Source", "Discovery channel, verification date, source links and limits"],

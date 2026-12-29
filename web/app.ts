@@ -287,9 +287,9 @@ function quickPeople(r: Row, compact = false) {
   return `<button type="button" class="quick-people" aria-expanded="false" aria-label="Who applies for ${esc(r.title)}: ${esc(label)}" title="${esc(a.map(applicantLabel).join(", ") || "Choose applicants")}">${compact ? esc(label) : a.length ? `<span class="stack"><b>${esc(label)}</b><small>${esc(kinds)}</small></span>` : "<small>Unassigned</small>"}${icon("chevron-down")}</button>`
 }
 const decisionWidths = {
+  benefit: "15%",
   eligibility: "18%",
   expected_project: "13%",
-  benefit: "15%",
   previous_winners: "16%",
 }
 const decisionFields = Object.keys(decisionWidths) as (keyof typeof decisionWidths)[]
@@ -505,9 +505,9 @@ function researchPrompt(r: Row, notes: Row[]) {
   const known = [
     line("Official page", r.link),
     line("Deadline", r.deadline_local ?? r.deadline_date),
+    line("Benefit", r.benefit),
     line("Eligibility", r.eligibility),
     line("Expected project", r.expected_project),
-    line("Benefit", r.benefit),
     line("Mechanism", r.mechanism),
     line("Previous winners", r.previous_winners),
     line("AI use rules", r.ai_policy),
@@ -526,7 +526,7 @@ function researchPrompt(r: Row, notes: Row[]) {
     "Please find out, citing the official sources for each point:",
     "1. Is the call still open, and what is the exact deadline with its time zone? Are there earlier stages or registrations?",
     "2. Who exactly may apply (country, legal entity, career stage, consortium rules), and anything that would exclude us?",
-    "3. What do they fund, how much, and what must the application contain (forms, signatures, letters, budget rules)?",
+    "3. What do they fund, how much, and what must the application contain (forms, signatures, letters, budget rules)? Keep each original amount and currency. Add approximate EUR for non-euro amounts with the rate source and date. Flag unclear currencies or unavailable rates.",
     "4. Who won in earlier rounds, and what do successful projects have in common?",
     "5. What are the rules on using AI in the application?",
     "6. What is still unclear, and whom should we ask?",
@@ -561,7 +561,7 @@ async function openDetail(key: string, focus = false) {
        : ""
  }</div>
  ${r.declined_reason && ["passed", "excluded"].includes(r.status) ? `<p class="excluded-why"><b>Excluded:</b> ${esc(r.declined_reason)}</p>` : ""}
- <div class="facts">${section("Deadline", r.deadline_utc ? stamp(r.deadline_utc.replace(" ", "T") + "Z") + " " + data.audience.timezone : r.deadline_date ? dateText(r.deadline_date) + " · date only" : (r.deadline_local ?? "Unpublished"))}${section("Benefit", r.benefit)}${section("Location", r.location)}${section("Categories", rubric(r))}</div>
+ <div class="facts">${section("Deadline", r.deadline_utc ? stamp(r.deadline_utc.replace(" ", "T") + "Z") + " " + data.audience.timezone : r.deadline_date ? dateText(r.deadline_date) + " · date only" : (r.deadline_local ?? "Unpublished"))}${r.benefit ? `<div class="fact"><small>Benefit</small><div>${factContent(r, "benefit")}</div></div>` : ""}${section("Location", r.location)}${section("Categories", rubric(r))}</div>
  ${section("As published", r.deadline_date ? r.deadline_local : null)}${section("Deadline notes", r.deadline_note)}
  <div class="line subsection"><h3>Call requirements</h3><button id="edit-details">Edit details</button></div>
  ${factKeys

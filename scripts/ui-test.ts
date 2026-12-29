@@ -102,6 +102,10 @@ try {
   const organiser = sampleRow.locator("[tabulator-field=title] a")
   const checkEvidence = async () => {
     assert.equal(await page.locator(".tabulator-col[tabulator-field=title] .column-filter").count(), 1)
+    const facts = sampleRow.locator(".research")
+    assert((await facts.nth(0).innerText()).includes(research.benefit))
+    assert((await facts.nth(1).innerText()).includes(sample.eligibility))
+    assert.equal(await facts.nth(0).locator("strong").first().innerText(), sample.benefit.slice(1))
     const warning = sampleRow.locator("[tabulator-field=title] .fit-warning")
     assert.equal(await warning.count(), 1)
     assert.equal(await warning.innerText(), "Likely not a match\n" + blocker)
@@ -367,6 +371,7 @@ try {
   await click("#copy-prompt")
   await wait('#notice:text("Prompt copied")')
   const prompt = await page.evaluate(() => navigator.clipboard.readText())
+  assert.match(prompt, /approximate EUR/)
   assert.ok(
     prompt.includes('"Creative Data Residency"') && prompt.includes("Who exactly may apply"),
     prompt.slice(0, 200),
