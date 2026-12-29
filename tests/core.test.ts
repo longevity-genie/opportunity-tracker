@@ -230,6 +230,11 @@ test("discovery cannot publish a confirmed call or a negative fit without profil
     }),
   )
   expect(c.board("me")[0].fit).toBe("unknown")
+  // Once the Team page lists someone, the worker's verdict stands.
+  c.change("me", { type: "profile", revision: 0, kind: "member", name: "Ada", groups: [], rubrics: [] })
+  const run = c.run("INSERT INTO run(actor,started,finished) VALUES('t','x','x')")
+  c.assess(round.id, { eligibility: "not_eligible", reason: "Only clinics apply." }, run)
+  expect(c.board("me")[0].fit).toBe("not_eligible")
 })
 test("an account switch starts a new cursor and sign-in rename keeps saved items", () => {
   using f = fixture()

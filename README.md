@@ -268,7 +268,7 @@ These reports are manual. They contain totals only and leave checkpoints and que
 <details>
 <summary><strong>Source types, frequency and evidence rules</strong></summary>
 
-Copy [config/rubrics.yaml](config/rubrics.yaml) to a private file, adjust the audience, categories and sources, set `TRACKER_CATALOG` and restart. Use `TRACKER_PROFILE` for optional [profile facts](config/profile.example.yaml). The sample splits funding into equity and non-dilutive categories. Add an optional list of field names under a rubric to tell the worker what to collect.
+Copy [config/rubrics.yaml](config/rubrics.yaml) to a private file, adjust the audience, categories and sources, set `TRACKER_CATALOG` and restart. Use `TRACKER_PROFILE` for optional [profile facts](config/profile.example.yaml). A worker's "not eligible" is kept as unknown until the tracker knows the team: a profile file, or at least one entry on the Team or Directions page. The sample splits funding into equity and non-dilutive categories. Add an optional list of field names under a rubric to tell the worker what to collect.
 
 | Source kind | How the queue handles it |
 | --- | --- |

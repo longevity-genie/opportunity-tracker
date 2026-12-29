@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- A worker's "not eligible" now stands once the Team or Directions page has an entry, without a profile file
+  (RM12). Before, a server with no `TRACKER_PROFILE` turned every such verdict into unknown.
 - Duplicate calls are merged and categories changed through the tracker, with the core running (RM11). A
   call's panel has **Categories and duplicates**; server agents use the MCP tool `organise_calls`. A merge moves
   comments, team status, proposals, bookmarks and topic links to the kept call and copies facts it lacks.

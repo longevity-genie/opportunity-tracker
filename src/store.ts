@@ -421,7 +421,12 @@ export class Store {
       !fit.project_id || this.activeProfiles.some((p) => p.kind === "project" && p.id === fit.project_id),
       "Unknown project",
     )
-    const incomplete = !!fit.missing || (!this.activeProfiles.length && fit.eligibility === "not_eligible")
+    // "Not eligible" needs a team to judge against: a profile file, or the Team and Directions pages.
+    const teamKnown =
+      this.activeProfiles.length > 0 ||
+      !!this.get("SELECT id FROM directory LIMIT 1") ||
+      !!this.get("SELECT id FROM topic LIMIT 1")
+    const incomplete = !!fit.missing || (!teamKnown && fit.eligibility === "not_eligible")
     this.run(
       "INSERT INTO fit(audience_id,opportunity_id,run_id,eligibility,score,reason,project_id,missing) VALUES(?,?,?,?,?,?,?,?)",
       this.team,
