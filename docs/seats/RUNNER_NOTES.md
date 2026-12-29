@@ -6,6 +6,8 @@ First seated 2026-12-26. First jobs worked 2026-12-27. No lease held.
 
 One line per run, newest first: when (UTC), jobs claimed, ok, escalated, failed, and why.
 
+- 2026-12-29, 23:45: claimed 35 daily checks, ok 34, escalated 1 (a CAPTCHA), failed 0. Two new calls. Two pages the
+  lead had sent to chrome opened in the clean browser and were answered from here.
 - 2026-12-28, 23:30: claimed 48 (43 daily checks, 5 new sources), ok 39, escalated 9, failed 0. Three leads, no new
   confirmed call. 22 pages had not changed since the night before.
 - 2026-12-28, night: claimed 3, ok 2, escalated 1, failed 0 (three moved sources). Four corrections from chrome's check, 21
@@ -83,8 +85,13 @@ an account.
   another link. A lead can be closed with `state: duplicate` and `duplicate_of`, by a job of a non-discovery source.
 - A listing's one-line summary is not the applicant rules. Open the call's own page, or the EU portal entry
   (`competitive-calls-cs/NUMBER`), before writing `eligibility` or `scope`.
-- The server stores a `not_eligible` assessment as `unknown` while the team has no profile; put the reason in the text.
+- `not_eligible` stands since a6b15b0. Check it against every person and organisation on the Team page, not only the
+  two usual countries: one of four such verdicts was too strict.
 - A date one day off between two rows is often the same moment in another time zone: read `deadline_local` first.
 - For the daily checks, compare the page text with the last copy and read only what is new. The copies are in the
   session's scratch folder, not in the repository, so a new session starts without them.
 - Two addresses never give the server a list: the EU portal's `topic-search` and the PNRR calls page (menus only).
+- `--dump-dom` can hang on a page that never goes idle. Drive the clean browser over its debugging port instead: open
+  the page, wait 12 to 20 seconds, read `document.body.innerText` and the links. EU portal detail pages open this way,
+  with the full address taken from the cascade list.
+- An amended guideline can be a call the board lacks: open the guideline it amends.
