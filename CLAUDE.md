@@ -220,3 +220,4 @@ machine and this project that reading the code does not reveal.
 - 2026-12-28, on automatic source failures in Questions, "HUMAN CAN NEVER GET THEM AND MAKE DECISIONS". Keep these in Sources. Ask for a decision only when a person can answer it.
 - 2026-12-28, on Expected project, "what is filled gives no info about what they expect other than money-size". Describe the work, evidence and deliverables. Put the amount in Benefit.
 - 2026-12-29, on credit offers, "if you described which services you get credits for (like credits for Kiro AI IDE) it would save my time". Explain the product and covered services in Benefit.
+- 2026-12-29, on decisive rules, "if you made a highlighted direct quote I would 100% understand that it is what they demand and not your interpretation". Separate official wording from our assessment.

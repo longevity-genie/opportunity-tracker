@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- The board and details highlight explicitly marked official quotations separately from the team’s assessment. Search instructions ask for direct evidence of decisive rules.
+
 - Search, import, update and the dashboard research prompt now ask what a credit offer pays for, how to use it and which charges remain.
 
 - Selecting and copying board text leaves the drawer closed. Titles, arrows and comment buttons still open it.

@@ -533,7 +533,7 @@ function researchPrompt(r: Row, notes: Row[]) {
     "Please find out, citing the official sources for each point:",
     "1. Is the call still open, and what is the exact deadline with its time zone? Are there earlier stages or registrations?",
     "2. Who exactly may apply (country, legal entity, career stage, consortium rules), and anything that would exclude us?",
-    "3. What do they fund, how much, and what must the application contain (forms, signatures, letters, budget rules)? For credits, explain what the product does and which services the credits cover. Give a concrete use, limits, expiry, exclusions and charges after exhaustion. Flag unknown terms. Keep each original amount and currency. Add approximate EUR for non-euro amounts with the rate source and date. Flag unclear currencies or unavailable rates.",
+    "3. What do they fund, how much, and what must the application contain (forms, signatures, letters, budget rules)? Quote decisive rules verbatim on a separate line as Official wording — “…” with a source link below. Keep interpretation separate under Our assessment. For credits, explain what the product does and which services the credits cover. Give a concrete use, limits, expiry, exclusions and charges after exhaustion. Flag unknown terms. Keep each original amount and currency. Add approximate EUR for non-euro amounts with the rate source and date. Flag unclear currencies or unavailable rates.",
     "For each field, end with a clickable official FAQ or guide section URL when available. Verify the anchor, or link the page and name the relevant question.",
     "4. Who won in earlier rounds, and what do successful projects have in common?",
     "5. What are the rules on using AI in the application?",

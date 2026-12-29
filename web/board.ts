@@ -78,7 +78,14 @@ export function factContent(r: Row, key: string) {
     refs.unshift(`<div class="field-reference">${links(lines.pop()!)}</div>`)
   }
   return (
-    links(lines.join("\n"), (part) => renderFact(key, part)) +
+    lines
+      .map((line: string) => {
+        const quote = /^Official wording — (“.+”)$/.exec(line)
+        return quote
+          ? `<span class="official-quote"><b>Official wording</b> — ${esc(quote[1])}</span>`
+          : links(line, (part) => renderFact(key, part))
+      })
+      .join("\n") +
     (source ? `<small class="attribution">${links(source)}</small>` : "") +
     refs.join("")
   )

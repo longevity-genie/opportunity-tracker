@@ -533,6 +533,15 @@ kbd {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.official-quote {
+  display: inline-block;
+  max-width: 100%;
+  padding: 6px 9px;
+  background: #fff4cc;
+  border-left: 3px solid #bc7904;
+  color: #473409;
+  overflow-wrap: anywhere;
+}
 .fact-keyword {
   font-weight: 650;
   color: #233d65;

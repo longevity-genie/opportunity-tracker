@@ -311,3 +311,16 @@ test("field references finish the cell after attribution and keep the exact sect
   expect(html).toEndWith('<a href="' + url + '" target="_blank" rel="noreferrer">' + url + "</a></div>")
   expect(factContent({ eligibility: "FAQ — <script> javascript:bad" }, "eligibility")).not.toContain("<a ")
 })
+
+test("Only explicit verbatim lines get the official label and the assessment stays outside", () => {
+  const quote = "“Students only <b> & staff.”"
+  const note = "Our assessment — Unconfirmed."
+  const eligibility = "Official wording — " + quote + "\n" + note + "\nGuide — Eligibility https://example.org/rules"
+  const html = factContent({ eligibility }, "eligibility")
+  expect(html).toContain('<span class="official-quote">')
+  expect(html).toContain("“Students only &lt;b&gt; &amp; staff.”")
+  expect(html.indexOf(note)).toBeGreaterThan(html.indexOf("</span>"))
+  expect(html).toContain('href="https://example.org/rules"')
+  for (const text of [note, quote, "Official wording — Unquoted", "Official wording — “Incomplete"])
+    expect(factContent({ eligibility: text }, "eligibility")).not.toContain("official-quote")
+})
