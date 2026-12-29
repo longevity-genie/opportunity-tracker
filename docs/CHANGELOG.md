@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- Selecting and copying board text leaves the drawer closed. Titles, arrows and comment buttons still open it.
+
 - Schema 14 (0.9.0) adds team Q&A with live reply alerts, an unread inbox and a watcher for
   the lead. Server and local agents can list open requests and answer with a version-checked
   factual correction. Questions that require a human decision remain separate.

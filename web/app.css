@@ -481,6 +481,15 @@ kbd {
 .tabulator-row.current {
   background: #f6f9ff;
 }
+#table .tabulator-cell,
+#table .mobile-facts {
+  user-select: text;
+  cursor: text;
+}
+#table .stack > b,
+#table .tabulator-cell:is([tabulator-field="id"], [tabulator-field="saved"], [tabulator-field="applicants"]) {
+  cursor: pointer;
+}
 .tabulator-row .tabulator-cell {
   padding: 12px 10px;
   white-space: normal;
@@ -1670,6 +1679,8 @@ label.inline input {
 }
 .comment-text {
   display: flex;
+  flex-direction: column;
+  gap: 4px;
   width: 100%;
   min-width: 0;
   align-items: baseline;
@@ -1680,11 +1691,11 @@ label.inline input {
   font-weight: 400;
   text-align: left;
 }
-.comment-text b {
+.comment-text .comments {
   flex: none;
   color: #284fbb;
 }
-.comment-text:hover {
+.comment-text .comments:hover {
   background: #eaf0fb;
 }
 .passed,

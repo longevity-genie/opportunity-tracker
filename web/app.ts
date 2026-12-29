@@ -410,7 +410,7 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
             const r = c.getRow().getData(),
               n = c.getValue() as number
             return n
-              ? `<button class="comments comment-text" title="${esc(r.last_comment)}" aria-label="Comments (${n}): ${esc(r.last_comment)}">${n > 1 ? `<b>${n}</b> ` : ""}<span class="clip">${esc(r.last_comment)}</span></button>`
+              ? `<div class="comment-text"><button class="link comments">Comments (${n})</button><span class="clip">${esc(r.last_comment)}</span></div>`
               : `<button class="icon comments" aria-label="Add a comment">${icon("message-square")}</button>`
           },
         },
@@ -498,7 +498,12 @@ function makeTable() {
       (e.target as Element).closest(".quick-choice")
     )
       return
-    else run(() => openDetail(r.id, c.getField() === "comments"))
+    else if ((e.target as Element).closest(".stack > b, .comments, [tabulator-field=id]")) {
+      const selection = window.getSelection()
+      if (selection?.rangeCount && !selection.isCollapsed && selection.containsNode(c.getElement(), true))
+        return
+      run(() => openDetail(r.id, c.getField() === "comments"))
+    }
   })
 }
 // A self-contained prompt for researching one call further in a chat assistant: what is known, what to find out.
