@@ -40,7 +40,7 @@ export class Store {
     this.team = config.audience.id
     this.db.exec("PRAGMA foreign_keys=ON")
     const version = this.get("PRAGMA user_version")!.user_version
-    const latest = 14
+    const latest = 15
     check(version >= 0 && version <= latest, "Unsupported database version")
     if (version < latest)
       this.atomic(() => {
@@ -784,6 +784,7 @@ export class Store {
           this.run("DELETE FROM opportunity_rubric WHERE opportunity_id=?", m.id)
           for (const r of new Set(m.rubrics))
             this.run("INSERT INTO opportunity_rubric(opportunity_id,rubric_id) VALUES(?,?)", m.id, r)
+          this.run("UPDATE opportunity_activity SET actor=? WHERE opportunity_id=?", user, m.id)
           break
         }
         case "details": {
@@ -801,6 +802,15 @@ export class Store {
           this.appendFacts(m.id, m.fields, run, ev)
           break
         }
+        case "read_opportunity":
+          check(
+            this.get("SELECT revision FROM opportunity_activity WHERE opportunity_id=?", m.id)?.revision ===
+              m.activity,
+            "This opportunity changed. Reopen it to see the latest update.",
+            409,
+          )
+          this.run("INSERT OR REPLACE INTO opportunity_read VALUES(?,?,?)", personId(user), m.id, m.activity)
+          return m.id
         case "bookmark":
           if (m.saved) this.run("INSERT OR IGNORE INTO bookmark VALUES(?,?,?)", personId(user), m.id, now)
           else this.run("DELETE FROM bookmark WHERE author=? AND opportunity_id=?", personId(user), m.id)
@@ -971,6 +981,35 @@ export class Store {
       "merged by " + user,
       dup,
     )
+  }
+  dashboardRevision(user: string) {
+    const author = personId(user)
+    return hash(
+      JSON.stringify([
+        this.get("SELECT revision FROM dashboard_clock"),
+        this.get("SELECT sum(revision) AS seen FROM opportunity_read WHERE author=?", author),
+        this.all("SELECT opportunity_id FROM bookmark WHERE author=? ORDER BY opportunity_id", author),
+      ]),
+    )
+  }
+  dashboardRows(user: string): Row[] {
+    const activity = new Map(
+      this.all(
+        `SELECT a.*,r.revision AS seen FROM opportunity_activity a LEFT JOIN opportunity_read r
+       ON r.opportunity_id=a.opportunity_id AND r.author=?`,
+        personId(user),
+      ).map((a) => [a.opportunity_id, a]),
+    )
+    return this.board(user).map((row) => {
+      const a = activity.get(row.id)
+      const unread = a && a.revision > (a.seen ?? 0)
+      return {
+        ...row,
+        activity: a?.revision ?? 0,
+        activity_by: a?.actor,
+        marker: unread ? (a.fresh && a.seen == null ? "new" : "updated") : null,
+      }
+    })
   }
   board(author: string) {
     const today = this.today(),

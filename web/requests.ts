@@ -6,6 +6,7 @@ export function requestInbox(
   request: (path: string, body?: unknown) => Promise<any>,
   stamp: (s: string) => string,
   notice: (s: string) => void,
+  board: (revision: string) => void,
   open: (id: string) => Promise<void>,
 ) {
   const dialog = document.querySelector<HTMLDialogElement>("#qa")!
@@ -58,7 +59,12 @@ export function requestInbox(
       const message = "New reply in opportunity Q&A"
       if (!dialog.open) notice(message)
       else status.textContent = message
-      if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
+      if (
+        "Notification" in window &&
+        Notification.permission === "granted" &&
+        document.hidden &&
+        localStorage.getItem("alert-qa") !== "no"
+      ) {
         try {
           const n = new Notification(message, { tag: "tracker-qa-" + fresh[0].id })
           n.onclick = () => {
@@ -126,6 +132,14 @@ export function requestInbox(
     }
   }
   document.querySelector<HTMLButtonElement>("#qa-inbox")!.onclick = () => show()
+  const choices = document.querySelectorAll<HTMLInputElement>("[data-alert]")
+  for (const choice of choices) {
+    const key = "alert-" + choice.dataset.alert
+    choice.checked =
+      localStorage.getItem(key) === "yes" ||
+      (choice.dataset.alert === "qa" && localStorage.getItem(key) === null)
+    choice.onchange = () => localStorage.setItem(key, choice.checked ? "yes" : "no")
+  }
   alerts.hidden = !("Notification" in window)
   const alertLabel = () => {
     alerts.textContent =
@@ -140,6 +154,7 @@ export function requestInbox(
   alerts.onclick = () => Notification.requestPermission().then(alertLabel).catch(report)
   sync().catch(report)
   const events = new EventSource("/ui/request-events")
+  events.addEventListener("board", (event) => board(event.data))
   events.onmessage = () => sync().catch(report)
   events.onerror = () => {
     dialog.querySelector("small")!.textContent = "Live updates disconnected. Reopen Q&A to refresh."

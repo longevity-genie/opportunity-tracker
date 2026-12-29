@@ -486,7 +486,7 @@ kbd {
   user-select: text;
   cursor: text;
 }
-#table .stack > b,
+#table [tabulator-field="title"] .stack > b,
 #table .tabulator-cell:is([tabulator-field="id"], [tabulator-field="saved"], [tabulator-field="applicants"]) {
   cursor: pointer;
 }
@@ -1898,4 +1898,50 @@ label.inline input {
 }
 #qa textarea {
   width: 100%;
+}
+
+.unread-call {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 12px;
+  font-weight: 650;
+  color: #214abd;
+}
+.unread-call::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 5px;
+  background: #315bf7;
+}
+.unread-call[data-kind="new"] {
+  color: #006955;
+}
+.unread-call[data-kind="new"]::before {
+  background: #008971;
+}
+.live-warning {
+  background: #fff3cc;
+  color: #614000;
+  padding: 10px 16px;
+}
+.alert-settings label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.alert-settings input {
+  width: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .live-change {
+    animation: changed-cell 4s ease-out;
+  }
+  @keyframes changed-cell {
+    from {
+      background-color: #ffe295;
+    }
+  }
 }

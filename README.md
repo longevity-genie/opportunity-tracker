@@ -98,7 +98,7 @@ Restart the host and ask **tracker-setup** to check the active tracker, role and
 <details>
 <summary><strong>Select a local or shared tracker and verify the connection</strong></summary>
 
-Ask **tracker-setup** to “start the local dashboard”, “show which tracker this session uses” or “connect to https://tracker.example.org with my paired client file at /private/laptop.json”. Both plugins talk to the same core as the dashboard. Changes are visible when you refresh the board. The dashboard can also be disabled while the plugins keep working.
+Ask **tracker-setup** to “start the local dashboard”, “show which tracker this session uses” or “connect to https://tracker.example.org with my paired client file at /private/laptop.json”. Both plugins talk to the same core as the dashboard. The open dashboard listens for updates from other users and agents. The dashboard can also be disabled while the plugins keep working.
 
 Use the following commands in the checkout, or run `bun --no-env-file /path/to/installed/plugin/connect.ts` with the same arguments on a client that only has the plugin.
 
@@ -131,6 +131,9 @@ Use **Compare** to review calls side by side. **Directions** connects projects w
 
 * **Add opportunity** creates a round with a link, category and optional deadline. Change **Priority** or **Status** directly in its cell. Selecting a value saves immediately. Select **Who applies** to edit the applicants and save the list. Open the opportunity title to see the full record, condition, next check or next action. A stale save returns a conflict. Refresh to see the other person’s changes.
 * Use a header funnel to filter its field, including text in eligibility, expected project or previous winners. Status filters match the badge shown, including statuses derived from proposals. A blue funnel marks an active filter. Hiding a column leaves its filter active. Use **Filters** to review the settings or **Reset** to clear them.
+* A **New** dot marks an opportunity added after the upgrade. **Updated** marks later edits to a previously opened or existing call, including comments and proposals. Open the title to clear the dot for your account. Reading an older revision cannot clear a newer one. Existing entries start without dots. The workflow status **New** is independent.
+* The server checks for changes every four seconds. The dashboard briefly highlights changes in visible rows and shows the latest editor when recorded. It waits during text selection, open dialogs and active forms. Reopen a changed record after preserving any drafts. If the connection drops, use **Refresh**.
+* Under **Q&A → Desktop alerts**, choose replies, saved opportunities, comments or all opportunity changes. Preferences apply in this browser. Supported browsers can notify you while the tracker is open in the background.
 * **Saved** opens with all your stars. You can filter them there. Returning to another board tab restores your previous filters. When a filter hides rows, the active tab shows how many match out of its total. **Reset** clears filters and keeps your stars.
 * Status, feedback and comments belong to the team. Open the speech bubble for the discussion. A comment is stored verbatim and cannot be overwritten by an agent.
 * **Due soon** includes today and the next 20 local calendar days. A known timestamp drops off at the cutoff. Date-only calls stay visible for their whole date. Submitted calls move to decision monitoring. Record an explicit outcome to close a submission.

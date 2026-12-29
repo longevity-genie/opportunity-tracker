@@ -323,7 +323,7 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
           minWidth: 115,
           formatter: (c) => {
             const r = c.getRow().getData()
-            return `<div class="stack"><b>${esc(r.title)}</b>${fitWarning(r)}<button class="link ask" data-ask="${esc(r.id)}">Q&amp;A</button>${organiser(r)}<small>${quickChoice(r, "status")} · ${esc(rubric(r))}</small><small class="compact-edit">${quickChoice(r, "priority")} ${quickPeople(r, true)}</small></div>`
+            return `<div class="stack"><b>${esc(r.title)}</b>${unread(r)}${fitWarning(r)}<button class="link ask" data-ask="${esc(r.id)}">Q&amp;A</button>${organiser(r)}<small>${quickChoice(r, "status")} · ${esc(rubric(r))}</small><small class="compact-edit">${quickChoice(r, "priority")} ${quickPeople(r, true)}</small></div>`
           },
         },
         {
@@ -351,7 +351,7 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
           frozen: true,
           formatter: (c) => {
             const r = c.getRow().getData()
-            return `<div class="stack"><b>${esc(r.title)}</b>${fitWarning(r)}<button class="link ask" data-ask="${esc(r.id)}">Q&amp;A</button>${organiser(r)}<small>${[r.location && icon("map-pin") + esc(r.location), r.proposal_count ? r.proposal_count + " proposal" + (r.proposal_count > 1 ? "s" : "") : ""].filter(Boolean).join(" · ")}</small></div>`
+            return `<div class="stack"><b>${esc(r.title)}</b>${unread(r)}${fitWarning(r)}<button class="link ask" data-ask="${esc(r.id)}">Q&amp;A</button>${organiser(r)}<small>${[r.location && icon("map-pin") + esc(r.location), r.proposal_count ? r.proposal_count + " proposal" + (r.proposal_count > 1 ? "s" : "") : ""].filter(Boolean).join(" · ")}</small></div>`
           },
         },
         {
@@ -423,6 +423,11 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
       ]
 }
 let showQA: ReturnType<typeof requestInbox>
+function unread(r: Row) {
+  if (!r.marker) return ""
+  const by = r.activity_by ? " · " + esc(username(r.activity_by)) : ""
+  return `<span class="unread-call" data-kind="${r.marker}">${cap(r.marker)}${by}</span>`
+}
 function makeTable() {
   let mobile = narrow.matches
   table = new Tabulator("#table", {
@@ -498,7 +503,9 @@ function makeTable() {
       (e.target as Element).closest(".quick-choice")
     )
       return
-    else if ((e.target as Element).closest(".stack > b, .comments, [tabulator-field=id]")) {
+    else if (
+      (e.target as Element).closest("[tabulator-field=title] .stack > b, .comments, [tabulator-field=id]")
+    ) {
       const selection = window.getSelection()
       if (selection?.rangeCount && !selection.isCollapsed && selection.containsNode(c.getElement(), true))
         return
@@ -680,6 +687,17 @@ async function openDetail(key: string, focus = false) {
   for (const b of dialog.querySelectorAll<HTMLButtonElement>("[data-jump]"))
     b.onclick = () => $("#" + b.dataset.jump).scrollIntoView()
   if (!dialog.open) dialog.showModal()
+  if (r.marker)
+    run(async () => {
+      await request("/ui/change", { type: "read_opportunity", id: key, activity: r.activity })
+      r.marker = null
+      const row = table.getRow(key)
+      if (row && row.getData().activity === r.activity) {
+        row.getData().marker = null
+        row.getElement().querySelector(".unread-call")?.remove()
+        row.normalizeHeight()
+      }
+    })
   dialog.scrollTop = prev
   if (focus) {
     $("#comment textarea").focus()
@@ -822,8 +840,126 @@ function navigation() {
   }
   paint()
 }
+let pendingBoard: Data | undefined
+let liveId = 0
+function liveUpdate(revision: string) {
+  const serial = ++liveId
+  if (revision === data.revision) return
+  const generation = refreshId
+  run(async () => {
+    let next: Data
+    try {
+      next = await request("/ui/board")
+    } catch (e) {
+      if (serial === liveId)
+        setTimeout(() => {
+          if (serial === liveId) liveUpdate(revision)
+        }, 5000)
+      throw e
+    }
+    if (serial !== liveId || generation !== refreshId || next.revision === data.revision) return
+    const before = new Map((pendingBoard ?? data).rows.map((r) => [r.id, r]))
+    if (document.hidden && "Notification" in window && Notification.permission === "granted") {
+      const enabled = (key: string) => localStorage.getItem("alert-" + key) === "yes"
+      const changes = next.rows.filter((r) => {
+        const old = before.get(r.id)
+        return (
+          old?.activity !== r.activity &&
+          (enabled("all") ||
+            (r.saved && enabled("saved")) ||
+            (enabled("comments") && r.comments > (old?.comments ?? 0)))
+        )
+      })
+      if (changes.length) {
+        try {
+          const n = new Notification(
+            changes.length === 1 ? changes[0].title : changes.length + " opportunity updates",
+            { tag: "tracker-board" },
+          )
+          n.onclick = () => {
+            window.focus()
+            n.close()
+          }
+        } catch {
+          notice("Desktop notifications unavailable")
+        }
+      }
+    }
+    pendingBoard = next
+    if (
+      dialog.open &&
+      !dialog.querySelector(".live-warning") &&
+      data.rows.find((r) => r.id === selected)?.activity !==
+        next.rows.find((r) => r.id === selected)?.activity
+    )
+      dialog
+        .querySelector(".drawer-head")
+        ?.insertAdjacentHTML(
+          "afterend",
+          '<div class="live-warning" role="status">This opportunity changed. Your draft is still here. Reopen the opportunity to see the latest version.</div>',
+        )
+    const editor = document.querySelector("#editor[open]")
+    if (
+      editor &&
+      !editor.querySelector(".live-warning") &&
+      next.rows.some((r) => before.get(r.id)?.activity !== r.activity)
+    )
+      editor.insertAdjacentHTML(
+        "afterbegin",
+        '<div class="live-warning" role="status">The board changed while you were editing. Your draft is still here. Check for changes before saving.</div>',
+      )
+    flushLive()
+  })
+}
+function flushLive() {
+  if (
+    !pendingBoard ||
+    !loaded ||
+    document.querySelector("dialog[open], :popover-open") ||
+    !window.getSelection()?.isCollapsed ||
+    document.activeElement?.closest(
+      "#table select, #filters, #other input, #other textarea, #other select",
+    ) ||
+    [...document.querySelectorAll<HTMLInputElement>("#other input, #other textarea")].some(
+      (el) => el.value && el.type !== "hidden",
+    )
+  )
+    return
+  const before = new Map(data.rows.map((r) => [r.id, r]))
+  const next = pendingBoard
+  const scroller = $("#table .tabulator-tableholder")
+  const left = scroller.scrollLeft,
+    top = scroller.scrollTop
+  const y = window.scrollY
+  applyBoard(next)
+  requestAnimationFrame(() => {
+    if (data !== next) return
+    scroller.scrollLeft = left
+    scroller.scrollTop = top
+    window.scrollTo(window.scrollX, y)
+    for (const row of table.getRows("visible")) {
+      const r = row.getData(),
+        old = before.get(r.id)
+      if (old?.activity === r.activity) continue
+      for (const cell of row.getCells()) {
+        const field = cell.getField()
+        if (field === "title" || !old || JSON.stringify(r[field]) !== JSON.stringify(old[field]))
+          cell.getElement().classList.add("live-change")
+      }
+    }
+  })
+}
+
+let refreshId = 0
 async function refresh() {
-  data = await request("/ui/board")
+  const id = ++refreshId
+  const next = await request("/ui/board")
+  if (id !== refreshId) return
+  applyBoard(next)
+}
+function applyBoard(next: Data) {
+  pendingBoard = undefined
+  data = next
   $("#question-count").textContent = String(data.questions.length)
   $("#zone").textContent = data.audience.timezone.replace("_", " ") + " time"
   $("#team").textContent = $("#workspace-name").textContent = data.audience.title
@@ -887,7 +1023,8 @@ async function init() {
     })
   await refresh()
   makeTable()
-  showQA = requestInbox(request, stamp, notice, async (id) => {
+  setInterval(flushLive, 750)
+  showQA = requestInbox(request, stamp, notice, liveUpdate, async (id) => {
     if (dialog.open) {
       notice("Close the details panel before reloading to keep any unsaved edits.")
       return

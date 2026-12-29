@@ -12,6 +12,7 @@ import {
 } from "../src/opportunity"
 export type Row = Record<string, any>
 export type Data = {
+  revision: string
   today: string
   audience: { title: string; timezone: string }
   rows: Row[]

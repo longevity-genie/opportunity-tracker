@@ -253,11 +253,14 @@ test("v1 migration retains facts, comments and tracking and supports the new fie
     db.close()
     const core = new Tracker(dir, config)
     try {
-      expect(core.get("PRAGMA user_version")?.user_version).toBe(14)
+      expect(core.get("PRAGMA user_version")?.user_version).toBe(15)
+      expect(core.dashboardRows("Ann")[0].marker).toBeNull()
+      core.change("Ben", { type: "comment", id: "round-1", body: "New evidence" })
+      expect(core.dashboardRows("Ann")[0].marker).toBe("updated")
       expect(core.board("Ann")[0]).toMatchObject({
         priority: 2,
         applicants: [],
-        comments: 1,
+        comments: 2,
         benefit: "Credit",
         ai_policy: null,
       })
@@ -269,7 +272,7 @@ test("v1 migration retains facts, comments and tracking and supports the new fie
       })
       expect(core.board("Ann")[0].expected_project).toBe("Compute benchmark")
       expect(core.detail("round-1").notes[0].body).toBe("Keep me")
-      core.change("Ann",{type:"ask_lead",id:"round-1",body:"What changed?"})
+      core.change("Ann", { type: "ask_lead", id: "round-1", body: "What changed?" })
       expect(core.requests()[0].body).toBe("What changed?")
     } finally {
       core.close()
@@ -315,7 +318,8 @@ test("field references finish the cell after attribution and keep the exact sect
 test("Only explicit verbatim lines get the official label and the assessment stays outside", () => {
   const quote = "“Students only <b> & staff.”"
   const note = "Our assessment — Unconfirmed."
-  const eligibility = "Official wording — " + quote + "\n" + note + "\nGuide — Eligibility https://example.org/rules"
+  const eligibility =
+    "Official wording — " + quote + "\n" + note + "\nGuide — Eligibility https://example.org/rules"
   const html = factContent({ eligibility }, "eligibility")
   expect(html).toContain('<span class="official-quote">')
   expect(html).toContain("“Students only &lt;b&gt; &amp; staff.”")
@@ -323,4 +327,29 @@ test("Only explicit verbatim lines get the official label and the assessment sta
   expect(html).toContain('href="https://example.org/rules"')
   for (const text of [note, quote, "Official wording — Unquoted", "Official wording — “Incomplete"])
     expect(factContent({ eligibility: text }, "eligibility")).not.toContain("official-quote")
+})
+
+test("read markers follow accounts, preserve unseen revisions and ignore bookmarks", () => {
+  using f = fixture()
+  const c = f.core
+  c.manual(round, "agent")
+  const row = (who: string) => c.dashboardRows(who).find((r) => r.id === round.id)!
+  const first = row("A#1")
+  expect(first.marker).toBe("new")
+  const read = { type: "read_opportunity" as const, id: round.id, activity: first.activity }
+  c.change("A#1", read)
+  expect(row("Renamed#1").marker).toBeNull()
+  c.change("B#2", { type: "bookmark", id: round.id, saved: true })
+  expect(row("A#1").marker).toBeNull()
+  c.change("B#2", { type: "comment", id: round.id, body: "A new condition" })
+  expect(row("A#1").marker).toBe("updated")
+  expect(row("A#1").activity_by).toBe("B#2")
+  expect(row("C#3").marker).toBe("new")
+  expect(() => c.change("A#1", read)).toThrow(/changed/i)
+  const current = row("A#1")
+  c.change("A#1", { ...read, activity: current.activity })
+  expect(row("A#1").marker).toBeNull()
+  c.change("B#2", { type: "details", id: round.id, version: current.version, fields: { scope: "Revised" } })
+  expect(row("A#1").marker).toBe("updated")
+  expect(row("A#1").activity_by).toBe("B#2")
 })

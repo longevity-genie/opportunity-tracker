@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- Schema 15 (0.10.0) adds per-account read markers and live dashboard updates. Opening an opportunity acknowledges the displayed revision. Existing calls start read. The dashboard preserves active drafts, warns about parallel edits and offers desktop alert settings.
+
 - The board and details highlight explicitly marked official quotations separately from the team’s assessment. Search instructions ask for direct evidence of decisive rules.
 
 - Search, import, update and the dashboard research prompt now ask what a credit offer pays for, how to use it and which charges remain.

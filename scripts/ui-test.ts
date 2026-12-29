@@ -135,6 +135,29 @@ try {
     assert.equal(await organiser.innerText(), sample.link)
   }
   await checkEvidence()
+  const marker = sampleRow.locator(".unread-call")
+  assert.equal(await marker.count(), 1)
+  assert((await marker.innerText()).includes("New"))
+  await sampleRow.locator("[tabulator-field=title] .stack > b").click()
+  await wait("#drawer[open]")
+  await marker.waitFor({ state: "detached" })
+  await page.fill("#comment textarea", "Unsent review")
+  core.change("Colleague", {
+    type: "details",
+    id: sample.id,
+    version: core.board("local").find((r) => r.id === sample.id)!.version,
+    fields: { scope: "Eligibility revised." },
+  })
+  await page.locator("#drawer .live-warning").waitFor({ timeout: 10000 })
+  assert.equal(await page.inputValue("#comment textarea"), "Unsent review")
+  await page.keyboard.press("Escape")
+  await marker.waitFor({ timeout: 10000 })
+  assert((await marker.innerText()).includes("Updated"))
+  assert((await marker.innerText()).includes("Colleague"))
+  await sampleRow.locator("[tabulator-field=title] .stack > b").click()
+  await wait('#drawer:has-text("Eligibility revised.")')
+  await marker.waitFor({ state: "detached" })
+  await page.keyboard.press("Escape")
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: cfg.origin })
   const benefitText = sampleRow.locator("[tabulator-field=benefit] .research")
   await benefitText.scrollIntoViewIfNeeded()
@@ -652,6 +675,35 @@ try {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.screenshot({ path: join(process.env.SHOTS, "applications-phone.png") })
   }
+  await page.setViewportSize({ width: 1440, height: 940 })
+  await page.reload()
+  await wait(".tabulator-row")
+  const incoming = "Collaborative review fund"
+  await page.fill("#query", incoming)
+  const other = await browser.newPage()
+  await other.goto(cfg.origin)
+  await other.click("#add")
+  await other.fill("#new-form [name=title]", incoming)
+  await other.fill("#new-form [name=link]", "https://example.org/collaborative")
+  await other.click("#new-form .primary")
+  await other.locator("#drawer[open]").waitFor({ timeout: 8000 })
+  const incomingRow = page.locator(".tabulator-row").filter({ hasText: incoming })
+  // Both tabs share a login. Opening on either clears the marker everywhere.
+  await incomingRow.waitFor({ timeout: 10000 })
+  await incomingRow.locator(".unread-call").waitFor({ state: "detached", timeout: 10000 })
+  assert.equal(await page.inputValue("#query"), incoming)
+  await other.close()
+  core.change("Colleague", {
+    type: "add",
+    title: incoming + " II",
+    link: "https://example.org/next",
+    rubric: sample.rubrics[0],
+  })
+  await page
+    .locator('.tabulator-row:has-text("Collaborative review fund II") .unread-call[data-kind="new"]')
+    .waitFor({ timeout: 10000 })
+  assert.equal(await page.inputValue("#query"), incoming)
+  assert.deepEqual(errors, [])
   console.log("Chrome passed desktop and mobile dashboard checks")
 } catch (e) {
   console.error(

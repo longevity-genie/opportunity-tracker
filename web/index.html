@@ -123,7 +123,14 @@
         <button id="qa-close" aria-label="Close Q&A">Close</button>
       </div>
       <small>Connecting to live replies…</small>
-      <button id="qa-alerts">Enable desktop alerts</button>
+      <details class="alert-settings">
+        <summary>Desktop alerts while this tab is in the background</summary>
+        <button id="qa-alerts">Enable desktop alerts</button>
+        <label><input type="checkbox" data-alert="qa" /> Q&amp;A replies</label>
+        <label><input type="checkbox" data-alert="saved" /> Saved opportunities</label>
+        <label><input type="checkbox" data-alert="comments" /> New comments</label>
+        <label><input type="checkbox" data-alert="all" /> All new and updated opportunities</label>
+      </details>
       <form id="ask-lead">
         <label
           >Ask the lead a question or request a correction

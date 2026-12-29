@@ -260,6 +260,7 @@ export const mutation = z.discriminatedUnion("type", [
       .max(6000)
       .refine((s) => !!s.trim()),
   }),
+  z.strictObject({ type: z.literal("read_opportunity"), id, activity: z.int().positive() }),
   z.strictObject({ type: z.literal("bookmark"), id, saved: z.boolean() }),
   z.strictObject({
     type: z.literal("track"),

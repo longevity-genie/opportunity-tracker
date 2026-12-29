@@ -183,7 +183,7 @@ test("a version 4 database keeps its import batches and their approval on upgrad
     db.close()
     const core = new Tracker(dir, config)
     try {
-      expect(core.get("PRAGMA user_version")!.user_version).toBe(14)
+      expect(core.get("PRAGMA user_version")!.user_version).toBe(15)
       expect(
         core.all("SELECT id,client,kind,placements,records,digest,question_id FROM import_batch"),
       ).toEqual([

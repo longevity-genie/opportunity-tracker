@@ -43,7 +43,8 @@ export function handler(core: Tracker, auth: Auth, demo = false) {
         let timer: ReturnType<typeof setInterval>
         const stream = new ReadableStream({
           start(controller) {
-            let previous = ""
+            let previous = "",
+              board = ""
             const tick = () => {
               if (req.signal.aborted || auth.user(req) !== user) {
                 clearInterval(timer)
@@ -55,6 +56,11 @@ export function handler(core: Tracker, auth: Auth, demo = false) {
                   "SELECT count(*) AS n,count(answered) AS answers,count(read_at) AS seen FROM lead_request",
                 ),
               )
+              const current = core.dashboardRevision(user)
+              if (current !== board) {
+                controller.enqueue(new TextEncoder().encode("event: board\ndata: " + current + "\n\n"))
+                board = current
+              }
               controller.enqueue(
                 new TextEncoder().encode(revision === previous ? ": keepalive\n\n" : "data: refresh\n\n"),
               )
@@ -88,7 +94,8 @@ export function handler(core: Tracker, auth: Auth, demo = false) {
           proposals: core.proposals(),
           today: core.today(),
           rubrics: core.config.rubrics,
-          rows: core.board(user),
+          revision: core.dashboardRevision(user),
+          rows: core.dashboardRows(user),
           questions: core.all(
             "SELECT q.*,r.candidates AS import_candidates FROM open_question q LEFT JOIN import_review r ON r.question_id=q.id ORDER BY q.created DESC",
           ),
