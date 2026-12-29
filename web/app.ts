@@ -57,6 +57,7 @@ import {
   ExternalLink,
   ArrowRight,
   Trash,
+  RotateCcw,
   Ban,
 } from "lucide"
 const icons = {
@@ -90,6 +91,7 @@ const icons = {
   ExternalLink,
   ArrowRight,
   Trash,
+  RotateCcw,
   Ban,
 }
 const paint = () => createIcons({ icons, attrs: { "aria-hidden": "true", "stroke-width": 1.8 } })
@@ -161,6 +163,32 @@ function deadline(r: Row) {
 function star(r: Row) {
   const action = r.saved ? "Unsave" : "Save"
   return `<button class="icon star ${r.saved ? "saved" : ""}" aria-pressed="${r.saved}" aria-label="${action} ${esc(r.title)}" title="${action}">${icon("star")}</button>`
+}
+const removed = (r: Row) => ["passed", "excluded"].includes(r.status)
+const removable = (r: Row) =>
+  ["new", "conditional", "applying"].includes(r.call_status ?? r.status) &&
+  ["new", "conditional", "applying"].includes(r.status)
+function rowActions(r: Row) {
+  const button = removed(r)
+    ? `<button class="restore-call" aria-label="Restore ${esc(r.title)}" title="Restore to the board">${icon("rotate-ccw")}Restore</button>`
+    : removable(r)
+      ? `<button class="icon remove-call" aria-label="Remove ${esc(r.title)}" title="Move to Removed">${icon("trash")}</button>`
+      : ""
+  return `<div class="row-actions">${star(r)}${button}</div>`
+}
+async function toggleRemoved(r: Row, inDrawer = false) {
+  const restore = removed(r)
+  if (!restore && !removable(r)) return
+  const reason = restore
+    ? ""
+    : prompt(`Move “${r.title}” to Removed for the team? Enter an optional reason.`, r.declined_reason ?? "")
+  if (reason === null) return
+  await tracking(
+    r,
+    restore ? { status: "new" } : { status: "excluded", declined_reason: reason.trim() || null },
+  )
+  if (inDrawer) await openDetail(r.id)
+  notice(restore ? "Restored" : "Moved to Removed")
 }
 function fitWarning(r: Row) {
   if (r.fit !== "not_eligible") return ""
@@ -311,10 +339,10 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
         {
           title: "",
           field: "saved",
-          width: 40,
+          width: 54,
           headerSort: false,
           hozAlign: "center",
-          formatter: (c) => star(c.getRow().getData()),
+          formatter: (c) => rowActions(c.getRow().getData()),
         },
         {
           title: "Opportunity",
@@ -337,11 +365,11 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
         {
           title: "",
           field: "saved",
-          width: 44,
+          width: 56,
           frozen: true,
           headerSort: false,
           hozAlign: "center",
-          formatter: (c) => star(c.getRow().getData()),
+          formatter: (c) => rowActions(c.getRow().getData()),
         },
         {
           title: "Opportunity",
@@ -492,8 +520,11 @@ function makeTable() {
   table.on("cellClick", (e: UIEvent, c: CellComponent) => {
     if ((e.target as Element).closest("a,[data-ask]")) return
     const r = c.getRow().getData()
-    if (c.getField() === "saved") run(() => change({ type: "bookmark", id: r.id, saved: !r.saved }))
-    else if (c.getField() === "applicants" || (e.target as Element).closest(".quick-people")) {
+    if (c.getField() === "saved") {
+      const target = e.target as Element
+      if (target.closest(".remove-call, .restore-call")) run(() => toggleRemoved(r))
+      else if (target.closest(".star")) run(() => change({ type: "bookmark", id: r.id, saved: !r.saved }))
+    } else if (c.getField() === "applicants" || (e.target as Element).closest(".quick-people")) {
       e.preventDefault()
       assignApplicants(c.getElement().querySelector<HTMLButtonElement>(".quick-people")!, data, r, (patch) =>
         tracking(r, patch),
@@ -569,10 +600,10 @@ async function openDetail(key: string, focus = false) {
    .map((a) => `<p class="soon">${cap(a.kind)} · ${stamp(a.fired)}</p>`)
    .join("")}
  <div class="quick-actions"><button data-ask="${esc(key)}">Q&amp;A</button><button data-jump="track">Who applies</button><button data-jump="proposals">Proposals (${data.proposals.filter((p) => p.opportunity_id === r.id).length})</button><button data-jump="discussion">Comments (${r.comments})</button><button id="copy-prompt" title="A prompt to research this call further in Claude or ChatGPT">Copy research prompt</button>${
-   ["passed", "excluded"].includes(r.status)
-     ? `<button id="restore">Restore</button>`
-     : ["new", "conditional", "applying"].includes(r.status)
-       ? `<button id="exclude">${icon("ban")}Exclude…</button>`
+   removed(r)
+     ? `<button id="restore">${icon("rotate-ccw")}Restore</button>`
+     : removable(r)
+       ? `<button id="exclude">${icon("trash")}Remove…</button>`
        : ""
  }</div>
  ${r.declined_reason && ["passed", "excluded"].includes(r.status) ? `<p class="excluded-why"><b>Excluded:</b> ${esc(r.declined_reason)}</p>` : ""}
@@ -619,33 +650,8 @@ async function openDetail(key: string, focus = false) {
   }
   const exclude = dialog.querySelector<HTMLButtonElement>("#exclude"),
     restore = dialog.querySelector<HTMLButtonElement>("#restore")
-  if (exclude)
-    exclude.onclick = async () => {
-      const why = prompt(
-        "Why exclude it? (kept with the call, and used to spot similar ones)",
-        r.declined_reason ?? "",
-      )
-      if (why === null) return
-      try {
-        await change({
-          type: "track",
-          id: key,
-          revision: r.revision,
-          status: "excluded",
-          declined_reason: why.trim() || null,
-        })
-      } catch (e) {
-        return notice((e as Error).message)
-      }
-      notice("Moved to Removed")
-      await openDetail(key)
-    }
-  if (restore)
-    restore.onclick = async () => {
-      await change({ type: "track", id: key, revision: r.revision, status: "new" })
-      await openDetail(key)
-      notice("Restored")
-    }
+  const moveButton = exclude ?? restore
+  if (moveButton) moveButton.onclick = () => run(() => toggleRemoved(r, true))
   $("#categories").onsubmit = async (e: Event) => {
     e.preventDefault()
     const rubrics = [...dialog.querySelectorAll<HTMLInputElement>("#categories input:checked")].map(
