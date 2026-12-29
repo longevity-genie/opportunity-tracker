@@ -1,3 +1,4 @@
+import { landing, invitePanel } from "./access"
 import { requestInbox } from "./requests"
 import { factKeys, facts, applicantLabel, pendingStage, type Applicant } from "../src/opportunity"
 import {
@@ -134,7 +135,8 @@ const search = $<HTMLInputElement>("#query"),
   status = $<HTMLSelectElement>("#status"),
   category = $<HTMLSelectElement>("#rubric")
 const filters = $<HTMLFormElement>("#filters")
-let comparing = false
+let comparing = false,
+  guest = false
 const rubric = (r: Row) =>
   r.rubrics.map((id: string) => data.rubrics.find((x) => x.id === id)?.title ?? id).join(", ")
 const dateText = (s: string) =>
@@ -169,6 +171,7 @@ const removable = (r: Row) =>
   ["new", "conditional", "applying"].includes(r.call_status ?? r.status) &&
   ["new", "conditional", "applying"].includes(r.status)
 function rowActions(r: Row) {
+  if (guest) return star(r)
   const button = removed(r)
     ? `<button class="restore-call" aria-label="Restore ${esc(r.title)}" title="Restore to the board">${icon("rotate-ccw")}Restore</button>`
     : removable(r)
@@ -298,6 +301,7 @@ function tracking(r: Row, patch: Row) {
   return change({ type: "track", id: r.id, revision: r.revision, status: r.status, ...patch })
 }
 function quickChoice(r: Row, key: "priority" | "status") {
+  if (guest) return key === "priority" ? priority(r.priority) : badge(r)
   const rank = key === "priority"
   const choices = rank
     ? levels(r.priority)
@@ -310,6 +314,7 @@ function quickChoice(r: Row, key: "priority" | "status") {
   return `<span class="quick-choice"><span aria-hidden="true">${rank ? priority(r.priority) : badge(r)}</span>${icon("chevron-down")}<select aria-label="${cap(key)} for ${esc(r.title)}" data-tracking="${key}" data-row="${esc(r.id)}">${choices}</select></span>`
 }
 function quickPeople(r: Row, compact = false) {
+  if (guest) return ""
   const a: Applicant[] = r.applicants
   const label = a.length ? names(a) : "Unassigned"
   const kinds = [...new Set(a.map((x) => cap(x.kind)))].join(", ")
@@ -526,6 +531,7 @@ function makeTable() {
       else if (target.closest(".star")) run(() => change({ type: "bookmark", id: r.id, saved: !r.saved }))
     } else if (c.getField() === "applicants" || (e.target as Element).closest(".quick-people")) {
       e.preventDefault()
+      if (guest) return
       assignApplicants(c.getElement().querySelector<HTMLButtonElement>(".quick-people")!, data, r, (patch) =>
         tracking(r, patch),
       )
@@ -706,7 +712,7 @@ async function openDetail(key: string, focus = false) {
     })
   dialog.scrollTop = prev
   if (focus) {
-    $("#comment textarea").focus()
+    if (!document.body.classList.contains("viewer")) $("#comment textarea").focus()
     $("#comment").scrollIntoView({ block: "center" })
   }
   $(".drawer-head .star").onclick = () =>
@@ -1012,13 +1018,23 @@ function switchView(next: string) {
 }
 async function init() {
   paint()
+  if (await landing(request)) return
   const session = await request("/ui/session")
   if (!session.user) {
     $("#login").hidden = false
     return
   }
+  if (session.role === "admin") invitePanel(request)
+  guest = ["viewer", "commenter"].includes(session.role)
+  if (guest) document.body.classList.add("guest", session.role)
   $("#workspace").hidden = false
-  $("#mode").textContent = session.demo ? "Local demo" : session.mode === "split" ? "Connected" : "Local only"
+  $("#mode").textContent = guest
+    ? cap(session.role)
+    : session.demo
+      ? "Local demo"
+      : session.mode === "split"
+        ? "Connected"
+        : "Local only"
   $("#avatar").textContent = username(session.user).slice(0, 2).toUpperCase()
   $("#user").textContent = session.github ? "@" + username(session.user) : "Local user"
   $("#logout").hidden = !session.github
@@ -1030,14 +1046,25 @@ async function init() {
   await refresh()
   makeTable()
   setInterval(flushLive, 750)
-  showQA = requestInbox(request, stamp, notice, liveUpdate, async (id) => {
-    if (dialog.open) {
-      notice("Close the details panel before reloading to keep any unsaved edits.")
-      return
+  if (guest) {
+    const events = new EventSource("/ui/request-events")
+    events.addEventListener("board", (e) => liveUpdate(e.data))
+    events.onerror = () => {
+      request("/ui/session")
+        .then((s) => {
+          if (!s.user) location.reload()
+        })
+        .catch(() => notice("Live updates disconnected"))
     }
-    await refresh()
-    await openDetail(id)
-  })
+  } else
+    showQA = requestInbox(request, stamp, notice, liveUpdate, async (id) => {
+      if (dialog.open) {
+        notice("Close the details panel before reloading to keep any unsaved edits.")
+        return
+      }
+      await refresh()
+      await openDetail(id)
+    })
   $("#table").addEventListener("change", (e) => {
     const input = e.target
     if (!(input instanceof HTMLSelectElement) || !input.dataset.tracking) return
@@ -1137,6 +1164,7 @@ async function init() {
   document.addEventListener("keydown", (e) => {
     if (
       page !== "board" ||
+      $<HTMLDialogElement>("#access").open ||
       $<HTMLDialogElement>("#qa").open ||
       document.querySelector(".table-popover:popover-open") ||
       comparing ||

@@ -1972,3 +1972,49 @@ label.inline input {
 .row-actions .restore-call:hover {
   background: #e8efff;
 }
+#invite {
+  color: #2044bd;
+  border-color: #bccbff;
+}
+#access {
+  width: min(94vw, 540px);
+  padding: 24px;
+}
+#access h2 {
+  margin: 0;
+}
+#access form,
+#invite-result:not([hidden]) {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0;
+}
+#access p {
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 0;
+}
+#access [role="status"] {
+  color: #284daa;
+}
+#collaborators .line {
+  padding: 10px 0;
+  border-top: 1px solid #e1e6f3;
+}
+#collaborators {
+  margin-bottom: 16px;
+}
+.guest nav button:not([data-page="board"]),
+.guest #export,
+.guest #add,
+.guest [data-ask],
+.guest .quick-actions,
+.guest #edit-details,
+.guest #track,
+.guest #proposals,
+.guest #drawer details,
+.viewer #comment,
+.viewer .comments.icon,
+.guest #table [tabulator-field="applicants"] {
+  display: none !important;
+}

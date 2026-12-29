@@ -720,6 +720,67 @@ try {
     .waitFor({ timeout: 10000 })
   assert.equal(await page.inputValue("#query"), incoming)
   assert.deepEqual(errors, [])
+  // Two isolated sessions and a synthetic GitHub identity provider.
+  await page.goto("about:blank")
+  const oauth = settings({
+    PORT: String(server.port),
+    TRACKER_DASHBOARD: "1",
+    GITHUB_CLIENT_ID: "test",
+    GITHUB_CLIENT_SECRET: "test",
+    GITHUB_USER_IDS: "53",
+  })
+  let identity = 53
+  server.reload({
+    fetch: handler(
+      core,
+      new Auth(oauth, async (url) =>
+        url.includes("access_token")
+          ? Response.json({ access_token: "test" })
+          : url.includes("/users/")
+            ? Response.json({ login: "reader", id: 202, type: "User" })
+            : Response.json({ login: identity === 53 ? "owner" : "reader", id: identity }),
+      ),
+    ),
+  })
+  const adminPage = await browser.newPage()
+  const startLogin = await adminPage.request.get(cfg.origin + "/auth/github", { maxRedirects: 0 })
+  const loginState = new URL(startLogin.headers().location).searchParams.get("state")
+  await adminPage.goto(cfg.origin + "/auth/callback?code=ok&state=" + loginState)
+  await adminPage.locator(".tabulator-row").first().waitFor()
+  assert.equal(await adminPage.locator("#invite").count(), 1)
+  await adminPage.click("#invite")
+  await adminPage.fill("#invite-login", "reader")
+  await adminPage.selectOption("#invite-role", "commenter")
+  await adminPage.click("#invite-form .primary")
+  await adminPage.locator("#invite-url").waitFor()
+  const guestPage = await browser.newPage()
+  const guestErrors: string[] = []
+  guestPage.on("pageerror", (e) => guestErrors.push(e.message))
+  guestPage.setDefaultTimeout(5000)
+  identity = 202
+  await guestPage.route("https://github.com/login/oauth/authorize**", (route) => {
+    const state = new URL(route.request().url()).searchParams.get("state")
+    return route.fulfill({
+      status: 302,
+      headers: { location: cfg.origin + "/auth/callback?code=ok&state=" + state },
+    })
+  })
+  await guestPage.goto(await adminPage.inputValue("#invite-url"))
+  await guestPage.click("#accept-invite")
+  await guestPage.locator(".tabulator-row [tabulator-field=title] b").first().click()
+  assert.equal(
+    await guestPage.locator("#invite:visible,#add:visible,#track:visible,#edit-details:visible").count(),
+    0,
+  )
+  await guestPage.fill("#comment textarea", "Shared review")
+  await guestPage.click("#comment button")
+  await guestPage.locator('.note p:text("Shared review")').waitFor()
+  await adminPage.click("[data-revoke]")
+  await adminPage.click("[data-revoke][data-confirm]")
+  await adminPage.locator("[data-revoke]").waitFor({ state: "detached" })
+  assert.equal((await guestPage.request.get(cfg.origin + "/ui/board")).status(), 401)
+  assert.deepEqual(errors, [])
+  assert.deepEqual(guestErrors, [])
   console.log("Chrome passed desktop and mobile dashboard checks")
 } catch (e) {
   console.error(

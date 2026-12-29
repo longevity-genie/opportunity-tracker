@@ -51,7 +51,7 @@ function maintain() {
   }
 }
 maintain()
-const auth = new Auth(cfg, fetch, () => core.teamGithubLogins(), join(core.folder, "sessions.json"))
+const auth = new Auth(cfg, fetch, join(core.folder, "sessions.json"))
 const timer = setInterval(() => {
   try {
     auth.cleanup()

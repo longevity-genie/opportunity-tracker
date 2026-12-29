@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- Schema 16 (0.11.0) adds account-bound invitations for viewers, commenters and editors. Configured GitHub IDs can revoke access. Existing linked members retain editor access on upgrade. Adding a contact no longer grants access.
+
 - Active rows have a remove button below the star. Removed rows have a labeled Restore button in the same position, including on mobile.
 
 - Schema 15 (0.10.0) adds per-account read markers and live dashboard updates. Opening an opportunity acknowledges the displayed revision. Existing calls start read. The dashboard preserves active drafts, warns about parallel edits and offers desktop alert settings.

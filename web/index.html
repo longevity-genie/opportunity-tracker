@@ -43,6 +43,7 @@
             ><button data-page="sources"><i data-lucide="radio"></i>Sources</button>
           </nav>
           <div class="account">
+            <button id="invite" hidden>Invite</button>
             <span id="mode"></span>
             <details id="account">
               <summary id="avatar"></summary>
@@ -117,6 +118,35 @@
         <section id="other" hidden></section>
       </main>
     </div>
+    <dialog id="access" aria-labelledby="access-title">
+      <div class="line">
+        <h2 id="access-title">Invite collaborators</h2>
+        <button id="close-access">Close</button>
+      </div>
+      <form id="invite-form">
+        <label>GitHub username<input id="invite-login" required maxlength="40" autocomplete="off" /></label>
+        <label
+          >Access<select id="invite-role">
+            <option value="viewer">Viewer</option>
+            <option value="commenter">Commenter</option>
+            <option value="editor">Editor</option>
+          </select></label
+        >
+        <p></p>
+        <button class="primary">Create invitation link</button>
+      </form>
+      <div id="invite-result" hidden>
+        <label>Share this link with the named account<input readonly id="invite-url" /></label>
+        <button id="copy-invite">Copy link</button>
+        <small
+          >Single use, expires in seven days. Copy before closing. Accepted access lasts until revoked.</small
+        >
+      </div>
+      <div role="status"></div>
+      <h3>Collaborators and pending invites</h3>
+      <div id="collaborators"></div>
+      <small>Server administrators are managed in server settings.</small>
+    </dialog>
     <dialog id="qa" aria-labelledby="qa-title">
       <div class="line">
         <h2 id="qa-title">Team Q&amp;A</h2>

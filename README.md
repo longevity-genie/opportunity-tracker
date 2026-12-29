@@ -202,14 +202,29 @@ To fold a second record of one round into the record to keep, or to replace a ca
 
 ## Shared server with GitHub sign-in
 
-The server needs HTTPS, a private data directory and a separate pairing file for each worker. The dashboard requires a GitHub OAuth app and an initial list of numeric GitHub user IDs. **Adding a GitHub profile link to a person in Teams also lets that account sign in and edit the board.**
+The server needs HTTPS, a private data directory and a separate pairing file for each worker. The dashboard requires a GitHub OAuth app and an initial list of numeric GitHub user IDs. Only the numeric IDs in `GITHUB_USER_IDS` manage invitations. A GitHub profile added to Teams is contact information. On upgrade, members with existing GitHub links keep editor access until their link is removed or their access is revoked.
+
+### Invite a collaborator
+
+Choose **Invite** next to your avatar, enter a GitHub username and choose a role. Copy the link before closing the panel and send it privately. The recipient checks their role and accepts with GitHub. Each invitation is tied to the numeric account ID, expires after seven days and works once. Accepted access continues until revoked. Use **Invite → Revoke** to cancel a link or remove access. To change roles, revoke and invite again.
+
+| Role | Access |
+| --- | --- |
+| Viewer | All opportunity rows, including removed calls, and all their comments. Private stars and read markers. |
+| Commenter | Viewer access plus posting comments as themselves. |
+| Editor | Full workspace including proposals, team directory, sources, exports and editing. |
+| Administrator | Editor access plus invitations and revocation. Managed in server settings. |
+
+Check existing comments before inviting external collaborators. Every comment is shared with all roles. Viewer and Commenter have no access to the application register, directory, source history, internal Q&A or exports. Worker access uses separate credentials.
+
+### Server setup
 
 <details>
 <summary><strong>Deploy the server, configure GitHub and pair workers</strong></summary>
 
 1. Install the core and its locked dependencies on the server. Place it behind an HTTPS reverse proxy that preserves the original Host. [Caddyfile](deploy/Caddyfile) is an example. Keep the Bun listener private. The public origin has no path prefix.
 2. Run `bun run pair https://tracker.example.org laptop` in the checkout. Add further space-separated client names if needed. The command writes a new private directory under `.data/`. Use its **clients.json** as the server hash list. Install **server.json** as the server agent’s client.json and **laptop.json** as that laptop’s client.json. Transfer only the matching file to each worker. Keep the originals private and remove redundant token copies after provisioning. To revoke access, remove that name from clients.json and restart the core.
-3. For the dashboard, register a [GitHub OAuth app](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps) for this tracker. Set its homepage to `https://tracker.example.org` and its authorization callback to `https://tracker.example.org/auth/callback`. Use the numeric GitHub account IDs of the people on the team. A single core is one team. Every allowed member can read and edit that team’s board.
+3. For the dashboard, register a [GitHub OAuth app](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps) for this tracker. Set its homepage to `https://tracker.example.org` and its authorization callback to `https://tracker.example.org/auth/callback`. Use the numeric GitHub account IDs of trusted administrators. A single core is one team.
 4. Copy [.env.example](.env.example) to a private `.env` in the core checkout or a protected service environment file. Set the following values for a shared dashboard. Keep secrets out of the repo and the agent working directory.
 
 ```dotenv

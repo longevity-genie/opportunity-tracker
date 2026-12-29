@@ -1,3 +1,4 @@
+import { access, admit, manage, pending, sharedBoard } from "./access"
 import { join } from "node:path"
 import { searchHistory } from "./searches"
 import { Auth } from "./auth"
@@ -32,11 +33,60 @@ export function handler(core: Tracker, auth: Auth, demo = false) {
       return new Response(asset)
     }
     if (get && p === "/auth/github") return auth.start()
-    if (get && p === "/auth/callback") return auth.callback(req)
-    const user = auth.user(req)
-    if (get && p === "/ui/session") return Response.json({ user, mode: cfg.mode, demo, github: cfg.oauth })
+    if (get && p === "/auth/callback")
+      return auth.callback(req, (user, token) => admit(core, auth, user, token))
+    if (req.method === "POST")
+      check(
+        req.headers.get("origin") === cfg.origin &&
+          req.headers.get("content-type")?.split(";")[0] === "application/json",
+        "Same-origin JSON required",
+        403,
+      )
+    if (req.method === "POST" && cfg.oauth && (p === "/auth/accept" || p === "/auth/invitation")) {
+      const { digest, grant } = pending(core, await req.json().catch(() => null))
+      if (p === "/auth/invitation") return Response.json(grant)
+      const redirect = auth.start(digest)
+      return Response.json(
+        { location: redirect.headers.get("location") },
+        { headers: { "set-cookie": redirect.headers.get("set-cookie")! } },
+      )
+    }
+    const identity = auth.user(req)
+    const role = access(core, auth, identity)
+    const user = role ? identity : null
+    const guest = role === "viewer" || role === "commenter"
+    if (get && p === "/ui/session")
+      return Response.json({ user, role, mode: cfg.mode, demo, github: cfg.oauth })
     check(user, "Sign in to continue", 401)
+    if (p === "/ui/access") {
+      check(role === "admin", "Administrator access required", 403)
+      if (get)
+        return Response.json(
+          core.all("SELECT id,login,role,expires,accepted,legacy FROM collaborator ORDER BY login"),
+        )
+      if (req.method === "POST") return manage(core, auth, user, await req.json().catch(() => null))
+    }
     if (get) {
+      if (guest) {
+        if (p === "/ui/board") return Response.json(sharedBoard(core, user))
+        if (p === "/ui/detail") {
+          const key = id.safeParse(u.searchParams.get("id"))
+          check(
+            key.success && core.get("SELECT id FROM opportunity WHERE id=? AND state='confirmed'", key.data),
+            "Unknown opportunity",
+            404,
+          )
+          return Response.json({
+            notes: core
+              .all("SELECT author,body,created FROM note WHERE opportunity_id=? ORDER BY id", key.data)
+              .map((n) => ({ ...n, author: n.author.split("#")[0] })),
+            versions: [],
+            outcomes: [],
+            submissions: [],
+          })
+        }
+        check(p === "/ui/request-events", "Editor access required", 403)
+      }
       if (p === "/ui/requests") return Response.json(core.requests(user))
       if (p === "/ui/request-events") {
         // Only send invalidations. Each read of the actual thread requires a current dashboard session.
@@ -46,16 +96,18 @@ export function handler(core: Tracker, auth: Auth, demo = false) {
             let previous = "",
               board = ""
             const tick = () => {
-              if (req.signal.aborted || auth.user(req) !== user) {
+              if (req.signal.aborted || auth.user(req) !== user || access(core, auth, user) !== role) {
                 clearInterval(timer)
                 controller.close()
                 return
               }
-              const revision = JSON.stringify(
-                core.get(
-                  "SELECT count(*) AS n,count(answered) AS answers,count(read_at) AS seen FROM lead_request",
-                ),
-              )
+              const revision = guest
+                ? ""
+                : JSON.stringify(
+                    core.get(
+                      "SELECT count(*) AS n,count(answered) AS answers,count(read_at) AS seen FROM lead_request",
+                    ),
+                  )
               const current = core.dashboardRevision(user)
               if (current !== board) {
                 controller.enqueue(new TextEncoder().encode("event: board\ndata: " + current + "\n\n"))
@@ -119,16 +171,18 @@ export function handler(core: Tracker, auth: Auth, demo = false) {
         })
       }
     } else if (req.method === "POST") {
-      check(
-        req.headers.get("origin") === cfg.origin &&
-          req.headers.get("content-type")?.split(";")[0] === "application/json",
-        "Same-origin JSON required",
-        403,
-      )
       if (p === "/auth/logout") return auth.logout(req)
       if (p === "/ui/change") {
         const parsed = mutation.safeParse(await req.json().catch(() => null))
         check(parsed.success, parsed.error?.issues[0]?.message ?? "Invalid request")
+        if (guest)
+          check(
+            ["bookmark", "read_opportunity"].includes(parsed.data.type) ||
+              (role === "commenter" && parsed.data.type === "comment"),
+            "You do not have permission to change this record.",
+            403,
+          )
+        check(access(core, auth, user) === role, "Access changed. Sign in again.", 403)
         const key = core.atomic(() => {
           if (parsed.data.type === "check_source") return core.trigger(parsed.data.source_id)
           const key = core.change(user, parsed.data)

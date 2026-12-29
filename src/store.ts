@@ -40,7 +40,7 @@ export class Store {
     this.team = config.audience.id
     this.db.exec("PRAGMA foreign_keys=ON")
     const version = this.get("PRAGMA user_version")!.user_version
-    const latest = 15
+    const latest = 16
     check(version >= 0 && version <= latest, "Unsupported database version")
     if (version < latest)
       this.atomic(() => {
@@ -48,6 +48,13 @@ export class Store {
         for (let v = Math.max(version, 1) + 1; v <= latest; v++)
           this.db.exec(
             readFileSync(join(import.meta.dir, "migrations/" + String(v).padStart(3, "0") + ".sql"), "utf8"),
+          )
+        for (const login of this.teamGithubLogins())
+          this.run(
+            "INSERT INTO collaborator(id,login,role,accepted,legacy) VALUES(?,?, 'editor',?,1)",
+            crypto.randomUUID(),
+            login,
+            this.now(),
           )
         this.db.exec("PRAGMA user_version=" + latest)
       })
@@ -676,6 +683,11 @@ export class Store {
             r.ident,
           )
         }
+    }
+    if (old) {
+      const members = this.teamGithubLogins()
+      for (const row of this.all("SELECT id,login FROM collaborator WHERE legacy=1"))
+        if (!members.has(row.login)) this.run("DELETE FROM collaborator WHERE id=?", row.id)
     }
     return id
   }

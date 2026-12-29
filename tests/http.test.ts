@@ -184,15 +184,12 @@ test("server plugin previews and applies a direct list patch, browser tokens can
   expect(applied.result.isError).toBeFalsy()
   expect(f.core.board("Member")[0]).toMatchObject({ ...patch.fields, benefit: "Grant" })
 })
-test("a person on the team page with a GitHub link may sign in; removing the link ends that", async () => {
+test("new GitHub links cannot grant dashboard access, existing legacy grants end when unlinked", async () => {
   using f = fixture()
-  const auth = new Auth(
-    split,
-    async (url) =>
-      url === "https://github.com/login/oauth/access_token"
-        ? Response.json({ access_token: "token" })
-        : Response.json({ login: "Newt-Ex", id: 7777 }),
-    () => f.core.teamGithubLogins(),
+  const auth = new Auth(split, async (url) =>
+    url === "https://github.com/login/oauth/access_token"
+      ? Response.json({ access_token: "token" })
+      : Response.json({ login: "Newt-Ex", id: 7777 }),
   )
   const route = handler(f.core, auth)
   const login = async () => {
@@ -215,6 +212,13 @@ test("a person on the team page with a GitHub link may sign in; removing the lin
     rubrics: [],
     links: [{ kind: "github", url: "https://github.com/newt-ex" }],
   }) as string
+  expect((await login()).status).toBe(403)
+  f.core.run(
+    "INSERT INTO collaborator(id,login,role,accepted,legacy) VALUES(?,?, 'editor',?,1)",
+    crypto.randomUUID(),
+    "newt-ex",
+    f.core.now(),
+  )
   expect((await login()).status).toBe(303)
   f.core.change("me", {
     type: "profile",
@@ -245,12 +249,12 @@ test("a signed-in session survives a restart, and a logout survives it too", asy
     )
     return res.headers.get("set-cookie")!.split(";")[0]
   }
-  const cookie = await signIn(handler(f.core, new Auth(split, github, undefined, file)))
+  const cookie = await signIn(handler(f.core, new Auth(split, github, file)))
   const { statSync } = await import("node:fs")
   expect(statSync(file).mode & 0o077).toBe(0)
   expect(await Bun.file(file).text()).not.toContain(cookie.split("=")[1])
   // A new Auth on the same file stands for a restarted core.
-  const restarted = handler(f.core, new Auth(split, github, undefined, file))
+  const restarted = handler(f.core, new Auth(split, github, file))
   expect((await restarted(request(split, "/ui/board", { headers: { cookie } }))).status).toBe(200)
   const out = await restarted(
     request(split, "/auth/logout", {
@@ -259,7 +263,7 @@ test("a signed-in session survives a restart, and a logout survives it too", asy
     }),
   )
   expect(out.status).toBe(200)
-  const again = handler(f.core, new Auth(split, github, undefined, file))
+  const again = handler(f.core, new Auth(split, github, file))
   expect((await again(request(split, "/ui/board", { headers: { cookie } }))).status).toBe(401)
   // Without a file, a restart signs everyone out, as before.
   const memory = await signIn(handler(f.core, new Auth(split, github)))
@@ -331,4 +335,83 @@ test("team requests go to server agents only, version checks protect answers and
   expect(() => f.core.change("other", { type: "read_reply", request_id: id })).toThrow()
   expect((await change({ type: "read_reply", request_id: id })).status).toBe(200)
   expect((await read())[0].unread).toBe(false)
+})
+
+test("invitations bind one account, enforce least privilege, expire and revoke live access", async () => {
+  using f = fixture()
+  f.core.manual(round, "team")
+  let id = 53
+  const auth = new Auth(split, async (url) =>
+    url.includes("access_token")
+      ? Response.json({ access_token: "test" })
+      : url.includes("/users/")
+        ? Response.json({ id: 777, login: "guest", type: "User" })
+        : Response.json({ id, login: id === 777 ? "guest" : "member" + id }),
+  )
+  const route = handler(f.core, auth)
+  const call = (path: string, cookie = "", body?: unknown) =>
+    route(
+      request(split, path, {
+        headers: { cookie, origin: split.origin, "content-type": "application/json" },
+        body,
+      }),
+    )
+  const login = async (token?: string) => {
+    const start = token ? await call("/auth/accept", "", { token }) : await call("/auth/github")
+    if (start.status >= 400) return start
+    const location = token ? ((await start.json()) as any).location : start.headers.get("location")
+    const state = new URL(location).searchParams.get("state")
+    return call("/auth/callback?code=ok&state=" + state, start.headers.get("set-cookie")!.split(";")[0])
+  }
+  const cookie = (r: Response) => r.headers.get("set-cookie")!.split(";")[0]
+  const admin = cookie(await login())
+  const invite = async (role: string) => {
+    const res = await call("/ui/access", admin, { login: "guest", role })
+    expect(res.status).toBe(200)
+    const result = (await res.json()) as any
+    return { token: new URL(result.link).hash.slice("#invite=".length), key: result.id }
+  }
+  const expired = await invite("viewer")
+  f.core.run("UPDATE collaborator SET expires='2000-01-01T00:00:00.000Z'")
+  expect((await login(expired.token)).status).toBe(403)
+  await call("/ui/access", admin, { revoke: expired.key })
+  let revoked = ""
+  for (const role of ["viewer", "commenter", "editor"]) {
+    const { token, key } = await invite(role)
+    id = 778
+    expect((await login(token)).status).toBe(403)
+    id = 777
+    const joined = await login(token)
+    expect(joined.status).toBe(303)
+    const session = cookie(joined)
+    if (revoked) expect((await call("/ui/board", revoked)).status).toBe(401)
+    revoked = session
+    expect((await login(token)).status).toBe(403)
+    expect((await call("/ui/access", session)).status).toBe(403)
+    expect((await call("/ui/access", session, { login: "guest", role: "editor" })).status).toBe(403)
+    const board = (await (await call("/ui/board", session)).json()) as any
+    expect(board.rows[0].title).toBe(round.title)
+    if (role !== "editor") {
+      expect(board.sources).toEqual([])
+      expect(board.rows[0].found_via).toBeUndefined()
+      for (const path of [
+        "/ui/searches",
+        "/ui/requests",
+        "/export/board.csv",
+        "/export/report.html",
+        "/export/calendar.ics",
+      ])
+        expect((await call(path, session)).status).toBe(403)
+      expect(
+        (await call("/ui/change", session, { type: "track", id: round.id, revision: 0, status: "excluded" }))
+          .status,
+      ).toBe(403)
+    }
+    expect(
+      (await call("/ui/change", session, { type: "comment", id: round.id, body: "Check the scope" })).status,
+    ).toBe(role === "viewer" ? 403 : 200)
+    expect((await call("/ui/access", admin, { revoke: key })).status).toBe(200)
+    expect((await call("/ui/board", session)).status).toBe(401)
+    expect((await login()).status).toBe(403)
+  }
 })

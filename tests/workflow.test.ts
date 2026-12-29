@@ -253,7 +253,7 @@ test("v1 migration retains facts, comments and tracking and supports the new fie
     db.close()
     const core = new Tracker(dir, config)
     try {
-      expect(core.get("PRAGMA user_version")?.user_version).toBe(15)
+      expect(core.get("PRAGMA user_version")?.user_version).toBe(16)
       expect(core.dashboardRows("Ann")[0].marker).toBeNull()
       core.change("Ben", { type: "comment", id: "round-1", body: "New evidence" })
       expect(core.dashboardRows("Ann")[0].marker).toBe("updated")
@@ -352,4 +352,43 @@ test("read markers follow accounts, preserve unseen revisions and ignore bookmar
   c.change("B#2", { type: "details", id: round.id, version: current.version, fields: { scope: "Revised" } })
   expect(row("A#1").marker).toBe("updated")
   expect(row("A#1").activity_by).toBe("B#2")
+})
+
+test("schema 15 member access survives upgrade but subsequent contacts receive no grants", async () => {
+  const { Database } = await import("@tursodatabase/database/compat")
+  const { mkdtempSync, rmSync } = await import("node:fs")
+  const { tmpdir } = await import("node:os")
+  const { join } = await import("node:path")
+  const dir = mkdtempSync(join(tmpdir(), "tracker-access-"))
+  try {
+    const db = new Database(join(dir, "tracker.db"))
+    db.exec(await Bun.file(join(import.meta.dir, "../src/schema.sql")).text())
+    for (let i = 2; i <= 15; i++)
+      db.exec(
+        await Bun.file(
+          join(import.meta.dir, "../src/migrations/" + String(i).padStart(3, "0") + ".sql"),
+        ).text(),
+      )
+    db.exec(`PRAGMA user_version=15;
+      INSERT INTO directory(id,kind,name,rubrics,revision,updated_by,updated,links)
+      VALUES('existing','member','Existing','[]',1,'local','2026-01-01','[{"kind":"github","url":"https://github.com/existing"}]');`)
+    db.close()
+    const core = new Tracker(dir, config)
+    try {
+      core.change("owner", {
+        type: "profile",
+        kind: "member",
+        name: "Additional",
+        revision: 0,
+        groups: [],
+        rubrics: [],
+        links: [{ kind: "github", url: "https://github.com/additional" }],
+      })
+      expect(core.all("SELECT login,role FROM collaborator")).toEqual([{ login: "existing", role: "editor" }])
+    } finally {
+      core.close()
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

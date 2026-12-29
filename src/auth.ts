@@ -76,7 +76,7 @@ export function settings(env: Env) {
 export type Settings = ReturnType<typeof settings>
 const random = () => randomBytes(32).toString("base64url")
 type Session = { user: string; expires: number }
-type AuthFlow = { verifier: string; expires: number }
+type AuthFlow = { invitation?: string; verifier: string; expires: number }
 
 export class Auth {
   private sessions = new Map<string, Session>()
@@ -84,8 +84,6 @@ export class Auth {
   constructor(
     readonly cfg: Settings,
     readonly request: (url: string, options: RequestInit) => Promise<Response> = fetch,
-    // GitHub logins of the people on the team page, in lower case: each may sign in beside GITHUB_USER_IDS.
-    readonly teamLogins: () => Set<string> = () => new Set(),
     // Where sessions survive a restart (hashes of the session keys only, mode 0600); none keeps them in memory.
     readonly sessionFile?: string,
   ) {
@@ -141,6 +139,10 @@ export class Auth {
     if (session && session.expires > Date.now()) return session.user
     return null
   }
+  revokeSessions(id: string) {
+    for (const [key, session] of this.sessions) if (session.user.endsWith("#" + id)) this.sessions.delete(key)
+    this.persist()
+  }
   cleanup() {
     let swept = false
     for (const [k, v] of this.sessions)
@@ -151,13 +153,13 @@ export class Auth {
     if (swept) this.persist()
     for (const [k, v] of this.flows) if (v.expires < Date.now()) this.flows.delete(k)
   }
-  start() {
+  start(invitation?: string) {
     check(this.cfg.oauth, "GitHub sign-in is disabled", 404)
     this.cleanup()
     check(this.flows.size < 1000, "Too many pending logins", 429)
     const state = random(),
       verifier = random()
-    this.flows.set(state, { verifier, expires: Date.now() + 600000 })
+    this.flows.set(state, { invitation, verifier, expires: Date.now() + 600000 })
     const params = new URLSearchParams({
       client_id: this.cfg.githubId!,
       redirect_uri: this.cfg.origin + "/auth/callback",
@@ -174,7 +176,7 @@ export class Auth {
       },
     })
   }
-  async callback(req: Request) {
+  async callback(req: Request, admit: (user: string, invitation?: string) => boolean) {
     const params = new URL(req.url).searchParams,
       state = params.get("state") ?? "",
       code = params.get("code")
@@ -219,11 +221,11 @@ export class Auth {
       .object({ id: z.int().positive(), login: z.string().min(1) })
       .safeParse(profile.ok ? await profile.json() : null)
     check(
-      info.success &&
-        (this.cfg.ids.includes(String(info.data.id)) || this.teamLogins().has(info.data.login.toLowerCase())),
-      "This GitHub account is not on this tracker's team: add its GitHub link to a person on the Team page.",
+      info.success && admit(info.data.login + "#" + info.data.id, flow.invitation),
+      "Access denied. Sign in with the invited GitHub account or request an invitation.",
       403,
     )
+    if (flow.invitation) this.revokeSessions(String(info.data.id))
     const key = random()
     this.sessions.set(hash(key), {
       user: info.data.login + "#" + info.data.id,
