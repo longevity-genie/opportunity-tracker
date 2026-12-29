@@ -15,7 +15,14 @@ import {
   type Row,
 } from "./forms"
 import { comparison, predicate, priority, names, factContent, organiser, advanced } from "./board"
-import { headerFilters, assignApplicants, columnPicker } from "./table-controls"
+import {
+  multiButton,
+  choices,
+  setChoices,
+  headerFilters,
+  assignApplicants,
+  columnPicker,
+} from "./table-controls"
 import { proposalCards, otherPage } from "./sections"
 import { searches } from "./searches"
 import { directionsPage } from "./directions"
@@ -170,14 +177,135 @@ const removed = (r: Row) => ["passed", "excluded"].includes(r.status)
 const removable = (r: Row) =>
   ["new", "conditional", "applying"].includes(r.call_status ?? r.status) &&
   ["new", "conditional", "applying"].includes(r.status)
+const picks = new Map<string, number>()
+let anchor = "",
+  busy = false
+function pickBox(r: Row) {
+  return `<input class="pick-row" type="checkbox" aria-label="Select ${esc(r.title)}" ${picks.has(r.id) ? "checked" : ""}>`
+}
+function pickHeader() {
+  return '<input type="checkbox" class="pick-all" aria-label="Select all matching opportunities" title="Select all matching opportunities">'
+}
+function pickedRows() {
+  return visible.filter((r) => picks.has(r.id))
+}
+function syncPicks() {
+  const rows = pickedRows(),
+    hidden = picks.size - rows.length
+  $("#selection").hidden = !picks.size
+  const stale = rows.some((r) => picks.get(r.id) !== r.activity)
+  $("#selection-count").textContent =
+    picks.size +
+    " selected" +
+    (hidden ? " · " + hidden + " hidden" : "") +
+    (stale ? " · Changes detected. Reselect changed rows." : "")
+  for (const box of document.querySelectorAll<HTMLInputElement>(".pick-all")) {
+    box.checked = !!visible.length && rows.length === visible.length
+    box.indeterminate = !!rows.length && !box.checked
+    box.disabled = busy || !visible.length
+  }
+  for (const el of document.querySelectorAll<HTMLButtonElement>("#selection [data-bulk]")) {
+    const key = el.dataset.bulk!
+    const shared = !["save", "unsave"].includes(key)
+    el.hidden =
+      (shared && guest) ||
+      (key === "remove" && !rows.every(removable)) ||
+      (key === "restore" && !rows.every(removed))
+    el.disabled = busy || !rows.length || !!hidden || (shared && stale)
+  }
+  if (loaded)
+    for (const row of table.getRows("visible")) {
+      const r = row.getData()
+      const input = row.getElement().querySelector<HTMLInputElement>(".pick-row")
+      if (input) input.checked = picks.has(r.id)
+      row.getElement().classList.toggle("picked", picks.has(r.id))
+    }
+}
+function selectRows(rows: Row[], checked: boolean) {
+  for (const r of rows)
+    if (checked) picks.set(r.id, r.activity)
+    else picks.delete(r.id)
+  syncPicks()
+}
+function clearPicks() {
+  anchor = ""
+  picks.clear()
+  syncPicks()
+  if (comparing) filter()
+}
+function enableSelection() {
+  $("#table").addEventListener("click", (event) => {
+    const input = event.target as HTMLInputElement
+    if (input.matches(".pick-all")) {
+      anchor = ""
+      selectRows(visible, input.checked)
+    } else if (input.matches(".pick-row")) {
+      const ordered = table.getRows("active").map((row) => row.getData())
+      const row = table
+        .getRows("visible")
+        .find((r) => r.getElement().contains(input))
+        ?.getData()
+      if (!row) return
+      const start = ordered.findIndex((r) => r.id === anchor),
+        end = ordered.findIndex((r) => r.id === row.id)
+      selectRows(
+        (event as MouseEvent).shiftKey && start >= 0 && end >= 0
+          ? ordered.slice(Math.min(start, end), Math.max(start, end) + 1)
+          : [row],
+        input.checked,
+      )
+      anchor = row.id
+    }
+  })
+  $("#clear-selected").onclick = clearPicks
+  $("#selected-priority").innerHTML =
+    option("", "Set priority…") + option("unset", "Unset") + levels().replace(option("", "Unset"), "")
+  $("#selection").addEventListener("change", (e) => {
+    const select = e.target as HTMLSelectElement
+    if (select.value) run(() => bulk("priority", select.value))
+    select.value = ""
+  })
+  $("#selection").addEventListener("click", (e) => {
+    const action = (e.target as Element).closest("button")?.dataset.bulk
+    if (action) run(() => bulk(action))
+  })
+}
+async function bulk(action: string, level?: string) {
+  const items = pickedRows().map((r) => ({ id: r.id, activity: picks.get(r.id) }))
+  if (busy || !items.length || items.length !== picks.size) return
+  const reason =
+    action === "remove"
+      ? prompt(`Move ${items.length} selected opportunities to Removed for the team? Optional reason:`)
+      : ""
+  if (reason === null) return
+  busy = true
+  syncPicks()
+  try {
+    await request("/ui/selection", {
+      action,
+      items,
+      reason: reason || undefined,
+      priority: level === "unset" ? null : level ? Number(level) : undefined,
+    })
+    picks.clear()
+    anchor = ""
+    if (comparing) $("#compare").click()
+    await refresh()
+    notice(`${items.length} opportunities updated`)
+  } finally {
+    busy = false
+    syncPicks()
+  }
+}
+
 function rowActions(r: Row) {
-  if (guest) return star(r)
+  if (guest) return `<div class="row-actions">${pickBox(r)}${star(r)}</div>`
   const button = removed(r)
     ? `<button class="restore-call" aria-label="Restore ${esc(r.title)}" title="Restore to the board">${icon("rotate-ccw")}Restore</button>`
     : removable(r)
       ? `<button class="icon remove-call" aria-label="Remove ${esc(r.title)}" title="Move to Removed">${icon("trash")}</button>`
       : ""
-  return `<div class="row-actions">${star(r)}${button}</div>`
+  return `<div class="row-actions">${pickBox(r)}${star(r)}${button}</div>`
 }
 async function toggleRemoved(r: Row, inDrawer = false) {
   const restore = removed(r)
@@ -274,6 +402,11 @@ function updateTabs() {
 }
 let syncHeaders = () => {}
 function filter() {
+  multiButton(status, "Status", filter)
+  multiButton(category, "Category", filter)
+  multiButton(filters.querySelector<HTMLSelectElement>("[name=priority]")!, "Priority", filter)
+  const statuses = choices(status),
+    categories = choices(category)
   syncHeaders()
   const test = tabs.find((t) => t[0] === view)![3],
     q = search.value.toLowerCase().trim()
@@ -281,11 +414,13 @@ function filter() {
   const inView = data.rows.filter(test)
   visible = inView.filter(
     (r) =>
-      (!status.value || (r.call_status ?? r.status) === status.value) &&
-      (!category.value || r.rubrics.includes(category.value)) &&
+      (!statuses.length || statuses.includes(r.call_status ?? r.status)) &&
+      (!categories.length || categories.some((k) => r.rubrics.includes(k))) &&
       result.test(r),
   )
-  if (comparing) $("#comparison").innerHTML = comparison(visible)
+  syncPicks()
+  if (comparing)
+    $("#comparison").innerHTML = comparison(picks.size ? data.rows.filter((r) => picks.has(r.id)) : visible)
   cursor = -1
   $("#clear").hidden = !(q || category.value || status.value || result.count)
   const shown = visible.length + " of " + inView.length
@@ -344,6 +479,7 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
         {
           title: "",
           field: "saved",
+          titleFormatter: pickHeader,
           width: 54,
           headerSort: false,
           hozAlign: "center",
@@ -370,6 +506,7 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
         {
           title: "",
           field: "saved",
+          titleFormatter: pickHeader,
           width: 56,
           frozen: true,
           headerSort: false,
@@ -472,6 +609,7 @@ function makeTable() {
     rowFormatter: (row: RowComponent) => {
       const status = row.getData().call_status ?? row.getData().status
       const el = row.getElement()
+      el.classList.toggle("picked", picks.has(row.getData().id))
       el.classList.toggle("closed-out", ["rejected", "withdrawn", "passed", "excluded"].includes(status))
       el.classList.toggle("won", status === "accepted")
       // A call the team has doubts about (conditional) stands out at a glance.
@@ -972,6 +1110,8 @@ async function refresh() {
 function applyBoard(next: Data) {
   pendingBoard = undefined
   data = next
+  const present = new Set(data.rows.map((r) => r.id))
+  for (const id of picks.keys()) if (!present.has(id)) picks.delete(id)
   $("#question-count").textContent = String(data.questions.length)
   $("#zone").textContent = data.audience.timezone.replace("_", " ") + " time"
   $("#team").textContent = $("#workspace-name").textContent = data.audience.title
@@ -993,22 +1133,22 @@ function reset() {
 }
 // Saved starts with every bookmark. Keep the team's board filters while visiting it,
 // even when a refresh rebuilds the form (for example after removing a star).
-let boardFilters: { query: string; category: string; status: string; fields: FormData } | undefined
+let boardFilters: { query: string; category: string[]; status: string[]; fields: FormData } | undefined
 function switchView(next: string) {
   if (next === view) return
   if (next === "saved") {
     boardFilters = {
       query: search.value,
-      category: category.value,
-      status: status.value,
+      category: choices(category),
+      status: choices(status),
       fields: new FormData(filters),
     }
     filters.reset()
     search.value = category.value = status.value = ""
   } else if (view === "saved" && boardFilters) {
     search.value = boardFilters.query
-    category.value = boardFilters.category
-    status.value = boardFilters.status
+    setChoices(category, boardFilters.category)
+    setChoices(status, boardFilters.status)
     advanced(filters, data, boardFilters.fields)
     boardFilters = undefined
   }
@@ -1045,6 +1185,7 @@ async function init() {
     })
   await refresh()
   makeTable()
+  enableSelection()
   setInterval(flushLive, 750)
   if (guest) {
     const events = new EventSource("/ui/request-events")

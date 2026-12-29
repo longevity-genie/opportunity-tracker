@@ -157,13 +157,23 @@ export function advanced(form: HTMLFormElement, data: Data, current = new FormDa
     '<label>Opportunity title contains<input name="title" type="search" placeholder="Title…"></label>',
     '<label>Benefit contains<input name="benefit" type="search" placeholder="Amount, credit, grant…"></label>',
   ].join("")
+  const priorities = form.querySelector<HTMLSelectElement>("[name=priority]")!
+  priorities.multiple = true
+  priorities.selectedIndex = -1
   for (const [key, value] of current) {
+    if (key === "priority") {
+      const option = [...priorities.options].find((o) => o.value === value)
+      if (option) option.selected = true
+      continue
+    }
     const input = form.elements.namedItem(key)
     if (input instanceof HTMLInputElement || input instanceof HTMLSelectElement) input.value = String(value)
   }
 }
 export function predicate(data: Data, form: HTMLFormElement, q: string) {
-  const f = Object.fromEntries(new FormData(form)) as Record<string, string>
+  const formData = new FormData(form)
+  const priorities = new Set(formData.getAll("priority").filter(Boolean))
+  const f = Object.fromEntries(formData) as Record<string, string>
   const count = Object.values(f).filter(Boolean).length
   const button = document.querySelector<HTMLElement>("#filter-count")!
   button.textContent = count ? String(count) : ""
@@ -177,7 +187,7 @@ export function predicate(data: Data, form: HTMLFormElement, q: string) {
     count,
     test: (r: Row) => {
       const items = proposals.get(r.id) ?? []
-      if (f.priority && (r.priority == null ? "unset" : String(r.priority)) !== f.priority) return false
+      if (priorities.size && !priorities.has(r.priority == null ? "unset" : String(r.priority))) return false
       if (f.policy && (r.ai_policy_status ?? "unknown") !== f.policy) return false
       if (f.fit && (r.fit ?? "unknown") !== f.fit) return false
       for (const key of ["title", "benefit", "eligibility", "expected_project", "previous_winners"])

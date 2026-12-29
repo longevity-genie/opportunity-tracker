@@ -2018,3 +2018,66 @@ label.inline input {
 .guest #table [tabulator-field="applicants"] {
   display: none !important;
 }
+#selection:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #edf3ff;
+  color: #203e93;
+  font-size: 13px;
+}
+#selection strong {
+  margin-right: auto;
+}
+#selection button,
+#selection select {
+  height: 32px;
+  font-size: 13px;
+}
+#table .pick-row,
+#table .pick-all {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  cursor: pointer;
+  accent-color: #3053e8;
+  margin: 5px auto;
+  display: block;
+}
+#table .tabulator-row.picked,
+#table .tabulator-row.picked .tabulator-frozen {
+  background-color: #edf3ff;
+}
+.filters .multi-filter {
+  max-width: 230px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+  padding: 0 32px 0 35px;
+  border: none;
+}
+.filters label svg {
+  pointer-events: none;
+}
+#filters .multi-filter {
+  justify-content: space-between;
+  width: 100%;
+}
+#filters .multi-filter::after {
+  content: "▾";
+}
+.filter-choices button.done {
+  justify-content: center;
+  margin-top: 6px;
+  position: sticky;
+  bottom: 0;
+}
+@media (max-width: 760px) {
+  .filters .multi-filter {
+    max-width: 150px;
+    padding: 0 25px 0 9px;
+  }
+}

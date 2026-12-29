@@ -110,6 +110,19 @@
               </div>
             </div>
             <form id="filters" hidden></form>
+            <div id="selection" hidden>
+              <strong id="selection-count" aria-live="polite"></strong>
+              <button id="save-selected" data-bulk="save">Save</button>
+              <button data-bulk="unsave">Unsave</button>
+              <select
+                id="selected-priority"
+                aria-label="Set priority on selected rows"
+                data-bulk="priority"
+              ></select>
+              <button data-bulk="remove">Remove…</button>
+              <button data-bulk="restore">Restore</button>
+              <button id="clear-selected">Clear selection</button>
+            </div>
             <div id="table"></div>
             <div id="comparison" hidden></div>
             <footer><span id="count"></span><span id="zone"></span></footer>

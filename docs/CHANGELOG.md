@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- 0.12.0 adds board checkboxes, range selection, selected comparisons and atomic bulk actions. Category, status and priority filters now support multiple choices.
+
 - Schema 16 (0.11.0) adds account-bound invitations for viewers, commenters and editors. Configured GitHub IDs can revoke access. Existing linked members retain editor access on upgrade. Adding a contact no longer grants access.
 
 - Active rows have a remove button below the star. Removed rows have a labeled Restore button in the same position, including on mobile.

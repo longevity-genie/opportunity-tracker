@@ -393,6 +393,14 @@ test("invitations bind one account, enforce least privilege, expire and revoke l
     expect(board.rows[0].title).toBe(round.title)
     if (role !== "editor") {
       expect(board.sources).toEqual([])
+      expect(
+        (
+          await call("/ui/selection", session, {
+            action: "remove",
+            items: [{ id: round.id, activity: board.rows[0].activity }],
+          })
+        ).status,
+      ).toBe(403)
       expect(board.rows[0].found_via).toBeUndefined()
       for (const path of [
         "/ui/searches",
@@ -414,4 +422,38 @@ test("invitations bind one account, enforce least privilege, expire and revoke l
     expect((await call("/ui/board", session)).status).toBe(401)
     expect((await login()).status).toBe(403)
   }
+})
+
+test("selected rows update together, respect revision conflicts and preserve stars", async () => {
+  using f = fixture()
+  for (const id of ["one", "two"]) f.core.manual({ ...round, id }, "worker")
+  const cfg = settings({ TRACKER_DASHBOARD: "1" })
+  const ui = handler(f.core, new Auth(cfg))
+  const rows = f.core.dashboardRows("local").map(({ id, activity }) => ({ id, activity }))
+  const batch = (action: string, items = rows) =>
+    ui(
+      request(cfg, "/ui/selection", {
+        body: { action, items },
+        headers: { origin: cfg.origin, "content-type": "application/json" },
+      }),
+    )
+  expect((await batch("save")).status).toBe(200)
+  expect(
+    f.core
+      .board("local")
+      .filter((r) => r.saved)
+      .map((r) => r.id)
+      .sort(),
+  ).toEqual(["one", "two"])
+  expect(f.core.board("other").some((r) => r.saved)).toBe(false)
+  expect((await batch("remove", [])).status).toBe(400)
+  expect((await batch("remove", [rows[0], rows[0]])).status).toBe(400)
+  f.core.change("other", { type: "comment", id: rows[1].id, body: "Changed since selection" })
+  expect((await batch("remove")).status).toBe(409)
+  expect(f.core.board("local").every((r) => r.status === "new")).toBe(true)
+  const latest = () => f.core.dashboardRows("local").map(({ id, activity }) => ({ id, activity }))
+  expect((await batch("remove", latest())).status).toBe(200)
+  expect(f.core.board("local").every((r) => r.status === "excluded" && r.saved)).toBe(true)
+  expect((await batch("restore", latest())).status).toBe(200)
+  expect(f.core.board("local").every((r) => r.status === "new" && r.saved)).toBe(true)
 })

@@ -123,6 +123,67 @@ export function columnPicker(button: HTMLButtonElement, table: Tabulator) {
   }
 }
 
+export const choices = (select: HTMLSelectElement) =>
+  [...select.selectedOptions].map((o) => o.value).filter(Boolean)
+export function setChoices(select: HTMLSelectElement, values: string[]) {
+  const wanted = new Set(values)
+  for (const item of select.options) item.selected = item.value ? wanted.has(item.value) : !values.length
+}
+function multiMenu(panel: HTMLFormElement, select: HTMLSelectElement, apply: () => void) {
+  panel.classList.add("filter-choices")
+  const sync = () => {
+    const active = choices(select)
+    for (const choice of panel.querySelectorAll<HTMLButtonElement>("[data-value]"))
+      choice.setAttribute(
+        "aria-pressed",
+        String(choice.dataset.value ? active.includes(choice.dataset.value) : !active.length),
+      )
+  }
+  for (const item of select.options) {
+    const button = document.createElement("button")
+    button.type = "button"
+    button.dataset.value = item.value
+    button.textContent = item.text
+    button.onclick = () => {
+      const values = new Set(choices(select))
+      if (!item.value) values.clear()
+      else if (values.has(item.value)) values.delete(item.value)
+      else values.add(item.value)
+      setChoices(select, [...values])
+      sync()
+      apply()
+    }
+    panel.append(button)
+  }
+  panel.insertAdjacentHTML("beforeend", '<button class="done primary">Done</button>')
+  sync()
+  panel.querySelector<HTMLElement>("[aria-pressed=true]")?.focus({ preventScroll: true })
+}
+export function multiButton(select: HTMLSelectElement, label: string, apply: () => void) {
+  select.multiple = true
+  select.hidden = true
+  let button = select.nextElementSibling as HTMLButtonElement | null
+  if (!button?.classList.contains("multi-filter")) {
+    const anchor = document.createElement("button")
+    anchor.type = "button"
+    anchor.className = "multi-filter"
+    anchor.dataset.filter = select.id || select.name
+    anchor.setAttribute("aria-expanded", "false")
+    select.after(anchor)
+    anchor.onclick = (e) => {
+      e.preventDefault()
+      const panel = popover(anchor, label)
+      if (panel) multiMenu(panel, select, apply)
+    }
+    button = anchor
+  }
+  const labels = [...select.selectedOptions].filter((o) => o.value).map((o) => o.text)
+  button.textContent =
+    labels.length > 1 ? label + " (" + labels.length + ")" : labels[0] || select.options[0]?.text || label
+  button.title = label + (labels.length ? " · " + labels.join(", ") : "")
+  button.setAttribute("aria-label", button.title)
+}
+
 export function headerFilters(table: Tabulator, filters: HTMLFormElement, apply: () => void) {
   // Resolve the original controls on demand. A board refresh rebuilds the advanced form.
   const sync: (() => void)[] = []
@@ -141,7 +202,9 @@ export function headerFilters(table: Tabulator, filters: HTMLFormElement, apply:
     sync.push(() => {
       const values = controls()
         .filter((c) => c.value)
-        .map((c) => (c instanceof HTMLSelectElement ? c.selectedOptions[0].text : c.value))
+        .map((c) =>
+          c instanceof HTMLSelectElement ? [...c.selectedOptions].map((o) => o.text).join(", ") : c.value,
+        )
       button.classList.toggle("active", !!values.length)
       button.title = label + (values.length ? " · " + values.join(", ") : "")
       button.setAttribute("aria-label", button.title)
@@ -154,21 +217,7 @@ export function headerFilters(table: Tabulator, filters: HTMLFormElement, apply:
       const inputs = controls()
       const first = inputs[0]
       if (inputs.length === 1 && first instanceof HTMLSelectElement) {
-        panel.classList.add("filter-choices")
-        for (const item of first.options) {
-          const choice = document.createElement("button")
-          choice.type = "button"
-          choice.textContent = item.text
-          choice.dataset.value = item.value
-          choice.setAttribute("aria-pressed", String(item.selected))
-          choice.onclick = () => {
-            first.value = item.value
-            panel.hidePopover()
-            apply()
-          }
-          panel.append(choice)
-        }
-        panel.querySelector<HTMLElement>("[aria-pressed=true]")?.focus({ preventScroll: true })
+        multiMenu(panel, first, apply)
         return
       }
       for (const input of inputs) {

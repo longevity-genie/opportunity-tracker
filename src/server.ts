@@ -1,3 +1,4 @@
+import { changeSelection } from "./selection"
 import { access, admit, manage, pending, sharedBoard } from "./access"
 import { join } from "node:path"
 import { searchHistory } from "./searches"
@@ -172,6 +173,11 @@ export function handler(core: Tracker, auth: Auth, demo = false) {
       }
     } else if (req.method === "POST") {
       if (p === "/auth/logout") return auth.logout(req)
+      if (p === "/ui/selection") {
+        const body = await req.json().catch(() => null)
+        check(access(core, auth, auth.user(req)) === role, "Access changed. Sign in again.", 403)
+        return Response.json(changeSelection(core, user, guest, body))
+      }
       if (p === "/ui/change") {
         const parsed = mutation.safeParse(await req.json().catch(() => null))
         check(parsed.success, parsed.error?.issues[0]?.message ?? "Invalid request")
