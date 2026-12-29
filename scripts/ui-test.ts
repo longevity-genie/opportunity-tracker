@@ -216,9 +216,32 @@ try {
   assert.equal(await page.locator("#drawer[open]").count(), 0)
   assert(await page.evaluate(() => getSelection()?.toString().includes("Up")))
   await click('[data-ask="demo-0"]')
-  await page.fill("#ask-body", "Is this open to individuals?")
+  const questionText = "Is this open to individuals?"
+  const padded = questionText + "  "
+  await page.fill("#ask-body", padded)
+  await page.route("**/ui/change", (route) => route.fulfill({ status: 502, body: "" }), { times: 1 })
+  await click("#ask-lead .primary")
+  await page.waitForFunction(() => document.querySelector("#qa [role=status]")!.textContent!.length > 0)
+  assert.match(await page.innerText("#qa [role=status]"), /draft.*try again/i)
+  assert.equal(await page.inputValue("#ask-body"), padded)
+  assert.equal(core.requests().length, 0)
+  // The server accepted the retry but the connection broke before the response arrived.
+  await page.route(
+    "**/ui/change",
+    async (route) => {
+      await route.fetch()
+      await route.fulfill({ status: 200, body: "" })
+    },
+    { times: 1 },
+  )
   await click("#ask-lead .primary")
   await wait('#qa-history:has-text("Waiting for lead")')
+  await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>("#ask-lead button")!.disabled)
+  assert.equal(await page.inputValue("#ask-body"), "")
+  assert.deepEqual(
+    core.requests().map((q) => q.body),
+    [questionText],
+  )
   const [pending] = core.requests()
   assert.equal(pending.opportunity_id, sample.id)
   const clientFile = join(folder, "qa-client.json")

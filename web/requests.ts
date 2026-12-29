@@ -6,6 +6,7 @@ export function requestInbox(
   request: (path: string, body?: unknown) => Promise<any>,
   stamp: (s: string) => string,
   notice: (s: string) => void,
+  user: string,
   board: (revision: string) => void,
   open: (id: string) => Promise<void>,
 ) {
@@ -105,16 +106,42 @@ export function requestInbox(
     }
     const submit = form.querySelector("button")!
     submit.disabled = true
+    status.textContent = "Sending…"
+    const prior = new Set(rows.filter((q) => q.answered).map((q) => q.id))
+    const matching = (q: Row) =>
+      q.author === user && q.opportunity_id === key && q.body === body && !prior.has(q.id)
     try {
-      await request("/ui/change", { type: "ask_lead", id: key, body })
+      let refreshed = false
+      try {
+        const receipt = await request("/ui/change", { type: "ask_lead", id: key, body })
+        if (!receipt?.ok || !Number.isSafeInteger(receipt.id)) throw new Error("Missing receipt")
+      } catch (error) {
+        // A dropped reply does not tell us whether the server committed the question.
+        if (selected === key) status.textContent = "Checking whether your question arrived…"
+        const latest = await request("/ui/requests").catch(() => null)
+        if (!Array.isArray(latest) || !latest.some(matching)) {
+          if (selected === key)
+            status.textContent =
+              error instanceof Error && error.message.startsWith("Sign in")
+                ? "Your draft is still here. Sign in again in another tab, then try again."
+                : "Delivery unconfirmed. Your draft is still here. Check your connection and try again."
+          return
+        }
+        generation++
+        rows = latest
+        refreshed = true
+        if (dialog.open) render()
+      }
       if (drafts.get(key)?.trim() === body) {
         drafts.delete(key)
         if (selected === key) input.value = ""
       }
       if (selected === key) status.textContent = "Sent to the lead."
-      await sync()
-    } catch (error) {
-      report(error as Error)
+      if (!refreshed)
+        await sync().catch(() => {
+          if (selected === key)
+            status.textContent = "Sent to the lead. Reopen Q&A to refresh the conversation."
+        })
     } finally {
       submit.disabled = false
     }
@@ -153,14 +180,22 @@ export function requestInbox(
   if (!alerts.hidden) alertLabel()
   alerts.onclick = () => Notification.requestPermission().then(alertLabel).catch(report)
   sync().catch(report)
-  const events = new EventSource("/ui/request-events")
-  events.addEventListener("board", (event) => board(event.data))
-  events.onmessage = () => sync().catch(report)
-  events.onerror = () => {
-    dialog.querySelector("small")!.textContent = "Live updates disconnected. Reopen Q&A to refresh."
+  let reconnect: ReturnType<typeof setTimeout>
+  function connect() {
+    const events = new EventSource("/ui/request-events")
+    events.addEventListener("board", (event) => board(event.data))
+    events.onmessage = () => sync().catch(report)
+    events.onerror = () => {
+      dialog.querySelector("small")!.textContent = "Reconnecting to live updates…"
+      if (events.readyState === EventSource.CLOSED) {
+        clearTimeout(reconnect)
+        reconnect = setTimeout(connect, 5000)
+      }
+    }
+    events.onopen = () => {
+      dialog.querySelector("small")!.textContent = "Live replies while the tracker is open."
+    }
   }
-  events.onopen = () => {
-    dialog.querySelector("small")!.textContent = "Live replies while the tracker is open."
-  }
+  connect()
   return show
 }

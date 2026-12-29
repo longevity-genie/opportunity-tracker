@@ -354,11 +354,13 @@ async function request(path: string, body?: unknown) {
       ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
       : {},
   )
-  const result = await r.json()
-  if (!r.ok) {
-    if (r.status === 401) location.reload()
-    throw new Error(result.error ?? "Request failed")
+  if (r.status === 401) {
+    if (!document.querySelector("#qa[open]")) location.reload()
+    throw new Error("Sign in again before continuing.")
   }
+  const result = await r.json().catch(() => null)
+  if (result === null) throw new Error("The tracker did not return a complete response. Please try again.")
+  if (!r.ok) throw new Error(result.error ?? "Request failed")
   return result
 }
 function run(fn: () => Promise<unknown>) {
@@ -1198,7 +1200,7 @@ async function init() {
         .catch(() => notice("Live updates disconnected"))
     }
   } else
-    showQA = requestInbox(request, stamp, notice, liveUpdate, async (id) => {
+    showQA = requestInbox(request, stamp, notice, session.user, liveUpdate, async (id) => {
       if (dialog.open) {
         notice("Close the details panel before reloading to keep any unsaved edits.")
         return
