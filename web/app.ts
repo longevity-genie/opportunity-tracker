@@ -527,6 +527,7 @@ function researchPrompt(r: Row, notes: Row[]) {
     "1. Is the call still open, and what is the exact deadline with its time zone? Are there earlier stages or registrations?",
     "2. Who exactly may apply (country, legal entity, career stage, consortium rules), and anything that would exclude us?",
     "3. What do they fund, how much, and what must the application contain (forms, signatures, letters, budget rules)? Keep each original amount and currency. Add approximate EUR for non-euro amounts with the rate source and date. Flag unclear currencies or unavailable rates.",
+    "For each field, end with a clickable official FAQ or guide section URL when available. Verify the anchor, or link the page and name the relevant question.",
     "4. Who won in earlier rounds, and what do successful projects have in common?",
     "5. What are the rules on using AI in the application?",
     "6. What is still unclear, and whom should we ask?",
@@ -561,7 +562,7 @@ async function openDetail(key: string, focus = false) {
        : ""
  }</div>
  ${r.declined_reason && ["passed", "excluded"].includes(r.status) ? `<p class="excluded-why"><b>Excluded:</b> ${esc(r.declined_reason)}</p>` : ""}
- <div class="facts">${section("Deadline", r.deadline_utc ? stamp(r.deadline_utc.replace(" ", "T") + "Z") + " " + data.audience.timezone : r.deadline_date ? dateText(r.deadline_date) + " · date only" : (r.deadline_local ?? "Unpublished"))}${r.benefit ? `<div class="fact"><small>Benefit</small><div>${factContent(r, "benefit")}</div></div>` : ""}${section("Location", r.location)}${section("Categories", rubric(r))}</div>
+ <div class="facts">${section("Deadline", r.deadline_utc ? stamp(r.deadline_utc.replace(" ", "T") + "Z") + " " + data.audience.timezone : r.deadline_date ? dateText(r.deadline_date) + " · date only" : (r.deadline_local ?? "Unpublished"))}${r.benefit ? `<div class="fact"><small>Benefit</small><div>${factContent(r, "benefit")}</div></div>` : ""}${r.location ? `<div class="fact"><small>Location</small><div>${factContent(r, "location")}</div></div>` : ""}${section("Categories", rubric(r))}</div>
  ${section("As published", r.deadline_date ? r.deadline_local : null)}${section("Deadline notes", r.deadline_note)}
  <div class="line subsection"><h3>Call requirements</h3><button id="edit-details">Edit details</button></div>
  ${factKeys

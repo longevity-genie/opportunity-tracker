@@ -37,7 +37,7 @@ const research = {
   expected_project_source: "Published report · 2026-11-12",
   previous_winners: sample.previous_winners + " (" + resultsUrl + ")",
   previous_winners_source: "Draft report · 2026-11-13",
-  benefit: sample.benefit + " for infrastructure, maintenance and documentation",
+  benefit: "Up to " + sample.benefit + " for infrastructure, maintenance and documentation",
 }
 const blocker = "Requires an enrolled student. No team member is enrolled."
 core.manual(
@@ -106,6 +106,7 @@ try {
     assert((await facts.nth(0).innerText()).includes(research.benefit))
     assert((await facts.nth(1).innerText()).includes(sample.eligibility))
     assert.equal(await facts.nth(0).locator("strong").first().innerText(), sample.benefit.slice(1))
+    assert.equal(await facts.nth(0).locator(".fact-keyword").first().innerText(), "Up to")
     const warning = sampleRow.locator("[tabulator-field=title] .fit-warning")
     assert.equal(await warning.count(), 1)
     assert.equal(await warning.innerText(), "Likely not a match\n" + blocker)

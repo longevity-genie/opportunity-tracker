@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- Research cells highlight key phrases and end with clickable links to the relevant FAQ or guide
+  sections when recorded. Workers now collect those links field by field.
+
 - Benefit comes before Eligibility on the board and highlights figures in bold. Research instructions
   ask for approximate euro amounts alongside the original figures and a dated exchange rate source.
 

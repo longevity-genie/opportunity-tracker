@@ -287,3 +287,25 @@ test("Benefit highlights figures without changing links, escaping or other facts
   expect(factContent({ eligibility: value }, "eligibility")).not.toContain("<strong>")
   expect(factContent({ benefit: null }, "benefit")).toContain("Not recorded")
 })
+
+test("cell highlights preserve qualifiers, links and plain text", () => {
+  const eligibility = "Must be enrolled. Membership is not required. https://example.org/mandatory"
+  const html = factContent({ eligibility }, "eligibility")
+  expect(html).toContain('<span class="fact-keyword">Must be enrolled</span>')
+  expect(html).toContain('<span class="fact-keyword">not required</span>')
+  expect(html).toContain(">https://example.org/mandatory</a>")
+  expect(html.match(/fact-keyword/g)).toHaveLength(2)
+  expect(factContent({ benefit: "Up to £500 per year" }, "benefit")).toContain(
+    '<span class="fact-keyword">Up to</span> £<strong>500</strong> <span class="fact-keyword">per year</span>',
+  )
+  expect(factContent({ source: "Up to £500 per year" }, "source")).toBe("Up to £500 per year")
+})
+
+test("field references finish the cell after attribution and keep the exact section link", () => {
+  const url = "https://example.org/faq#costs-2027"
+  const html = factContent({ benefit: "10%\nFAQ — Cost limit " + url, benefit_source: "Report" }, "benefit")
+  expect(html).toContain('<div class="field-reference">FAQ — Cost limit ')
+  expect(html.indexOf("Report")).toBeLessThan(html.indexOf("FAQ"))
+  expect(html).toEndWith('<a href="' + url + '" target="_blank" rel="noreferrer">' + url + "</a></div>")
+  expect(factContent({ eligibility: "FAQ — <script> javascript:bad" }, "eligibility")).not.toContain("<a ")
+})

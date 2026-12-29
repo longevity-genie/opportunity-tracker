@@ -47,11 +47,41 @@ export function describe(r: Row, k: string) {
   }
   return r[k]
 }
+// Highlight the organiser’s wording without inferring an eligibility verdict.
+const cues: Partial<Record<string, RegExp>> = {
+  benefit:
+    /\b(up to|at most|at least|per (?:year|month|week|day|applicant|team|project)|cost sharing|matching funds|in[- ]kind|non[- ]cash|reimbursement)\b/gi,
+  eligibility:
+    /\b(must (?:not )?be (?:enrolled|registered|based)|must not|not (?:required|eligible|permitted)|students only|worldwide|mandatory|excluded|ineligible|on[- ]site|in person|full[- ]time|at least|only open to)\b/gi,
+  expected_project:
+    /\b(deliverables?|must (?:include|submit|provide)|proof of concept|prototype|final report|work samples?|portfolio)\b/gi,
+  ai_policy: /\b(not (?:allowed|permitted|stated)|prohibited|disclosure required|proofreading only)\b/gi,
+  previous_winners: /\b(20\d\d|19\d\d|shortlisted|finalists?|honou?rable mention)\b/gi,
+}
+function renderFact(key: string, value: string) {
+  const cue = cues[key]
+  const plain = key === "benefit" ? benefitText : esc
+  if (!cue) return esc(value)
+  return value
+    .split(cue)
+    .map((part, i) => (i % 2 ? `<span class="fact-keyword">${esc(part)}</span>` : plain(part)))
+    .join("")
+}
+
 export function factContent(r: Row, key: string) {
   const value = describe(r, key)
   if (!value) return '<span class="muted">Not recorded</span>'
   const source = r[key + "_source"]
-  return links(value, key === "benefit" ? benefitText : esc) + (source ? `<small class="attribution">${esc(source)}</small>` : "")
+  const lines = value.trimEnd().split(/\r?\n/)
+  const refs = []
+  while (lines.length && /^(FAQ|Guide) — .+ https?:\/\/\S+$/i.test(lines.at(-1)!)) {
+    refs.unshift(`<div class="field-reference">${links(lines.pop()!)}</div>`)
+  }
+  return (
+    links(lines.join("\n"), (part) => renderFact(key, part)) +
+    (source ? `<small class="attribution">${links(source)}</small>` : "") +
+    refs.join("")
+  )
 }
 export function comparison(rows: Row[]) {
   const keys = ["eligibility", "expected_project", "ai_policy", "previous_winners"] as const
