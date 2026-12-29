@@ -580,6 +580,11 @@ async function openDetail(key: string, focus = false) {
  <section id="discussion"><h3>Comments <span>${d.notes.length}</span></h3>
  ${d.notes.map((n: Row) => `<div class="note"><b>${esc(username(n.author))}</b> <small>${stamp(n.created)}</small><p>${esc(n.body)}</p></div>`).join("")}
  <form id="comment"><textarea name="body" rows="3" placeholder="Add a comment…" aria-label="Add a comment" required maxlength="6000"></textarea><div class="end"><button class="primary">${icon("send")}Post comment</button></div></form></section>
+ <details class="evidence" id="organise"><summary>Categories and duplicates</summary>
+ <form id="categories"><div class="checks">${data.rubrics.map((x) => `<label><input type="checkbox" name="rubric" value="${esc(x.id)}" ${r.rubrics.includes(x.id) ? "checked" : ""}>${esc(x.title)}</label>`).join("")}</div><button>Save categories</button></form>
+ <form id="merge"><label>Another record of this same round<input name="duplicate" list="merge-list" placeholder="Start typing its title" required></label>
+ <datalist id="merge-list">${data.rows.filter((x) => x.id !== r.id).map((x) => `<option value="${esc(x.title)} · ${esc(x.id)}"></option>`).join("")}</datalist>
+ <small>Its comments, team status, proposals and bookmarks move here; facts this call lacks are copied. It then leaves the board.</small><button>Merge into this call</button></form></details>
  <details class="evidence"><summary>Review the recommendation</summary>
  <form id="feedback"><select name="verdict" aria-label="Your assessment">${["relevant", "irrelevant", "wrong_rubric", "wrong_eligibility"].map((v) => option(v, cap(v))).join("")}</select><textarea name="comment" placeholder="Reason (optional)"></textarea><button>Record feedback</button></form></details>
  <details class="evidence"><summary>Evidence history (${d.versions.length})</summary>${d.versions.map((v: Row) => `<p>${stamp(v.fetched)} · ${esc(v.method)} · ${esc(username(v.actor))}<small>${esc(v.url)}</small><small>SHA-256 ${esc(v.sha256)}</small></p>`).join("")}</details>
@@ -619,6 +624,32 @@ async function openDetail(key: string, focus = false) {
       await openDetail(key)
       notice("Restored")
     }
+  $("#categories").onsubmit = async (e: Event) => {
+    e.preventDefault()
+    const rubrics = [...dialog.querySelectorAll<HTMLInputElement>("#categories input:checked")].map((x) => x.value)
+    if (!rubrics.length) return notice("Keep at least one category")
+    try {
+      await change({ type: "categories", id: key, rubrics })
+    } catch (err) {
+      return notice((err as Error).message)
+    }
+    notice("Categories saved")
+    await openDetail(key)
+  }
+  $("#merge").onsubmit = async (e: Event) => {
+    e.preventDefault()
+    const text = new FormData(e.target as HTMLFormElement).get("duplicate") as string
+    const dup = data.rows.find((x) => x.id !== key && (text.endsWith(" · " + x.id) || x.id === text.trim()))
+    if (!dup) return notice("Pick the other record from the list")
+    if (!confirm(`Merge "${dup.title}" into this call? It leaves the board.`)) return
+    try {
+      await change({ type: "merge", id: key, duplicate: dup.id })
+    } catch (err) {
+      return notice((err as Error).message)
+    }
+    notice("Merged")
+    await openDetail(key)
+  }
   dialog.querySelector<HTMLButtonElement>("#copy-prompt")!.onclick = async () => {
     try {
       await navigator.clipboard.writeText(researchPrompt(r, d.notes ?? []))

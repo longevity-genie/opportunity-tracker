@@ -1,4 +1,4 @@
-import { callStatus, type Applicant, type Profile } from "./opportunity"
+import { callStatus, factKeys, type Applicant, type Profile } from "./opportunity"
 import { Database } from "@tursodatabase/database/compat"
 import { createHash } from "node:crypto"
 import { mkdirSync, writeFileSync, readFileSync, existsSync, renameSync, copyFileSync } from "node:fs"
@@ -720,6 +720,19 @@ export class Store {
       )
       if (m.type === "proposal") return this.saveProposal(user, m)
       switch (m.type) {
+        case "merge":
+          this.merge(user, m.id, m.duplicate)
+          break
+        case "categories": {
+          check(
+            m.rubrics.every((k) => this.config.rubrics.some((r) => r.id === k)),
+            "Unknown category",
+          )
+          this.run("DELETE FROM opportunity_rubric WHERE opportunity_id=?", m.id)
+          for (const r of new Set(m.rubrics))
+            this.run("INSERT INTO opportunity_rubric(opportunity_id,rubric_id) VALUES(?,?)", m.id, r)
+          break
+        }
         case "details": {
           const prev = this.get(
             "SELECT v.id,o.link FROM current_version v JOIN opportunity o ON o.id=v.opportunity_id WHERE v.opportunity_id=?",
@@ -823,6 +836,82 @@ export class Store {
       }
       return m.id
     })
+  }
+  // The duplicate's team data, links and categories move to the kept round; facts the kept round
+  // lacks are copied, its own are never overwritten. The duplicate stays, marked, so its id still resolves.
+  private merge(user: string, keep: string, dup: string) {
+    check(keep !== dup, "A call cannot be merged into itself")
+    check(
+      this.get("SELECT id FROM opportunity WHERE id=? AND state='confirmed'", dup),
+      "Unknown opportunity",
+      404,
+    )
+    const a = this.get("SELECT * FROM tracking WHERE opportunity_id=?", keep)
+    const b = this.get("SELECT * FROM tracking WHERE opportunity_id=?", dup)
+    if (b && !a) this.run("UPDATE tracking SET opportunity_id=? WHERE opportunity_id=?", keep, dup)
+    else if (b && a) {
+      const fill: Row = {}
+      for (const k of ["priority", "condition", "next_action", "next_check", "declined_reason"])
+        if (a[k] == null && b[k] != null) fill[k] = b[k]
+      if ((a.applicants ?? "[]") === "[]" && b.applicants && b.applicants !== "[]") fill.applicants = b.applicants
+      const keys = Object.keys(fill)
+      if (keys.length)
+        this.run(
+          `UPDATE tracking SET ${keys.map((k) => k + "=?").join(",")},revision=revision+1,updated_by=?,updated=? WHERE opportunity_id=?`,
+          ...keys.map((k) => fill[k]),
+          user,
+          this.now(),
+          keep,
+        )
+      this.run("DELETE FROM tracking WHERE opportunity_id=?", dup)
+    }
+    for (const t of ["note", "submission", "proposal", "label", "outcome_seen"])
+      this.run(`UPDATE ${t} SET opportunity_id=? WHERE opportunity_id=?`, keep, dup)
+    // Reminders already kept for the kept round win; the duplicate's own are dropped.
+    for (const t of ["calendar_event", "alert"]) {
+      this.run(`UPDATE OR IGNORE ${t} SET opportunity_id=? WHERE opportunity_id=?`, keep, dup)
+      this.run(`DELETE FROM ${t} WHERE opportunity_id=?`, dup)
+    }
+    this.run("INSERT OR IGNORE INTO bookmark SELECT author,?,created FROM bookmark WHERE opportunity_id=?", keep, dup)
+    this.run("DELETE FROM bookmark WHERE opportunity_id=?", dup)
+    this.run(
+      "INSERT OR IGNORE INTO opportunity_rubric(opportunity_id,rubric_id) SELECT ?,rubric_id FROM opportunity_rubric WHERE opportunity_id=?",
+      keep,
+      dup,
+    )
+    this.run(
+      "UPDATE OR IGNORE topic_link SET target_id=? WHERE target_kind='opportunity' AND target_id=?",
+      keep,
+      dup,
+    )
+    this.run("DELETE FROM topic_link WHERE target_kind='opportunity' AND target_id=?", dup)
+    this.run(
+      "UPDATE job SET status='done' WHERE opportunity_id=? AND status IN ('leased','open')",
+      dup,
+    )
+    const kv = this.get("SELECT * FROM current_version WHERE opportunity_id=?", keep)
+    const dv = this.get("SELECT * FROM current_version WHERE opportunity_id=?", dup)
+    if (dv) {
+      const patch: Row = {}
+      for (const k of factKeys) if (kv?.[k] == null && dv[k] != null) patch[k] = dv[k]
+      if (!kv?.deadline_date && dv.deadline_date)
+        for (const k of ["deadline_date", "deadline_utc", "deadline_local", "deadline_note"])
+          if (dv[k] != null) patch[k] = dv[k]
+      if (patch.deadline_utc) delete patch.deadline_date
+      if (Object.keys(patch).length) {
+        const now = this.now()
+        const run = this.run("INSERT INTO run(actor,started,finished) VALUES(?,?,?)", user, now, now)
+        const link = this.get("SELECT link FROM opportunity WHERE id=?", keep)!.link
+        const ev = this.evidence(link, "connector", JSON.stringify({ merged: dup, into: keep, by: user, fields: patch }))
+        this.appendFacts(keep, patch, run, ev)
+      }
+    }
+    this.run(
+      "UPDATE opportunity SET state='duplicate',duplicate_of=?,state_reason=? WHERE id=?",
+      keep,
+      "merged by " + user,
+      dup,
+    )
   }
   board(author: string) {
     const today = this.today(),

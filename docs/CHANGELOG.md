@@ -4,6 +4,9 @@ Newest first.
 
 ## Unreleased
 
+- Duplicate calls are merged and categories changed through the tracker, with the core running (RM11). A
+  call's panel has **Categories and duplicates**; server agents use the MCP tool `organise_calls`. A merge moves
+  comments, team status, proposals, bookmarks and topic links to the kept call and copies facts it lacks.
 - The desktop board shows every research field and Next action by default. **Columns** remembers
   visibility in this browser across reloads. The compact phone layout stays unchanged.
 

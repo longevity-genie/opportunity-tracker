@@ -169,6 +169,8 @@ On the core host, ask Claude Code or Codex to use **tracker-update**. For exampl
 
 The MCP tool `update_opportunities` accepts up to 100 partial updates. Use `list_opportunities` with `search` to find the stored id and version. Send an id or a unique official URL and a stable row or message reference. For a new call include `create_if_missing: true`, title, link and rubric ids. For a preview use `dry_run: true`. An ambiguous match returns a review item. Replaying a processed reference and patch is idempotent. Only verified fact fields can change through this tool. Writing back to an external document is a separate host action when explicitly requested.
 
+To fold a second record of one round into the record to keep, or to replace a call's categories, a server agent calls `organise_calls` (`{type: "merge", id, duplicate}` or `{type: "categories", id, rubrics}`); people use **Categories and duplicates** in the call's panel. The merged record stays, marked as a duplicate, so its id still resolves.
+
 ```json
 {
   "dry_run": true,

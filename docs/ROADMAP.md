@@ -16,16 +16,6 @@ The server turns a "not eligible" fit into "unknown" when no profile file is con
 server has none: the team lives in the directory and the topics now. Read eligibility and fit evidence from those, so a
 worker's "not eligible" stands where the team's people and projects show it (the runner, 2026-12-28).
 
-## RM11 — Merge calls and drop categories through the tracker
-
-**State:** unattended
-**Owner:** lead
-
-Both were done by hand on 2026-12-27/28 with the core stopped (a stray category on three calls; six duplicate pairs
-from chrome's check). Add a `merge` change (keep one round, mark the other its duplicate, carry facts and team data the
-kept one lacks) and a way to drop a category, for the dashboard and for agents with the server role, so no one stops
-the core for them again.
-
 ## RM10 — Switch two holiday-closed sources back on
 
 **State:** waits until 2027-01-03

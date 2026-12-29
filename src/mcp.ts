@@ -138,6 +138,20 @@ export async function mcp(req: Request, core: Tracker, actor: Actor, connection:
       (a) => reply(() => applyUpdates(core, actor, a.updates, a.dry_run)),
     )
     server.registerTool(
+      "organise_calls",
+      {
+        description:
+          "Fold a duplicate record of a round into the one to keep (team data, links and categories move; facts the kept one lacks are copied), or replace a call's categories. Read both calls first.",
+        inputSchema: {
+          change: z.union([
+            z.strictObject({ type: z.literal("merge"), id, duplicate: id }),
+            z.strictObject({ type: z.literal("categories"), id, rubrics: z.array(id).min(1).max(20) }),
+          ]),
+        },
+      },
+      (a) => reply(() => ({ id: core.change(actor.name, a.change) })),
+    )
+    server.registerTool(
       "schedule_check",
       {
         description:

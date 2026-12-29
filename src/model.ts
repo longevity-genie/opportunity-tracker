@@ -330,6 +330,14 @@ export const mutation = z.discriminatedUnion("type", [
     links: z.array(topicLink).max(500),
   }),
   z.strictObject({ type: z.literal("remove_topic"), id, revision: z.int().positive() }),
+  // Keep one round and fold a second record of the same round into it.
+  z.strictObject({ type: z.literal("merge"), id, duplicate: id }),
+  // Replace a call's categories, to drop a stray one or add a missing one.
+  z.strictObject({
+    type: z.literal("categories"),
+    id,
+    rubrics: z.array(id).min(1).max(20),
+  }),
   z.strictObject({
     type: z.literal("remove_profile"),
     id,
