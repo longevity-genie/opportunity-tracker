@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- Search, Chrome, update and import instructions now check accessible application forms for deadlines and submission requirements. The dashboard’s research prompt and Expected project hint request a separate Application materials line.
+
 - Q&A checks for a saved question after a dropped response, preserves unconfirmed drafts for retry and reconnects live updates. Empty responses no longer show JSON parser errors.
 
 - 0.12.0 adds board checkboxes, range selection, selected comparisons and atomic bulk actions. Category, status and priority filters now support multiple choices.

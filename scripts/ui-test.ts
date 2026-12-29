@@ -540,6 +540,8 @@ try {
   await wait('#notice:text("Prompt copied")')
   const prompt = await page.evaluate(() => navigator.clipboard.readText())
   assert.match(prompt, /approximate EUR/)
+  assert.match(prompt, /blank application form/)
+  assert.match(prompt, /Expected project.*Application materials.*PDF.*video/)
   assert.match(prompt, /what the product does and which services the credits cover/)
   assert.ok(
     prompt.includes('"Creative Data Residency"') && prompt.includes("Who exactly may apply"),
