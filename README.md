@@ -118,7 +118,7 @@ For a dedicated worker, set `OPPORTUNITY_CLIENT` to an absolute client file path
 
 ![Demo board with eligibility, expected project, benefit, previous winners and team tracking](docs/dashboard.png)
 
-**Open** shows benefit, eligibility, expected project and previous winners alongside each opportunity. Benefit highlights numbers in bold. When researching a call, workers keep the original amount and add a rounded euro estimate for other currencies when a verified rate is available. The source records the rate provider and date. Existing amounts stay as recorded until reviewed. Text wraps to show the full entry. On phones, the same four fields appear below the title. Recovered facts show their report date and whether the report was published or a draft. A note that no winners were found records a gap in the research.
+**Open** shows benefit, eligibility, expected project and previous winners alongside each opportunity. Benefit highlights numbers in bold. Credit offers should explain what the product does, which services the credits cover, when they expire and what you might still pay. When researching a call, workers keep the original amount and add a rounded euro estimate for other currencies when a verified rate is available. The source records the rate provider and date. Existing amounts stay as recorded until reviewed. Text wraps to show the full entry. On phones, the same four fields appear below the title. Recovered facts show their report date and whether the report was published or a draft. A note that no winners were found records a gap in the research.
 
 Select the URL below a title to open the organiser’s page in a new tab. Select the title itself to read or edit the tracker record.
 

@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- Search, import, update and the dashboard research prompt now ask what a credit offer pays for, how to use it and which charges remain.
+
 - Selecting and copying board text leaves the drawer closed. Titles, arrows and comment buttons still open it.
 
 - Schema 14 (0.9.0) adds team Q&A with live reply alerts, an unread inbox and a watcher for
