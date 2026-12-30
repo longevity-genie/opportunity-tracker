@@ -90,6 +90,27 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME ?? Bun.which("google-chrome") ?? Bun.which("chromium") ?? undefined,
 })
 try {
+  // Check the board after the closing dates, before any submission was logged.
+  const baseline = now
+  now += 90 * 86400000
+  const late = await browser.newPage()
+  late.setDefaultTimeout(5000)
+  await late.goto(cfg.origin)
+  const closed = core.board("local").find((r) => r.expired && r.call_status === "new")!
+  assert(closed)
+  await late.locator('[data-view="open"][aria-pressed="true"]').waitFor()
+  for (const call of [sample, fromProposal]) {
+    await late.fill("#query", call.title)
+    await late.locator(".tabulator-row").filter({ hasText: call.title }).first().waitFor()
+  }
+  await late.fill("#query", closed.title)
+  await late.click("#past-matches")
+  assert.equal(await late.inputValue("#query"), closed.title)
+  await late.getByText(closed.title, { exact: true }).first().click()
+  await late.click("#add-proposal")
+  await late.locator("#editor[open] [name=status]").waitFor()
+  await late.close()
+  now = baseline
   const page = await browser.newPage({ viewport: { width: 1440, height: 940 } })
   const errors: string[] = []
   page.on("pageerror", (e) => errors.push(e.message))

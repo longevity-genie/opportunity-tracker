@@ -166,6 +166,8 @@ Light shading highlights wording about limits, eligibility, deliverables, AI rul
 
 **Who applies** accepts multiple applicants. Use **Priority** for Urgent, High, Medium or Low independently of deadline and status. These fields are in the board, creation form and tracking panel. Use **Filters** to combine category, status, applicant, type, priority, eligibility, proposal stage, AI policy, date range, source and missing facts. Search includes project descriptions and proposal titles.
 
+After a deadline, **Open** keeps calls marked Applying and unfinished proposals visible unless the call is closed out. Search by title in **Open** and click **Show all matches** to include expired calls. Open a call and choose **Proposals → + New proposal** to record a submission, or **Edit application** to update an existing one.
+
 A call round may receive several proposals. Open **Applications** in the top navigation. Each proposal gets its own project title, applicants, draft links, stage, receipt reference, notification channel, decision window, next check and notes. Click **+ Draft link** for each Google Doc, budget or supporting file. Saving a link leaves sharing permissions unchanged. These links and private proposal notes are excluded from HTML and CSV reports. The signed-in team can still see them in the dashboard.
 
 Use the round status for a single application or a team-wide decision. For multiple projects, mark each submission on its own proposal. Submitted and waitlisted proposals put the opportunity in the Submitted view. Their draft siblings can remain in progress. The server worker receives pending project names and notification routes for checks, without the draft URLs. The calendar export follows the round-level schedule.

@@ -372,14 +372,15 @@ async function change(body: Row) {
   return result
 }
 const narrow = matchMedia("(max-width:760px)")
+const inPreparation = new Set<string>()
 const tabs = [
   [
     "open",
     "Open",
     "inbox",
     (r: Row) =>
-      !r.expired &&
-      !["passed", "excluded", "rejected", "withdrawn", "accepted"].includes(r.call_status ?? r.status),
+      !["passed", "excluded", "rejected", "withdrawn", "accepted"].includes(r.call_status ?? r.status) &&
+      (!r.expired || (r.call_status ?? r.status) === "applying" || inPreparation.has(r.id)),
   ],
   ["all", "All opportunities", "layers", (_: Row) => true],
   [
@@ -397,7 +398,7 @@ function updateTabs() {
   $("#views").innerHTML = tabs
     .map(
       ([key, title, symbol, filter]) =>
-        `<button data-view="${key}" aria-pressed="${view === key}" ${key === "urgent" ? 'title="Actionable in the next 21 days"' : key === "open" ? 'title="Not expired and not closed out; urgent first"' : ""}>${icon(symbol)}${narrow.matches && key === "all" ? "All" : title}<span>${data.rows.filter(filter).length}</span></button>`,
+        `<button data-view="${key}" aria-pressed="${view === key}" ${key === "urgent" ? 'title="Actionable in the next 21 days"' : key === "open" ? 'title="Open calls and unfinished applications, including those past deadline"' : ""}>${icon(symbol)}${narrow.matches && key === "all" ? "All" : title}<span>${data.rows.filter(filter).length}</span></button>`,
     )
     .join("")
   paint()
@@ -414,12 +415,18 @@ function filter() {
     q = search.value.toLowerCase().trim()
   const result = predicate(data, filters, q)
   const inView = data.rows.filter(test)
-  visible = inView.filter(
-    (r) =>
-      (!statuses.length || statuses.includes(r.call_status ?? r.status)) &&
-      (!categories.length || categories.some((k) => r.rubrics.includes(k))) &&
-      result.test(r),
-  )
+  const matches = (r: Row) =>
+    (!statuses.length || statuses.includes(r.call_status ?? r.status)) &&
+    (!categories.length || categories.some((k) => r.rubrics.includes(k))) &&
+    result.test(r)
+  visible = inView.filter(matches)
+  const past = $("#past-matches")
+  const hidden =
+    view === "open" && q && !comparing
+      ? data.rows.filter((r) => r.expired && !test(r) && matches(r)).length
+      : 0
+  past.hidden = !hidden
+  past.textContent = hidden ? `Show all matches, including ${hidden} past the deadline` : ""
   syncPicks()
   if (comparing)
     $("#comparison").innerHTML = comparison(picks.size ? data.rows.filter((r) => picks.has(r.id)) : visible)
@@ -1114,6 +1121,9 @@ async function refresh() {
 function applyBoard(next: Data) {
   pendingBoard = undefined
   data = next
+  inPreparation.clear()
+  for (const p of data.proposals)
+    if (["draft", "in_review", "ready"].includes(p.status)) inPreparation.add(p.opportunity_id)
   const present = new Set(data.rows.map((r) => r.id))
   for (const id of picks.keys()) if (!present.has(id)) picks.delete(id)
   $("#question-count").textContent = String(data.questions.length)
@@ -1235,6 +1245,7 @@ async function init() {
       notice("Workspace refreshed")
     })
   $("#clear").onclick = reset
+  $("#past-matches").onclick = () => switchView("all")
   search.oninput = category.onchange = status.onchange = filter
   $("#new-details").innerHTML = descriptionInputs()
   $("#new-priority").innerHTML = levels()
