@@ -1402,7 +1402,8 @@ label.inline input {
 .application-group .link {
   padding-left: 0;
 }
-.proposal-add select {
+.proposal-add select,
+.proposal-add input {
   flex: 1;
 }
 .source-row b {
@@ -1492,7 +1493,8 @@ label.inline input {
   .proposal-add {
     flex-wrap: wrap;
   }
-  .proposal-add select {
+  .proposal-add select,
+  .proposal-add input {
     max-width: 100%;
     flex-basis: 100%;
   }

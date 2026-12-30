@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- A new application is started from a searchable field instead of a long unsorted list. Closed calls are offered too, after the open ones and marked "Deadline passed", so a submission reported after the deadline can still be recorded.
+
 - Search, Chrome, update and import instructions now check accessible application forms for deadlines and submission requirements. The dashboard’s research prompt and Expected project hint request a separate Application materials line.
 
 - Q&A checks for a saved question after a dropped response, preserves unconfirmed drafts for retry and reconnects live updates. Empty responses no longer show JSON parser errors.

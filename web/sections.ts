@@ -25,6 +25,22 @@ export function applicationGroups(proposals: Row[]) {
     }))
     .filter((g) => g.items.length)
 }
+// Every call a new application can be for, expired ones included (a late report of a submission is normal):
+// open calls first, then by title, each labelled "title · id" so two calls of one name stay apart.
+export function applicationChoices(rows: Row[]) {
+  return rows
+    .toSorted((a, b) => Number(!!a.expired) - Number(!!b.expired) || a.title.localeCompare(b.title))
+    .map((r) => ({ id: r.id as string, label: `${r.title} · ${r.id}`, closed: !!r.expired }))
+}
+// The call a typed or picked label names: its exact label, else its id, else the only title that matches.
+export function chosenCall(rows: Row[], value: string) {
+  const v = value.trim()
+  if (!v) return undefined
+  const exact = applicationChoices(rows).find((c) => c.label === v || c.id === v)
+  if (exact) return rows.find((r) => r.id === exact.id)
+  const same = rows.filter((r) => r.title.toLowerCase() === v.toLowerCase())
+  return same.length === 1 ? same[0] : undefined
+}
 function resultLine(p: Row) {
   if (!pendingStage(p.status) || !(p.decision_from || p.decision_to)) return ""
   const span = [...new Set([p.decision_from, p.decision_to].filter(Boolean))].join(" to ")
@@ -170,9 +186,9 @@ export function otherPage(page: string, root: HTMLElement, data: Data, save: (v:
     ]
     root.innerHTML = `<div class="application-tools"><input type="search" placeholder="Find an application, person or note…" aria-label="Find an application">
   <div class="tags"><button data-group="" aria-pressed="true">All</button>${sections.map((s) => `<button data-group="${esc(s.title)}" aria-pressed="false">${esc(s.title)} ${s.count}</button>`).join("")}</div></div>
-  <div class="entry proposal-add"><select aria-label="Opportunity for new application"><option value="">Choose an opportunity…</option>${data.rows.map((r) => option(r.id, r.title)).join("")}</select><button class="primary" disabled>+ New application</button></div>
+  <div class="entry proposal-add"><input type="search" list="application-calls" aria-label="Opportunity for new application" placeholder="Type to find the opportunity, closed ones included…"><datalist id="application-calls">${applicationChoices(data.rows).map((c) => `<option value="${esc(c.label)}">${c.closed ? "Deadline passed" : ""}</option>`).join("")}</datalist><button class="primary" disabled>+ New application</button></div>
   ${sections.map((s) => `<section class="application-group" data-title="${esc(s.title)}"><h2>${esc(s.title)}</h2>${s.html}</section>`).join("") || "<p>No applications yet. Choose an opportunity above to start one.</p>"}`
-    const select = root.querySelector("select")!,
+    const select = root.querySelector<HTMLInputElement>(".proposal-add input")!,
       add = root.querySelector<HTMLButtonElement>(".proposal-add button")!,
       search = root.querySelector<HTMLInputElement>("input[type=search]")!
     const show = () => {
@@ -201,13 +217,11 @@ export function otherPage(page: string, root: HTMLElement, data: Data, save: (v:
         show()
       }
     show()
-    select.onchange = () => (add.disabled = !select.value)
-    add.onclick = () =>
-      editProposal(
-        data,
-        data.rows.find((r) => r.id === select.value)!,
-        save,
-      )
+    select.oninput = () => (add.disabled = !chosenCall(data.rows, select.value))
+    add.onclick = () => {
+      const call = chosenCall(data.rows, select.value)
+      if (call) editProposal(data, call, save)
+    }
   } else if (page === "sources") {
     const problems = new Set(
       data.health

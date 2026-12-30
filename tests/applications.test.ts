@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 import { stages } from "../src/opportunity"
-import { applicationGroups, applied, linked, profileCard, proposalCards } from "../web/sections"
+import { applicationChoices, applicationGroups, applied, chosenCall, linked, profileCard, proposalCards } from "../web/sections"
 
 test("applications are grouped by where they stand, the nearest result first and undated ones last", () => {
   const p = (title: string, status: string, more = {}) => ({ title, status, ...more })
@@ -86,4 +86,20 @@ test("a team card names its links and escapes their addresses", () => {
   expect(html).toContain("example.org ↗")
   expect(html).not.toContain('"><b>')
   expect(card([])).not.toContain("docs")
+})
+
+test("a new application can be for any call, a closed one included, found by its label, id or unique title", () => {
+  const r = (id: string, title: string, expired = false) => ({ id, title, expired })
+  const rows = [r("c", "Zeta prize", true), r("a", "Alpha fund"), r("b", "Alpha fund"), r("d", "Beta grant")]
+  const choices = applicationChoices(rows)
+  // Every call is offered exactly once, the open ones before the closed.
+  expect(choices.map((c) => c.id).toSorted()).toEqual(rows.map((x) => x.id).toSorted())
+  expect(choices.map((c) => c.closed)).toEqual([false, false, false, true])
+  for (const c of choices) expect(chosenCall(rows, c.label)?.id).toBe(c.id)
+  expect(chosenCall(rows, "c")?.id).toBe("c")
+  expect(chosenCall(rows, " zeta PRIZE ")?.id).toBe("c")
+  // Two calls of one title, or nothing typed, choose nothing.
+  expect(chosenCall(rows, "Alpha fund")).toBeUndefined()
+  expect(chosenCall(rows, "")).toBeUndefined()
+  expect(chosenCall(rows, "Gamma")).toBeUndefined()
 })
