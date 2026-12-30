@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- Deadline cells, details and comparisons now show local time, zone, UTC offset, remaining hours and the original timing information. Date-only calls show a separate day-end estimate. Search instructions keep partial times and zones.
+
 - Board search offers to show matching calls past their deadline. Open keeps unfinished applications visible after closing.
 
 - A new application is started from a searchable field instead of a long unsorted list. Closed calls are offered too, after the open ones and marked "Deadline passed", so a submission reported after the deadline can still be recorded.

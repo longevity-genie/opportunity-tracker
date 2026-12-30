@@ -1,3 +1,4 @@
+import { deadlineHtml, refreshCountdowns } from "./deadline"
 import { landing, invitePanel } from "./access"
 import { requestInbox } from "./requests"
 import { factKeys, facts, applicantLabel, pendingStage, type Applicant } from "../src/opportunity"
@@ -146,13 +147,6 @@ let comparing = false,
   guest = false
 const rubric = (r: Row) =>
   r.rubrics.map((id: string) => data.rubrics.find((x) => x.id === id)?.title ?? id).join(", ")
-const dateText = (s: string) =>
-  new Date(s + "T00:00:00Z").toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  })
 function stamp(s: string) {
   return new Date(s).toLocaleString("en-GB", {
     day: "numeric",
@@ -163,11 +157,7 @@ function stamp(s: string) {
   })
 }
 function deadline(r: Row) {
-  if (!r.deadline_date) return `<span class="muted">${esc(r.deadline_local ?? "Unpublished")}</span>`
-  const d = (Date.parse(r.deadline_date) - Date.parse(data.today)) / 86400000
-  const time = r.deadline_utc ? stamp(r.deadline_utc.replace(" ", "T") + "Z").slice(-5) : ""
-  const how = r.expired ? "Elapsed" : d === 0 ? "Today" : d === 1 ? "Tomorrow" : "In " + d + " days"
-  return `<div class="stack"><b>${dateText(r.deadline_date)}</b><small class="${r.actionable && d <= 7 ? "soon" : ""}">${how}${time ? " · " + time : ""}</small></div>`
+  return deadlineHtml(r, data.audience.timezone)
 }
 function star(r: Row) {
   const action = r.saved ? "Unsave" : "Save"
@@ -429,7 +419,10 @@ function filter() {
   past.textContent = hidden ? `Show all matches, including ${hidden} past the deadline` : ""
   syncPicks()
   if (comparing)
-    $("#comparison").innerHTML = comparison(picks.size ? data.rows.filter((r) => picks.has(r.id)) : visible)
+    $("#comparison").innerHTML = comparison(
+      picks.size ? data.rows.filter((r) => picks.has(r.id)) : visible,
+      deadline,
+    )
   cursor = -1
   $("#clear").hidden = !(q || category.value || status.value || result.count)
   const shown = visible.length + " of " + inView.length
@@ -507,7 +500,8 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
         {
           title: "Deadline",
           field: "deadline_date",
-          width: 118,
+          width: 142,
+          variableHeight: true,
           formatter: (c) => deadline(c.getRow().getData()),
         },
       ]
@@ -545,7 +539,8 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
           title: "Deadline",
           field: "deadline_date",
           widthGrow: 1.27,
-          minWidth: 126,
+          minWidth: 186,
+          variableHeight: true,
           formatter: (c) => deadline(c.getRow().getData()),
           sorter: "string",
           sorterParams: { alignEmptyValues: "bottom" },
@@ -762,8 +757,7 @@ async function openDetail(key: string, focus = false) {
        : ""
  }</div>
  ${r.declined_reason && ["passed", "excluded"].includes(r.status) ? `<p class="excluded-why"><b>Excluded:</b> ${esc(r.declined_reason)}</p>` : ""}
- <div class="facts">${section("Deadline", r.deadline_utc ? stamp(r.deadline_utc.replace(" ", "T") + "Z") + " " + data.audience.timezone : r.deadline_date ? dateText(r.deadline_date) + " · date only" : (r.deadline_local ?? "Unpublished"))}${r.benefit ? `<div class="fact"><small>Benefit</small><div>${factContent(r, "benefit")}</div></div>` : ""}${r.location ? `<div class="fact"><small>Location</small><div>${factContent(r, "location")}</div></div>` : ""}${section("Categories", rubric(r))}</div>
- ${section("As published", r.deadline_date ? r.deadline_local : null)}${section("Deadline notes", r.deadline_note)}
+ <div class="facts"><div class="fact"><small>Deadline</small>${deadline(r)}</div>${r.benefit ? `<div class="fact"><small>Benefit</small><div>${factContent(r, "benefit")}</div></div>` : ""}${r.location ? `<div class="fact"><small>Location</small><div>${factContent(r, "location")}</div></div>` : ""}${section("Categories", rubric(r))}</div>
  <div class="line subsection"><h3>Call requirements</h3><button id="edit-details">Edit details</button></div>
  ${factKeys
    .filter((k) => k !== "benefit" && k !== "location")
@@ -1201,6 +1195,8 @@ async function init() {
   makeTable()
   enableSelection()
   setInterval(flushLive, 750)
+  setInterval(refreshCountdowns, 15000)
+  document.addEventListener("visibilitychange", refreshCountdowns)
   if (guest) {
     const events = new EventSource("/ui/request-events")
     events.addEventListener("board", (e) => liveUpdate(e.data))

@@ -90,7 +90,7 @@ export function factContent(r: Row, key: string) {
     refs.join("")
   )
 }
-export function comparison(rows: Row[]) {
+export function comparison(rows: Row[], deadline: (row: Row) => string) {
   const keys = ["eligibility", "expected_project", "ai_policy", "previous_winners"] as const
   return (
     rows
@@ -98,7 +98,8 @@ export function comparison(rows: Row[]) {
         (r) => `<section class="compare-entry">
   <div class="line"><button class="link" data-detail="${esc(r.id)}">${esc(r.title)} ↗</button>${priority(r.priority)}</div>
   ${organiser(r)}
-  <small>${[esc(r.deadline_date ?? r.deadline_local), r.benefit && factContent(r, "benefit"), esc(names(r.applicants))].filter(Boolean).join(" · ")}</small>
+  ${deadline(r)}
+  <small>${[r.benefit && factContent(r, "benefit"), esc(names(r.applicants))].filter(Boolean).join(" · ")}</small>
   <div class="compare-fields">${keys.map((k) => `<div><b>${facts[k][0]}</b>${factContent(r, k)}</div>`).join("")}</div></section>`,
       )
       .join("") || '<p class="entry">No opportunities match these filters.</p>'

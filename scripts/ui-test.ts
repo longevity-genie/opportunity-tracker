@@ -122,6 +122,10 @@ try {
   const sampleRow = page.locator('.tabulator-row:has([data-row="demo-0"])')
   const organiser = sampleRow.locator("[tabulator-field=title] a")
   const checkEvidence = async () => {
+    const timing = await sampleRow.locator("[tabulator-field=deadline_date]").innerText()
+    assert(timing.includes(core.config.audience.timezone), timing)
+    assert(timing.includes("Cutoff unconfirmed"), timing)
+    assert(timing.includes("23:59"), timing)
     assert.equal(await page.locator(".tabulator-col[tabulator-field=title] .column-filter").count(), 1)
     const facts = sampleRow.locator(".research")
     assert((await facts.nth(0).innerText()).includes(research.benefit))
