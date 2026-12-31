@@ -6,6 +6,7 @@ First seated 2026-12-26. First jobs worked 2026-12-27. No lease held.
 
 One line per run, newest first: when (UTC), jobs claimed, ok, escalated, failed, and why.
 
+- 2026-12-31, deadline audit of the 48 urgent calls that had only a date (the lead's request): 8 have an official time and zone; 5 a partial or ambiguous time (four without a zone, one "midnight"); 24 still date only; 8 have a form the server could not read (three Airtable forms load blank, three Google forms need a sign-in, one form needs a login, one call text was not found); 3 official pages refuse the server. The time is often on the form or in the call PDF when the main page gives only a date, so read those first.
 - 2026-12-29, 23:45: claimed 35 daily checks, ok 34, escalated 1 (a CAPTCHA), failed 0. Two new calls. Two pages the
   lead had sent to chrome opened in the clean browser and were answered from here.
 - 2026-12-28, 23:30: claimed 48 (43 daily checks, 5 new sources), ok 39, escalated 9, failed 0. Three leads, no new
