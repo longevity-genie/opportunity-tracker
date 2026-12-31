@@ -2035,8 +2035,17 @@ label.inline input {
 }
 #selection button,
 #selection select {
-  height: 32px;
+  min-height: 37px;
   font-size: 13px;
+}
+#selection select {
+  height: 37px;
+  padding: 0 10px;
+  line-height: normal;
+  flex-shrink: 0;
+}
+.row-actions .submit-call {
+  color: #1846c7;
 }
 #table .pick-row,
 #table .pick-all {

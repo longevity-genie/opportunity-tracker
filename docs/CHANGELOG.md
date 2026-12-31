@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- Editors can record a submission from a board row or the selection bar, choosing one application at a time. The selection bar now gives the priority label enough height.
+
 - Deadline cells, details and comparisons now show local time, zone, UTC offset, remaining hours and the original timing information. Date-only calls show a separate day-end estimate. Search instructions keep partial times and zones.
 
 - Board search offers to show matching calls past their deadline. Open keeps unfinished applications visible after closing.

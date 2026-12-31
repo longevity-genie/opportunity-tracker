@@ -103,6 +103,18 @@ try {
     await late.fill("#query", call.title)
     await late.locator(".tabulator-row").filter({ hasText: call.title }).first().waitFor()
   }
+  await late.locator(".pick-row").first().check()
+  const fits = await late.locator("#selected-priority").evaluate((e) => {
+    const s = getComputedStyle(e)
+    return (
+      e.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom) >= parseFloat(s.fontSize) * 1.3
+    )
+  })
+  assert(fits, "Selection priority label is clipped")
+  await late.click('[data-bulk="submit"]')
+  assert.equal(await late.inputValue("#editor [name=title]"), "Pilot application")
+  assert.equal(await late.inputValue("#editor [name=status]"), "submitted")
+  await late.locator("#editor [data-dismiss]").first().click()
   await late.fill("#query", closed.title)
   await late.click("#past-matches")
   assert.equal(await late.inputValue("#query"), closed.title)
@@ -812,6 +824,10 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.locator(".pick-row").first().check()
   await page.locator(".pick-row").nth(1).check()
+  await click('[data-bulk="submit"]')
+  await click('#editor [data-target-index]:has-text("fund II")')
+  assert.equal(await page.inputValue("#editor [name=title]"), incoming + " II")
+  await click('#editor button:text("Cancel")')
   await click("#save-selected")
   await wait('#notice:text("2 opportunities updated")')
   assert.deepEqual(
@@ -822,6 +838,12 @@ try {
       .sort(),
     [incoming, incoming + " II"],
   )
+  await page.locator(".submit-call").first().click()
+  const recorded = await page.inputValue("#editor [name=title]")
+  assert(recorded.startsWith(incoming))
+  await click("#editor .primary")
+  await wait('#notice:text("Submission recorded")')
+  assert(core.board("local").find((r) => r.title === recorded)?.awaiting_decision)
   // Two isolated sessions and a synthetic GitHub identity provider.
   await page.goto("about:blank")
   const oauth = settings({
@@ -874,6 +896,7 @@ try {
     await guestPage.locator("#invite:visible,#add:visible,#track:visible,#edit-details:visible").count(),
     0,
   )
+  assert.equal(await guestPage.locator(".submit-call").count(), 0)
   await guestPage.fill("#comment textarea", "Shared review")
   await guestPage.click("#comment button")
   await guestPage.locator('.note p:text("Shared review")').waitFor()

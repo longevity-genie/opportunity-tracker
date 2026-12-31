@@ -199,6 +199,7 @@ function syncPicks() {
     const shared = !["save", "unsave"].includes(key)
     el.hidden =
       (shared && guest) ||
+      (key === "submit" && !rows.every(canSubmit)) ||
       (key === "remove" && !rows.every(removable)) ||
       (key === "restore" && !rows.every(removed))
     el.disabled = busy || !rows.length || !!hidden || (shared && stale)
@@ -263,6 +264,7 @@ function enableSelection() {
 async function bulk(action: string, level?: string) {
   const items = pickedRows().map((r) => ({ id: r.id, activity: picks.get(r.id) }))
   if (busy || !items.length || items.length !== picks.size) return
+  if (action === "submit") return recordSubmission(pickedRows())
   const reason =
     action === "remove"
       ? prompt(`Move ${items.length} selected opportunities to Removed for the team? Optional reason:`)
@@ -288,6 +290,45 @@ async function bulk(action: string, level?: string) {
   }
 }
 
+const preparing = (p: Row) => ["draft", "in_review", "ready"].includes(p.status)
+function canSubmit(r: Row) {
+  if (guest || !["new", "conditional", "applying"].includes(r.call_status ?? r.status)) return false
+  return inPreparation.has(r.id) || (removable(r) && !data.proposals.some((p) => p.opportunity_id === r.id))
+}
+function recordSubmission(rows: Row[]) {
+  if (!rows.every(canSubmit)) return
+  const targets = rows.flatMap((r) => {
+    const drafts = data.proposals.filter((p) => p.opportunity_id === r.id && preparing(p))
+    return (drafts.length ? drafts : [undefined]).map((p) => ({ r, p }))
+  })
+  function open({ r, p }: (typeof targets)[number]) {
+    editProposal(
+      data,
+      r,
+      async (v) => {
+        await change(v)
+        picks.delete(r.id)
+        syncPicks()
+        notice("Submission recorded")
+      },
+      p,
+      true,
+    )
+  }
+  if (targets.length === 1) return open(targets[0])
+  const chooser = $<HTMLDialogElement>("#editor")
+  chooser.innerHTML = `<form method="dialog"><h2>Which application did you submit?</h2>
+  ${targets.map(({ r, p }, i) => `<button type="button" data-target-index="${i}">${esc(r.title)}${p ? " — " + esc(p.title) : ""}</button>`).join("")}
+  <button>Cancel</button></form>`
+  chooser.querySelectorAll<HTMLButtonElement>("[data-target-index]").forEach((button, i) => {
+    button.onclick = () => {
+      chooser.close()
+      open(targets[i])
+    }
+  })
+  chooser.showModal()
+}
+
 function rowActions(r: Row) {
   if (guest) return `<div class="row-actions">${pickBox(r)}${star(r)}</div>`
   const button = removed(r)
@@ -295,7 +336,10 @@ function rowActions(r: Row) {
     : removable(r)
       ? `<button class="icon remove-call" aria-label="Remove ${esc(r.title)}" title="Move to Removed">${icon("trash")}</button>`
       : ""
-  return `<div class="row-actions">${pickBox(r)}${star(r)}${button}</div>`
+  const submit = canSubmit(r)
+    ? `<button class="icon submit-call" title="Mark as submitted" aria-label="Mark ${esc(r.title)} as submitted">${icon("send")}</button>`
+    : ""
+  return `<div class="row-actions">${pickBox(r)}${star(r)}${submit}${button}</div>`
 }
 async function toggleRemoved(r: Row, inDrawer = false) {
   const restore = removed(r)
@@ -670,6 +714,7 @@ function makeTable() {
     if (c.getField() === "saved") {
       const target = e.target as Element
       if (target.closest(".remove-call, .restore-call")) run(() => toggleRemoved(r))
+      else if (target.closest(".submit-call")) recordSubmission([r])
       else if (target.closest(".star")) run(() => change({ type: "bookmark", id: r.id, saved: !r.saved }))
     } else if (c.getField() === "applicants" || (e.target as Element).closest(".quick-people")) {
       e.preventDefault()
@@ -1116,8 +1161,7 @@ function applyBoard(next: Data) {
   pendingBoard = undefined
   data = next
   inPreparation.clear()
-  for (const p of data.proposals)
-    if (["draft", "in_review", "ready"].includes(p.status)) inPreparation.add(p.opportunity_id)
+  for (const p of data.proposals) if (preparing(p)) inPreparation.add(p.opportunity_id)
   const present = new Set(data.rows.map((r) => r.id))
   for (const id of picks.keys()) if (!present.has(id)) picks.delete(id)
   $("#question-count").textContent = String(data.questions.length)
