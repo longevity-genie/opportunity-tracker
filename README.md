@@ -167,7 +167,9 @@ Light shading highlights wording about limits, eligibility, deliverables, AI rul
 
 **Who applies** accepts multiple applicants. Use **Priority** for Urgent, High, Medium or Low independently of deadline and status. These fields are in the board, creation form and tracking panel. Use **Filters** to combine category, status, applicant, type, priority, eligibility, proposal stage, AI policy, date range, source and missing facts. Search includes project descriptions and proposal titles.
 
-To record an application you already sent, click the **paper plane** below the star or select rows and choose **Mark as submitted…**. Choose one application if several are available, review the details and click **Record submission**. This updates the tracker only. It reuses an unfinished proposal or starts one if none exists. Leave an unknown submission date blank.
+To record an application you already sent, click the **paper plane** below the star or select a row and choose **Mark as submitted**. This immediately updates the tracker only. When several drafts or rows are available, choose the application first. Edit the date, receipt or outcome later in **Applications**.
+
+A check and clock beside the title mean **Submitted · Awaiting results**. A clock alone means waitlisted, a red cross means rejected, a green circled check means accepted and a return arrow means withdrawn. Drafts have no status icon. The board shows the overall call status and **Applications** shows each proposal separately. While waiting, the call leaves **Open** and the board hides its priority and countdown unless another proposal is still in preparation.
 
 After a deadline, **Open** keeps calls marked Applying and unfinished proposals visible unless the call is closed out. Search by title in **Open** and click **Show all matches** to include expired calls. Open a call and choose **Proposals → + New proposal** to record a submission, or **Edit application** to update an existing one.
 

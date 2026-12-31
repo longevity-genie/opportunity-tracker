@@ -311,16 +311,14 @@ export function parseTasks(text: string) {
       return { task: m[3] || line, ...(m[1] ? { due: m[1] } : {}), ...(m[2] ? { done: true } : {}) }
     })
 }
-export function editProposal(data: Data, r: Row, save: Save, p?: Row, recording = false) {
-  const basis = p?.submitted_basis || (recording ? "reported" : undefined)
+export function editProposal(data: Data, r: Row, save: Save, p?: Row) {
   const form = editor(
-    recording ? "Record submission" : p ? "Edit proposal" : "New proposal",
+    p ? "Edit proposal" : "New proposal",
     `
  <small>${esc(r.title)}</small>
- ${recording ? "<small>This records an application you already submitted. Nothing is sent to the organiser.</small>" : ""}
- ${input("Project or proposal title", "title", p?.title ?? (recording ? r.title : undefined), "text", "required maxlength=300")}
+ ${input("Project or proposal title", "title", p?.title, "text", "required maxlength=300")}
  <div id="proposal-people"></div>
- ${pair(select("Proposal status", "status", recording ? choices(["submitted"], "submitted") : choices(stages, p?.status)), input("Submitted on", "submitted", p?.submitted, "date"))}
+ ${pair(select("Proposal status", "status", choices(stages, p?.status)), input("Submitted on", "submitted", p?.submitted, "date"))}
  <fieldset><legend>Drafts and documents</legend><div id="drafts"></div><button type="button" id="more-drafts">+ Draft link</button></fieldset>
  ${input("Notification route", "channel", p?.channel)}
  ${area("Submission evidence", "receipt", p?.receipt, "Receipt reference or confirmation")}
@@ -330,7 +328,7 @@ export function editProposal(data: Data, r: Row, save: Save, p?: Row, recording 
    select(
      "Submission known by",
      "submitted_basis",
-     option("", "Not said", basis ?? "") + basisChoices(basis),
+     option("", "Not said", p?.submitted_basis ?? "") + basisChoices(p?.submitted_basis),
    ),
    select(
      "Result known by",
@@ -361,7 +359,6 @@ export function editProposal(data: Data, r: Row, save: Save, p?: Row, recording 
       })
     },
   )
-  if (recording) form.querySelector(".primary")!.textContent = "Record submission"
   const people = form.querySelector<HTMLElement>("#proposal-people")!
   picker(people, data, p?.applicants ?? r.applicants, r.rubrics)
   const drafts = form.querySelector("#drafts")!

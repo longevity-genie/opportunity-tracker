@@ -70,6 +70,27 @@ function basisLines(p: Row) {
   ]
 }
 
+const ring = '<circle cx="12" cy="12" r="9.5"/>'
+const tick = '<path d="M4 12l5 5L20 6"/>'
+const clock = ring + '<path d="M12 6v6l4 2"/>'
+const stateIcons = {
+  submitted: ["Submitted · Awaiting results", [tick, clock]],
+  waitlisted: ["Waitlisted · Awaiting results", [clock]],
+  rejected: ["Rejected", [ring + '<path d="M8 8l8 8m0-8l-8 8"/>']],
+  accepted: ["Accepted", [ring + '<path d="M7 12l3 3 7-7"/>']],
+  withdrawn: ["Withdrawn", ['<path d="M9 4L3 10l6 6M3 10h11q7 0 7 9"/>']],
+} as const
+export function applicationState(status: string) {
+  if (!Object.hasOwn(stateIcons, status)) return ""
+  const [label, icons] = stateIcons[status as keyof typeof stateIcons]
+  const symbols = icons
+    .map(
+      (i) =>
+        `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${i}</svg>`,
+    )
+    .join("")
+  return `<span class="application-state state-${status}" role="img" aria-label="${label}" title="${label}">${symbols}</span>`
+}
 export function proposalCards(data: Data, id?: string, list = data.proposals) {
   return list
     .filter((p) => !id || p.opportunity_id === id)
@@ -77,7 +98,7 @@ export function proposalCards(data: Data, id?: string, list = data.proposals) {
       const r = data.rows.find((r) => r.id === p.opportunity_id)
       return `<div class="proposal entry" data-stage="${p.status}">
  ${id ? "" : `<button class="link" data-detail="${esc(p.opportunity_id)}">${esc(r?.title)} ↗</button>`}
- <div class="line"><h3>${esc(p.title)}</h3><span class="badge ${p.status}">${cap(p.status)}</span></div>
+ <div class="line"><h3>${applicationState(p.status)}${esc(p.title)}</h3><span class="badge ${p.status}">${cap(p.status)}</span></div>
  <small>${esc(p.applicants.map(applicantLabel).join(", ") || "Unassigned")}</small>
  ${p.award ? `<p><b>Award:</b> ${esc(p.award)}</p>` : ""}${p.conditions ? `<p><b>Conditions:</b> ${esc(p.conditions)}</p>` : ""}
  ${taskList(p.tasks ?? [])}
@@ -186,7 +207,11 @@ export function otherPage(page: string, root: HTMLElement, data: Data, save: (v:
     ]
     root.innerHTML = `<div class="application-tools"><input type="search" placeholder="Find an application, person or note…" aria-label="Find an application">
   <div class="tags"><button data-group="" aria-pressed="true">All</button>${sections.map((s) => `<button data-group="${esc(s.title)}" aria-pressed="false">${esc(s.title)} ${s.count}</button>`).join("")}</div></div>
-  <div class="entry proposal-add"><input type="search" list="application-calls" aria-label="Opportunity for new application" placeholder="Type to find the opportunity, closed ones included…"><datalist id="application-calls">${applicationChoices(data.rows).map((c) => `<option value="${esc(c.label)}">${c.closed ? "Deadline passed" : ""}</option>`).join("")}</datalist><button class="primary" disabled>+ New application</button></div>
+  <div class="entry proposal-add"><input type="search" list="application-calls" aria-label="Opportunity for new application" placeholder="Type to find the opportunity, closed ones included…"><datalist id="application-calls">${applicationChoices(
+    data.rows,
+  )
+    .map((c) => `<option value="${esc(c.label)}">${c.closed ? "Deadline passed" : ""}</option>`)
+    .join("")}</datalist><button class="primary" disabled>+ New application</button></div>
   ${sections.map((s) => `<section class="application-group" data-title="${esc(s.title)}"><h2>${esc(s.title)}</h2>${s.html}</section>`).join("") || "<p>No applications yet. Choose an opportunity above to start one.</p>"}`
     const select = root.querySelector<HTMLInputElement>(".proposal-add input")!,
       add = root.querySelector<HTMLButtonElement>(".proposal-add button")!,

@@ -39,10 +39,10 @@ export function deadlineHtml(r: Row, zone: string, now = Date.now()) {
     .map((s) => `<small>${esc(s)}</small>`)
     .join("")
   return `<div class="stack deadline"><b>${esc(day)}</b>
-    <small data-day="${date.toString()}" data-zone="${esc(zone)}">${relative(date.toString(), zone, now)}</small>
+    ${r.awaitingOnly ? "" : `<small data-day="${date.toString()}" data-zone="${esc(zone)}">${relative(date.toString(), zone, now)}</small>`}
     ${estimate ? "<strong>Cutoff unconfirmed</strong><small>Day-end estimate</small>" : ""}
     <b>${clock} · UTC${local.offset}</b><small>${esc(zone)}</small>
-    <strong class="${r.actionable && r.urgent ? "soon" : ""}" data-until="${end}" data-estimate="${estimate}">${esc(remaining(end, now, estimate))}</strong>
+    ${r.awaitingOnly ? "" : `<strong class="${r.actionable && r.urgent ? "soon" : ""}" data-until="${end}" data-estimate="${estimate}">${esc(remaining(end, now, estimate))}</strong>`}
     ${original}</div>`
 }
 

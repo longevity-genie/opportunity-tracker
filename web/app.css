@@ -2092,3 +2092,23 @@ label.inline input {
     padding: 0 25px 0 9px;
   }
 }
+.application-state {
+  display: inline-flex;
+  vertical-align: middle;
+  gap: 2px;
+  margin-right: 6px;
+  color: #1846c7;
+}
+.application-state svg {
+  width: 16px;
+  height: 16px;
+}
+.state-rejected {
+  color: #b52626;
+}
+.state-accepted {
+  color: #087858;
+}
+.state-withdrawn {
+  color: #657187;
+}

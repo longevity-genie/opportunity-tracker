@@ -24,7 +24,7 @@ import {
   assignApplicants,
   columnPicker,
 } from "./table-controls"
-import { proposalCards, otherPage } from "./sections"
+import { applicationState, proposalCards, otherPage } from "./sections"
 import { searches } from "./searches"
 import { directionsPage } from "./directions"
 import {
@@ -292,9 +292,11 @@ async function bulk(action: string, level?: string) {
 
 const preparing = (p: Row) => ["draft", "in_review", "ready"].includes(p.status)
 function canSubmit(r: Row) {
-  if (guest || !["new", "conditional", "applying"].includes(r.call_status ?? r.status)) return false
+  if (guest || !["new", "conditional", "applying", "submitted"].includes(r.call_status ?? r.status))
+    return false
   return inPreparation.has(r.id) || (removable(r) && !data.proposals.some((p) => p.opportunity_id === r.id))
 }
+const submitting = new Set<string>()
 function recordSubmission(rows: Row[]) {
   if (!rows.every(canSubmit)) return
   const targets = rows.flatMap((r) => {
@@ -302,18 +304,48 @@ function recordSubmission(rows: Row[]) {
     return (drafts.length ? drafts : [undefined]).map((p) => ({ r, p }))
   })
   function open({ r, p }: (typeof targets)[number]) {
-    editProposal(
-      data,
-      r,
-      async (v) => {
-        await change(v)
+    if (submitting.has(r.id)) return
+    run(async () => {
+      submitting.add(r.id)
+      try {
+        const current = data.rows.find((row) => row.id === r.id)
+        if (!current || current.activity !== r.activity || !canSubmit(current))
+          throw new Error("This opportunity changed. Check the latest application before recording it.")
+        // The proposal endpoint replaces optional fields. Carry the entire draft forward.
+        const details = Object.fromEntries(
+          [
+            "channel",
+            "receipt",
+            "decision_from",
+            "decision_to",
+            "next_check",
+            "notes",
+            "award",
+            "conditions",
+            "tasks",
+          ]
+            .filter((k) => p?.[k] != null)
+            .map((k) => [k, p![k]]),
+        )
+        await change({
+          type: "proposal",
+          id: r.id,
+          proposal_id: p?.id,
+          revision: p?.revision ?? 0,
+          title: p?.title ?? r.title,
+          status: "submitted",
+          submitted_basis: p?.submitted_basis || "reported",
+          applicants: p?.applicants ?? r.applicants ?? [],
+          drafts: p?.drafts ?? [],
+          ...details,
+        })
         picks.delete(r.id)
         syncPicks()
-        notice("Submission recorded")
-      },
-      p,
-      true,
-    )
+        notice("Submission recorded · Edit details in Applications")
+      } finally {
+        submitting.delete(r.id)
+      }
+    })
   }
   if (targets.length === 1) return open(targets[0])
   const chooser = $<HTMLDialogElement>("#editor")
@@ -414,6 +446,7 @@ const tabs = [
     "inbox",
     (r: Row) =>
       !["passed", "excluded", "rejected", "withdrawn", "accepted"].includes(r.call_status ?? r.status) &&
+      !r.awaitingOnly &&
       (!r.expired || (r.call_status ?? r.status) === "applying" || inPreparation.has(r.id)),
   ],
   ["all", "All opportunities", "layers", (_: Row) => true],
@@ -482,6 +515,7 @@ function tracking(r: Row, patch: Row) {
   return change({ type: "track", id: r.id, revision: r.revision, status: r.status, ...patch })
 }
 function quickChoice(r: Row, key: "priority" | "status") {
+  if (key === "priority" && r.awaitingOnly) return '<span class="muted">Awaiting decision</span>'
   if (guest) return key === "priority" ? priority(r.priority) : badge(r)
   const rank = key === "priority"
   const choices = rank
@@ -538,7 +572,7 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
           minWidth: 115,
           formatter: (c) => {
             const r = c.getRow().getData()
-            return `<div class="stack"><b>${esc(r.title)}</b>${unread(r)}${fitWarning(r)}<button class="link ask" data-ask="${esc(r.id)}">Q&amp;A</button>${organiser(r)}<small>${quickChoice(r, "status")} · ${esc(rubric(r))}</small><small class="compact-edit">${quickChoice(r, "priority")} ${quickPeople(r, true)}</small></div>`
+            return `<div class="stack"><b>${applicationState(r.call_status ?? r.status)}${esc(r.title)}</b>${unread(r)}${fitWarning(r)}<button class="link ask" data-ask="${esc(r.id)}">Q&amp;A</button>${organiser(r)}<small>${quickChoice(r, "status")} · ${esc(rubric(r))}</small><small class="compact-edit">${quickChoice(r, "priority")} ${quickPeople(r, true)}</small></div>`
           },
         },
         {
@@ -568,7 +602,7 @@ function boardColumns(mobile: boolean): ColumnDefinition[] {
           frozen: true,
           formatter: (c) => {
             const r = c.getRow().getData()
-            return `<div class="stack"><b>${esc(r.title)}</b>${unread(r)}${fitWarning(r)}<button class="link ask" data-ask="${esc(r.id)}">Q&amp;A</button>${organiser(r)}<small>${[r.location && icon("map-pin") + esc(r.location), r.proposal_count ? r.proposal_count + " proposal" + (r.proposal_count > 1 ? "s" : "") : ""].filter(Boolean).join(" · ")}</small></div>`
+            return `<div class="stack"><b>${applicationState(r.call_status ?? r.status)}${esc(r.title)}</b>${unread(r)}${fitWarning(r)}<button class="link ask" data-ask="${esc(r.id)}">Q&amp;A</button>${organiser(r)}<small>${[r.location && icon("map-pin") + esc(r.location), r.proposal_count ? r.proposal_count + " proposal" + (r.proposal_count > 1 ? "s" : "") : ""].filter(Boolean).join(" · ")}</small></div>`
           },
         },
         {
@@ -1162,6 +1196,9 @@ function applyBoard(next: Data) {
   data = next
   inPreparation.clear()
   for (const p of data.proposals) if (preparing(p)) inPreparation.add(p.opportunity_id)
+  for (const row of data.rows) {
+    row.awaitingOnly = row.awaiting_decision && !inPreparation.has(row.id)
+  }
   const present = new Set(data.rows.map((r) => r.id))
   for (const id of picks.keys()) if (!present.has(id)) picks.delete(id)
   $("#question-count").textContent = String(data.questions.length)

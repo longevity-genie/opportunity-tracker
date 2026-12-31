@@ -60,7 +60,8 @@ core.change("demo", {
   title: "Pilot application",
   status: "draft",
   applicants: [],
-  drafts: [],
+  notes: "Keep the supporting figures",
+  drafts: [{ label: "Figures", url: "https://example.org/figures" }],
 })
 core.tick()
 const failedSource = core.config.sources[0]
@@ -90,39 +91,6 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME ?? Bun.which("google-chrome") ?? Bun.which("chromium") ?? undefined,
 })
 try {
-  // Check the board after the closing dates, before any submission was logged.
-  const baseline = now
-  now += 90 * 86400000
-  const late = await browser.newPage()
-  late.setDefaultTimeout(5000)
-  await late.goto(cfg.origin)
-  const closed = core.board("local").find((r) => r.expired && r.call_status === "new")!
-  assert(closed)
-  await late.locator('[data-view="open"][aria-pressed="true"]').waitFor()
-  for (const call of [sample, fromProposal]) {
-    await late.fill("#query", call.title)
-    await late.locator(".tabulator-row").filter({ hasText: call.title }).first().waitFor()
-  }
-  await late.locator(".pick-row").first().check()
-  const fits = await late.locator("#selected-priority").evaluate((e) => {
-    const s = getComputedStyle(e)
-    return (
-      e.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom) >= parseFloat(s.fontSize) * 1.3
-    )
-  })
-  assert(fits, "Selection priority label is clipped")
-  await late.click('[data-bulk="submit"]')
-  assert.equal(await late.inputValue("#editor [name=title]"), "Pilot application")
-  assert.equal(await late.inputValue("#editor [name=status]"), "submitted")
-  await late.locator("#editor [data-dismiss]").first().click()
-  await late.fill("#query", closed.title)
-  await late.click("#past-matches")
-  assert.equal(await late.inputValue("#query"), closed.title)
-  await late.getByText(closed.title, { exact: true }).first().click()
-  await late.click("#add-proposal")
-  await late.locator("#editor[open] [name=status]").waitFor()
-  await late.close()
-  now = baseline
   const page = await browser.newPage({ viewport: { width: 1440, height: 940 } })
   const errors: string[] = []
   page.on("pageerror", (e) => errors.push(e.message))
@@ -258,7 +226,10 @@ try {
   await page.fill("#ask-body", padded)
   await page.route("**/ui/change", (route) => route.fulfill({ status: 502, body: "" }), { times: 1 })
   await click("#ask-lead .primary")
-  await page.waitForFunction(() => document.querySelector("#qa [role=status]")!.textContent!.length > 0)
+  await page
+    .locator("#qa [role=status]")
+    .filter({ hasText: /draft.*try again/i })
+    .waitFor()
   assert.match(await page.innerText("#qa [role=status]"), /draft.*try again/i)
   assert.equal(await page.inputValue("#ask-body"), padded)
   assert.equal(core.requests().length, 0)
@@ -825,8 +796,7 @@ try {
   await page.locator(".pick-row").first().check()
   await page.locator(".pick-row").nth(1).check()
   await click('[data-bulk="submit"]')
-  await click('#editor [data-target-index]:has-text("fund II")')
-  assert.equal(await page.inputValue("#editor [name=title]"), incoming + " II")
+  await wait('#editor [data-target-index]:has-text("fund II")')
   await click('#editor button:text("Cancel")')
   await click("#save-selected")
   await wait('#notice:text("2 opportunities updated")')
@@ -838,14 +808,76 @@ try {
       .sort(),
     [incoming, incoming + " II"],
   )
-  await page.locator(".submit-call").first().click()
-  const recorded = await page.inputValue("#editor [name=title]")
+  const recorded = await page.locator(".tabulator-row [tabulator-field=title] b").first().innerText()
   assert(recorded.startsWith(incoming))
-  await click("#editor .primary")
+  await page.locator(".submit-call").first().click()
   await wait('#notice:text("Submission recorded")')
   assert(core.board("local").find((r) => r.title === recorded)?.awaiting_decision)
-  // Two isolated sessions and a synthetic GitHub identity provider.
+  assert.equal(await page.locator(".tabulator-row").count(), 1)
   await page.goto("about:blank")
+  // Exercise late reporting after the other checks, since advancing the clock also triggers reminders.
+  const baseline = now
+  now += 90 * 86400000
+  const late = await browser.newPage()
+  late.setDefaultTimeout(5000)
+  await late.goto(cfg.origin)
+  const closed = core.board("local").find((r) => r.expired && r.call_status === "new")!
+  assert(closed)
+  await late.locator('[data-view="open"][aria-pressed="true"]').waitFor()
+  for (const call of [sample, fromProposal]) {
+    await late.fill("#query", call.title)
+    await late.locator(".tabulator-row").filter({ hasText: call.title }).first().waitFor()
+  }
+  await late.locator(".pick-row").first().check()
+  const fits = await late.locator("#selected-priority").evaluate((e) => {
+    const s = getComputedStyle(e)
+    return (
+      e.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom) >= parseFloat(s.fontSize) * 1.3
+    )
+  })
+  assert(fits, "Selection priority label is clipped")
+  assert.equal(await late.locator(".tabulator-row .application-state").count(), 0)
+  const pilot = core.proposals().find((p) => p.opportunity_id === fromProposal.id)!
+  await late.click('[data-bulk="submit"]')
+  assert.equal(await late.locator("dialog[open]").count(), 0)
+  await late.locator('#notice:text("Submission recorded")').waitFor()
+  assert.equal(await late.locator(".tabulator-row").count(), 0)
+  await late.click('[data-view="submitted"]')
+  await late.fill("#query", fromProposal.title)
+  await late.locator(".tabulator-row .badge.submitted").first().waitFor()
+  assert.equal(
+    await late
+      .locator(".tabulator-row .application-state[aria-label='Submitted · Awaiting results']")
+      .count(),
+    1,
+  )
+  assert.equal(await late.locator(".tabulator-row [data-until], .tabulator-row .rank-0").count(), 0)
+  const after = core.proposals().filter((p) => p.opportunity_id === fromProposal.id)
+  assert.deepEqual(
+    after.map((p) => [p.id, p.title, p.status]),
+    [[pilot.id, pilot.title, "submitted"]],
+  )
+  assert.deepEqual(after[0].drafts, pilot.drafts)
+  assert.equal(after[0].notes, pilot.notes)
+  await late.click('[data-page="proposals"]')
+  await late.locator('.proposal:has-text("Pilot application") .application-state').waitFor()
+  await late.click('.proposal:has-text("Pilot application") [data-proposal]')
+  await late.selectOption("#editor [name=status]", "rejected")
+  await late.click("#editor .primary")
+  await late
+    .locator('.proposal:has-text("Pilot application") .application-state[aria-label="Rejected"]')
+    .waitFor()
+  await late.click('[data-page="board"]')
+  await late.click('[data-view="open"]')
+  await late.fill("#query", closed.title)
+  await late.click("#past-matches")
+  assert.equal(await late.inputValue("#query"), closed.title)
+  await late.getByText(closed.title, { exact: true }).first().click()
+  await late.click("#add-proposal")
+  await late.locator("#editor[open] [name=status]").waitFor()
+  await late.close()
+  now = baseline
+  // Two isolated sessions and a synthetic GitHub identity provider.
   const oauth = settings({
     PORT: String(server.port),
     TRACKER_DASHBOARD: "1",

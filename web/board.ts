@@ -96,7 +96,7 @@ export function comparison(rows: Row[], deadline: (row: Row) => string) {
     rows
       .map(
         (r) => `<section class="compare-entry">
-  <div class="line"><button class="link" data-detail="${esc(r.id)}">${esc(r.title)} ↗</button>${priority(r.priority)}</div>
+  <div class="line"><button class="link" data-detail="${esc(r.id)}">${esc(r.title)} ↗</button>${r.awaitingOnly ? "Awaiting decision" : priority(r.priority)}</div>
   ${organiser(r)}
   ${deadline(r)}
   <small>${[r.benefit && factContent(r, "benefit"), esc(names(r.applicants))].filter(Boolean).join(" · ")}</small>
@@ -188,7 +188,11 @@ export function predicate(data: Data, form: HTMLFormElement, q: string) {
     count,
     test: (r: Row) => {
       const items = proposals.get(r.id) ?? []
-      if (priorities.size && !priorities.has(r.priority == null ? "unset" : String(r.priority))) return false
+      if (
+        priorities.size &&
+        (r.awaitingOnly || !priorities.has(r.priority == null ? "unset" : String(r.priority)))
+      )
+        return false
       if (f.policy && (r.ai_policy_status ?? "unknown") !== f.policy) return false
       if (f.fit && (r.fit ?? "unknown") !== f.fit) return false
       for (const key of ["title", "benefit", "eligibility", "expected_project", "previous_winners"])
