@@ -6,6 +6,9 @@ First seated 2026-12-26. First jobs worked 2026-12-27. No lease held.
 
 One line per run, newest first: when (UTC), jobs claimed, ok, escalated, failed, and why.
 
+- 2027-01-01, attendance dates (the lead's request): 25 calls looked up, 22 rows updated and read back, 3 pages refused
+  the server's browser and went to chrome. Text folded behind a heading is missing from `innerText`: read `textContent`
+  or the page source before saying a page does not print something (the Hortus Medicus call was there all along).
 - 2027-01-01, 11:40: claimed 34 daily checks, ok 34 (5 by headless), escalated 0, failed 0. No new call. The Romanian
   medical research call now has two more portal entries that print another closing hour; noted on its row.
 - 2026-12-31, 00:30: claimed 34 daily checks, ok 34 (5 by headless), escalated 0, failed 0. One new call, from the
