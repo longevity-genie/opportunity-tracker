@@ -36,12 +36,12 @@ export function deadlineHtml(r: Row, zone: string, now = Date.now()) {
   const end = estimate ? local.add({ minutes: 1 }).epochMilliseconds : local.epochMilliseconds
   const original = [r.deadline_local, r.deadline_note]
     .filter(Boolean)
-    .map((s) => `<small>${esc(s)}</small>`)
+    .map((s) => `<small class="deadline-more">${esc(s)}</small>`)
     .join("")
   return `<div class="stack deadline"><b>${esc(day)}</b>
     ${r.awaitingOnly ? "" : `<small data-day="${date.toString()}" data-zone="${esc(zone)}">${relative(date.toString(), zone, now)}</small>`}
-    ${estimate ? "<strong>Cutoff unconfirmed</strong><small>Day-end estimate</small>" : ""}
-    <b>${clock} · UTC${local.offset}</b><small>${esc(zone)}</small>
+    ${estimate ? "<strong>Cutoff unconfirmed</strong><small class='deadline-more'>Day-end estimate</small>" : ""}
+    <b>${clock} · UTC${local.offset}</b><small class="deadline-more">${esc(zone)}</small>
     ${r.awaitingOnly ? "" : `<strong class="${r.actionable && r.urgent ? "soon" : ""}" data-until="${end}" data-estimate="${estimate}">${esc(remaining(end, now, estimate))}</strong>`}
     ${original}</div>`
 }

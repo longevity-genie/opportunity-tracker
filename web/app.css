@@ -1010,10 +1010,6 @@ form :is(input, textarea, select) {
   .filters label {
     min-width: 0;
   }
-  .tabulator {
-    height: auto !important;
-    max-height: 65vh;
-  }
   .tabulator-row .tabulator-cell[tabulator-field="saved"] {
     padding: 0;
   }
@@ -1430,7 +1426,7 @@ label.inline input {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 970px) {
+@media (max-width: 1100px) {
   .bar {
     flex-wrap: wrap;
     height: auto;
@@ -2111,4 +2107,80 @@ label.inline input {
 }
 .state-withdrawn {
   color: #657187;
+}
+
+/* On a phone the page itself scrolls. A list in its own box would need a second scroll area. */
+@media (max-width: 760px) {
+  #table.tabulator {
+    height: auto !important;
+    overflow: visible;
+  }
+  /* Clip, not hidden: a hidden box would stop the column header from staying in view. */
+  .grid {
+    overflow: clip;
+  }
+  #table .tabulator-tableholder {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible;
+  }
+  #table .tabulator-header {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+  }
+  /* Rows size themselves, so opening one needs no redraw, which would jump back to the top. */
+  #table :is(.tabulator-row, .tabulator-cell) {
+    height: auto !important;
+    vertical-align: top;
+  }
+  #table .tabulator-row {
+    scroll-margin-top: 50px;
+  }
+  .mobile-facts .expand-row {
+    justify-self: start;
+    min-height: 36px;
+    font-weight: 650;
+  }
+  .tabulator-row:not(.expanded)
+    :is(.deadline-more, .research:not([data-fact="benefit"], [data-fact="location"])) {
+    display: none;
+  }
+  .tabulator-row:not(.expanded) :is(.fact-text, .fit-warning, .organiser) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+  .tabulator-row:not(.expanded) .organiser {
+    -webkit-line-clamp: 1;
+  }
+}
+
+/* The list fills the height the screen has left, whatever the screen. */
+@media (min-width: 761px) {
+  #workspace,
+  #workspace > main,
+  #board,
+  #board > .grid {
+    display: flex;
+    flex-direction: column;
+  }
+  #workspace {
+    min-height: 100dvh;
+  }
+  #workspace > main,
+  #board,
+  #board > .grid {
+    flex: 1 0 auto;
+  }
+  #table {
+    flex: 1 0 67dvh;
+  }
+}
+/* A bar with more in it than fits scrolls its tabs instead of pushing the account off the page. */
+.bar > nav {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
 }

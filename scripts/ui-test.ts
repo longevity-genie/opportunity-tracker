@@ -102,6 +102,9 @@ try {
   const sampleRow = page.locator('.tabulator-row:has([data-row="demo-0"])')
   const organiser = sampleRow.locator("[tabulator-field=title] a")
   const checkEvidence = async () => {
+    // A phone row starts collapsed; its full text is one tap away.
+    const more = sampleRow.locator('.expand-row[aria-expanded="false"]')
+    if (await more.count()) await more.click()
     const timing = await sampleRow.locator("[tabulator-field=deadline_date]").innerText()
     assert(timing.includes(core.config.audience.timezone), timing)
     assert(timing.includes("Cutoff unconfirmed"), timing)
@@ -109,7 +112,7 @@ try {
     assert.equal(await page.locator(".tabulator-col[tabulator-field=title] .column-filter").count(), 1)
     const facts = sampleRow.locator(".research")
     assert((await facts.nth(0).innerText()).includes(research.benefit))
-    assert((await facts.nth(1).innerText()).includes(sample.eligibility))
+    assert.equal(await facts.filter({ hasText: sample.eligibility }).filter({ visible: true }).count(), 1)
     assert.equal(await facts.nth(0).locator("strong").first().innerText(), sample.benefit.slice(1))
     assert.equal(await facts.nth(0).locator(".fact-keyword").first().innerText(), "Up to")
     const warning = sampleRow.locator("[tabulator-field=title] .fit-warning")
@@ -815,6 +818,79 @@ try {
   assert(core.board("local").find((r) => r.title === recorded)?.awaiting_decision)
   assert.equal(await page.locator(".tabulator-row").count(), 1)
   await page.goto("about:blank")
+  // A phone with real touch: swiping must move through the calls, and nothing may jump back to the top.
+  const phone = await browser.newContext({
+    viewport: { width: 412, height: 839 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const touch = await phone.newPage()
+  const phoneErrors: string[] = []
+  touch.on("pageerror", (e) => phoneErrors.push(e.message))
+  touch.setDefaultTimeout(5000)
+  await touch.goto(cfg.origin)
+  await touch.locator(".tabulator-row").first().waitFor()
+  const finger = await phone.newCDPSession(touch)
+  const swipe = async () => {
+    const at = (y: number) => [{ x: 200, y }]
+    await finger.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(750) })
+    for (let y = 730; y >= 150; y -= 20)
+      await finger.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(y) })
+    await finger.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+    await touch.waitForTimeout(300)
+  }
+  const last = touch.locator(".tabulator-row").last()
+  const inSight = () =>
+    last.evaluate((e) => e.getBoundingClientRect().top < innerHeight && e.getBoundingClientRect().bottom > 0)
+  for (let i = 0; i < 40 && !(await inSight()); i++) await swipe()
+  assert(await inSight(), "Swiping never reached the last call")
+  const stuck = await touch.locator("#table .tabulator-header").boundingBox()
+  assert(Math.abs(stuck!.y) < 2, "The column header left the screen")
+  const position = () => touch.evaluate(() => scrollY)
+  const before = await position()
+  assert(before > 0)
+  const closedHeight = (await last.boundingBox())!.height
+  // Tap where it is on screen: a locator's own tap would scroll first and hide a jump.
+  const button = await last
+    .locator(".expand-row")
+    .evaluate((e) => (e.scrollIntoView({ block: "center" }), e.getBoundingClientRect().toJSON()))
+  const start = await position()
+  await touch.touchscreen.tap(button.x + 15, button.y + 12)
+  await touch.waitForTimeout(300)
+  assert.equal(await position(), start, "Opening a call moved the page")
+  assert((await last.boundingBox())!.height > closedHeight)
+  core.change("Colleague", { type: "comment", id: sample.id, body: "Seen on a phone" })
+  const live = await touch.waitForResponse((r) => r.url().includes("/ui/board"), { timeout: 10000 })
+  assert(live.ok())
+  await touch.waitForTimeout(500)
+  assert.equal(await position(), start, "A live update moved the page")
+  assert.equal(await touch.locator(".tabulator-row.expanded").count(), 1)
+  // "Desktop site" on a phone is a narrow, very tall page. On any screen the list fills what is left, with
+  // nothing sticking out sideways, and going back to the phone layout works without a reload.
+  for (const [width, height] of [
+    [980, 2100],
+    [1440, 1000],
+    [2560, 1440],
+    [412, 839],
+  ]) {
+    await touch.setViewportSize({ width, height })
+    await touch
+      .locator(width < 760 ? ".mobile-facts" : ".tabulator-col[tabulator-field=eligibility]")
+      .first()
+      .waitFor()
+    await touch.waitForTimeout(500)
+    const gap = await touch.evaluate(
+      () =>
+        document.documentElement.scrollHeight -
+        scrollY -
+        document.querySelector("#board footer")!.getBoundingClientRect().bottom,
+    )
+    assert(gap < 40, `${gap}px blank under the list at ${width}x${height}`)
+    const wide = await touch.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+    assert(wide <= 0, `${wide}px wider than a ${width}x${height} screen`)
+  }
+  assert.deepEqual(phoneErrors, [])
+  await phone.close()
   // Exercise late reporting after the other checks, since advancing the clock also triggers reminders.
   const baseline = now
   now += 90 * 86400000

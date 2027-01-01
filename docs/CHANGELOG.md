@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- The board works on a phone again. The list was clipped to its first call and could not be scrolled; now the page itself scrolls and the column header stays in view. Each call shows its deadline, benefit, and location and dates in short form, with “Full details” one tap away. Opening a call or receiving a live update keeps your place. On every larger screen, a phone’s “Desktop site” mode included, the list fills the height that is left instead of stopping at a fixed size, and the top bar no longer runs past the edge.
+
 - Location is now “Location & dates”. It starts with the event, residency or delivery dates, so the team can see whether attending is possible. The dates also show under the title on the board. Sheets and reports with the old “Location” header still import.
 
 - The paper plane records a single submission immediately. Board titles and application cards show status icons. Calls awaiting a decision with no unfinished drafts leave Open and stop showing deadline countdowns and priority labels.

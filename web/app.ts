@@ -45,6 +45,7 @@ import {
   Radio,
   Plus,
   ChevronDown,
+  ChevronUp,
   ChevronRight,
   Download,
   RefreshCw,
@@ -79,6 +80,7 @@ const icons = {
   Radio,
   Plus,
   ChevronDown,
+  ChevronUp,
   ChevronRight,
   Download,
   RefreshCw,
@@ -471,6 +473,8 @@ function updateTabs() {
   paint()
 }
 let syncHeaders = () => {}
+// Calls whose full details are open on a phone. Kept here because a live update redraws the rows.
+const expanded = new Set<string>()
 function filter() {
   multiButton(status, "Status", filter)
   multiButton(category, "Category", filter)
@@ -680,12 +684,16 @@ function unread(r: Row) {
   const by = r.activity_by ? " · " + esc(username(r.activity_by)) : ""
   return `<span class="unread-call" data-kind="${r.marker}">${cap(r.marker)}${by}</span>`
 }
+const expandLabel = (open: boolean) =>
+  open ? "Show less" + icon("chevron-up") : "Full details" + icon("chevron-down")
 function makeTable() {
   let mobile = narrow.matches
   table = new Tabulator("#table", {
     layout: "fitColumns",
     index: "id",
-    height: "min(67vh, 930px)",
+    // The least it takes; the page layout stretches it over whatever height the screen has left.
+    height: "67dvh",
+    autoResize: false,
     placeholder: "No opportunities match this view",
     // Calls that ended without a win are struck through; a won call is marked.
     rowFormatter: (row: RowComponent) => {
@@ -698,10 +706,23 @@ function makeTable() {
       el.classList.toggle("doubt", status === "conditional")
       el.querySelector(".mobile-facts")?.remove()
       if (mobile) {
-        const blocks = decisionFields.map(
-          (key) => `<div class="research"><b>${facts[key][0]}</b>${factContent(row.getData(), key)}</div>`,
+        const r = row.getData()
+        const open = expanded.has(r.id)
+        el.classList.toggle("expanded", open)
+        // Collapsed, a phone row shows what decides a first look; the rest is one tap away.
+        const keys = [
+          "benefit",
+          ...(r.location ? ["location" as const] : []),
+          ...decisionFields.slice(1),
+        ] as const
+        const blocks = keys.map(
+          (key) =>
+            `<div class="research" data-fact="${key}"><b>${facts[key][0]}</b><div class="fact-text">${factContent(r, key)}</div></div>`,
         )
-        el.insertAdjacentHTML("beforeend", `<div class="mobile-facts">${blocks.join("")}</div>`)
+        el.insertAdjacentHTML(
+          "beforeend",
+          `<div class="mobile-facts">${blocks.join("")}<button type="button" class="link expand-row" aria-expanded="${open}" aria-label="Full details for ${esc(r.title)}">${expandLabel(open)}</button></div>`,
+        )
       }
     },
     columnDefaults: { resizable: false, variableHeight: true, vertAlign: "top", headerSortTristate: true },
@@ -726,22 +747,44 @@ function makeTable() {
     narrow.onchange = () => {
       if (mobile !== narrow.matches) connectHeaders()
     }
+    // Tabulator's own resize handling is off: it redraws from the top whenever the height changes, and on a
+    // phone opening a row changes it. There only the width matters.
     // Tabulator resolves percentage widths when it builds a column, even when the board is hidden.
     // Recalculate them when the board itself changes width, leaving manual drags alone between resizes.
-    let lastWidth = 0
+    let lastWidth = 0,
+      lastHeight = 0
     new ResizeObserver(([entry]) => {
-      const width = Math.floor(entry.contentRect.width)
-      if (mobile || !width || width === lastWidth) return
+      const width = Math.floor(entry.contentRect.width),
+        height = Math.floor(entry.contentRect.height)
+      const wider = width !== lastWidth
+      if (!width || (!wider && (mobile || height === lastHeight))) return
       lastWidth = width
-      for (const column of table.getColumns()) {
-        const share = column.getDefinition().width
-        if (typeof share === "string" && share.endsWith("%"))
-          column.setWidth(Math.floor((width * parseFloat(share)) / 100))
-      }
+      lastHeight = height
+      if (!mobile && wider)
+        for (const column of table.getColumns()) {
+          const share = column.getDefinition().width
+          if (typeof share === "string" && share.endsWith("%"))
+            column.setWidth(Math.floor((width * parseFloat(share)) / 100))
+        }
       table.redraw()
     }).observe($("#table"))
   })
 
+  $("#table").addEventListener("click", (e: MouseEvent) => {
+    const button = (e.target as Element).closest<HTMLButtonElement>(".expand-row")
+    if (!button) return
+    const row = table.getRows("active").find((x) => x.getElement().contains(button))
+    if (!row) return
+    const key = row.getData().id
+    const open = !expanded.delete(key)
+    if (open) expanded.add(key)
+    const el = row.getElement()
+    el.classList.toggle("expanded", open)
+    button.setAttribute("aria-expanded", String(open))
+    button.innerHTML = expandLabel(open)
+    // Closing a long call from its end would leave the reader somewhere further down the list.
+    if (!open && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" })
+  })
   table.on("cellClick", (e: UIEvent, c: CellComponent) => {
     if ((e.target as Element).closest("a,[data-ask]")) return
     const r = c.getRow().getData()
