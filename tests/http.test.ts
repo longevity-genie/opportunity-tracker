@@ -341,10 +341,18 @@ test("team requests go to server agents only, version checks protect answers and
   expect(sent).toMatchObject({ ok: true })
   const [msg] = await tool("list_requests")
   expect(msg).toMatchObject({ opportunity_id: null, body: chat.body.trim() })
+  expect(msg.seen).toBeNull()
+  expect(await tool("acknowledge_request", { request_id: msg.id }, "l")).toBeNull()
+  const ack = await tool("acknowledge_request", { request_id: msg.id, note: "Comparing dates" })
+  expect(ack.seen).toBeString()
+  // A later call keeps the first time and, without a note, the last note.
+  expect(await tool("acknowledge_request", { request_id: msg.id })).toEqual(ack)
+  expect((await tool("list_requests"))[0]).toMatchObject({ seen: ack.seen, note: "Comparing dates" })
   expect(await tool("resolve_request", { ...reply, request_id: msg.id })).toBeNull()
   expect(await tool("resolve_request", { request_id: msg.id, answer: "Two calls." })).toMatchObject({
     changed: [],
   })
+  expect(await tool("acknowledge_request", { request_id: msg.id })).toBeNull()
   expect(await (await change(chat)).json()).toEqual(sent)
   expect(await read()).toHaveLength(1)
   const inbox = (await (await ui(request(local, "/ui/requests?chat=1"))).json()) as any

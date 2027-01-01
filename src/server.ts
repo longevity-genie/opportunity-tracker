@@ -104,11 +104,12 @@ export function handler(core: Tracker, auth: Auth, demo = false) {
               }
               const revision = guest
                 ? ""
-                : JSON.stringify(
+                : JSON.stringify([
                     core.get(
-                      "SELECT count(*) AS n,count(answered) AS answers,count(read_at) AS seen FROM lead_request",
+                      "SELECT count(*) AS n,count(answered) AS answers,count(read_at) AS opened FROM lead_request",
                     ),
-                  )
+                    core.all("SELECT id,seen,note FROM lead_request WHERE answered IS NULL ORDER BY id"),
+                  ])
               const current = core.dashboardRevision(user)
               if (current !== board) {
                 controller.enqueue(new TextEncoder().encode("event: board\ndata: " + current + "\n\n"))

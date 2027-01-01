@@ -88,6 +88,34 @@ export async function mcp(req: Request, core: Tracker, actor: Actor, connection:
       () => reply(() => core.requests()),
     )
     server.registerTool(
+      "acknowledge_request",
+      {
+        description:
+          "Show the sender that the lead has read an open request. Call it as soon as you start on one. Add a short note to say what you are doing. Call it again to replace the note. It does not answer the request.",
+        inputSchema: { request_id: z.int().positive(), note: text.max(300).optional() },
+      },
+      ({ request_id, note }) =>
+        reply(() =>
+          core.atomic(() => {
+            check(
+              core.get("SELECT id FROM lead_request WHERE id=? AND answered IS NULL", request_id),
+              "Request already answered or unavailable",
+              409,
+            )
+            core.run(
+              "UPDATE lead_request SET seen=coalesce(seen,?), note=coalesce(?,note) WHERE id=?",
+              core.now(),
+              note,
+              request_id,
+            )
+            return {
+              request_id,
+              seen: core.get("SELECT seen FROM lead_request WHERE id=?", request_id)!.seen,
+            }
+          }),
+        ),
+    )
+    server.registerTool(
       "resolve_request",
       {
         description:

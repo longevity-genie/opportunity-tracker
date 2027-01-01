@@ -1,5 +1,10 @@
 import { links } from "./board"
-import { type Row } from "./forms"
+import { esc, type Row } from "./forms"
+
+// Where an unanswered request stands: not opened yet, opened, or what the lead says it is doing.
+export function waiting(q: Row) {
+  return q.seen ? "👁 Seen by the lead · " + (q.note ?? "Working on a reply") : "Sent · Waiting for the lead"
+}
 
 export function leadChat(
   request: (path: string, body?: unknown) => Promise<any>,
@@ -15,6 +20,7 @@ export function leadChat(
   const input = form.querySelector("textarea")!
   const submit = form.querySelector("button")!
   const status = form.querySelector("small")!
+  const pending = panel.querySelector<HTMLElement>("#lead-pending")!
   const connection = panel.querySelector("header small")!
   let rows: Row[] = []
   let attempt: { body: string; nonce: string } | undefined
@@ -48,24 +54,29 @@ export function leadChat(
     const follow = log.scrollHeight - log.scrollTop - log.clientHeight < 48
     const same =
       next.length === rows.length &&
-      next.every((q, i) => q.id === rows[i].id && q.answered === rows[i].answered)
+      next.every((q, i) => q.id === rows[i].id && q.answered === rows[i].answered && q.seen === rows[i].seen)
     rows = next
     if (!same) {
       const messages = rows
         .flatMap((q) => [
-          { time: q.created, lead: false, body: q.body },
-          ...(q.answered ? [{ time: q.answered, lead: true, body: q.answer }] : []),
+          { time: q.created, lead: false, body: q.body, seen: q.seen },
+          ...(q.answered ? [{ time: q.answered, lead: true, body: q.answer, seen: null }] : []),
         ])
         .sort((a, b) => a.time.localeCompare(b.time))
       log.innerHTML = messages
         .map(
           (m) =>
-            `<div class="${m.lead ? "lead" : "mine"}"><small>${m.lead ? "Lead" : "You"} · ${stamp(m.time)}</small><p>${links(m.body)}</p></div>`,
+            `<div class="${m.lead ? "lead" : "mine"}"><small>${m.lead ? "Lead" : "You"} · ${stamp(m.time)}${m.seen ? ` · <span title="Seen ${esc(stamp(m.seen))}">👁 Seen</span>` : ""}</small><p>${links(m.body)}</p></div>`,
         )
         .join("")
       if (follow) log.scrollTop = log.scrollHeight
     }
-    panel.querySelector<HTMLElement>("#lead-pending")!.hidden = !rows.some((q) => !q.answered)
+    const open = rows.filter((q) => !q.answered)
+    // Requests come newest first. Show the one the lead is on, else the newest.
+    const current = open.find((q) => q.seen) ?? open[0]
+    pending.hidden = !current
+    const state = current ? waiting(current) : ""
+    if (pending.textContent !== state) pending.textContent = state
     void markSeen()
   }
   function show() {

@@ -287,7 +287,9 @@ For unattended work the server account needs an authenticated CLI, its plugin, a
 
 ### Routing team requests
 
-A server or local agent can read pending lead chat and Q&A with `list_requests`. A lead can monitor the queue with `bun --no-env-file scripts/watch-requests.ts` using its paired server client. Attach stdout to the lead’s wake mechanism. The watcher checks every 30 seconds, reports new requests and reminds the lead every 30 minutes while work remains. Use `--once` to check the connection. Without a watcher or active agent, the requests wait in the database.
+A server or local agent can read pending lead chat and Q&A with `list_requests`. A lead can monitor the queue with `bun --no-env-file scripts/watch-requests.ts` using its paired server client. Attach stdout to the lead’s wake mechanism. The watcher checks every 10 seconds, reports new requests and reminds the lead every 30 minutes while work remains. Use `--once` to check the connection. Without a watcher or active agent, the requests wait in the database.
+
+Call `acknowledge_request` as soon as you start on a request. The sender then sees “👁 Seen by the lead”. An optional `note` of up to 300 characters says what you are doing, and a later call replaces it. Listing requests never marks them as seen, so a watcher cannot claim that someone read them.
 
 A request with a null `opportunity_id` is a direct message. Read its context (up to ten earlier exchanges with this sender) and reply with `resolve_request` without a correction. Keep direct replies in the sender’s chat. The dashboard fetches these alongside team questions with `/ui/requests?chat=1`. Retries use the original `chat_lead` nonce.
 

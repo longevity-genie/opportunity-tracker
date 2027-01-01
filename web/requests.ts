@@ -1,4 +1,4 @@
-import { leadChat } from "./chat"
+import { leadChat, waiting } from "./chat"
 import { esc, cap, type Row } from "./forms"
 import { links } from "./board"
 import { facts, type Fact } from "../src/opportunity"
@@ -43,7 +43,7 @@ export function requestInbox(
       <p>${links(q.answer)}</p>
       ${q.reference ? links(q.reference) : ""}
       ${q.unread ? `<button data-read="${q.id}">Mark as read</button>` : ""}</div>`
-          : "<strong>Waiting for lead</strong>"
+          : `<strong>${esc(waiting(q))}</strong>`
       }
     </section>`,
         )

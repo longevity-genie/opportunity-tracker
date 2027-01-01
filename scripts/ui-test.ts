@@ -246,7 +246,7 @@ try {
     { times: 1 },
   )
   await click("#ask-lead .primary")
-  await wait('#qa-history:has-text("Waiting for lead")')
+  await wait('#qa-history:has-text("Waiting for the lead")')
   await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>("#ask-lead button")!.disabled)
   assert.equal(await page.inputValue("#ask-body"), "")
   assert.deepEqual(
@@ -309,9 +309,26 @@ try {
   await chatInput.fill("Which deadlines overlap?  ")
   await chatInput.press("Enter")
   await wait("#lead-pending")
+  assert.equal(await page.locator("#lead-pending").innerText(), "Sent · Waiting for the lead")
   const [direct] = core.requests()
   assert.equal(direct.opportunity_id, null)
   assert.equal(direct.body, "Which deadlines overlap?")
+  const acknowledge = (note?: string) =>
+    page.request.post(cfg.origin + "/mcp", {
+      headers: { Accept: "application/json, text/event-stream" },
+      data: {
+        jsonrpc: "2.0",
+        id: 3,
+        method: "tools/call",
+        params: { name: "acknowledge_request", arguments: { request_id: direct.id, note } },
+      },
+    })
+  await acknowledge()
+  await wait('#lead-pending:has-text("Seen by the lead · Working on a reply")')
+  await wait('#lead-chat .mine small:has-text("Seen")')
+  await acknowledge("Comparing <b>dates</b>")
+  await wait('#lead-pending:has-text("Comparing <b>dates</b>")')
+  if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, "seen.png") })
   await chatInput.fill("Unsent follow-up")
   await chatInput.press("Escape")
   const answer = await page.request.post(cfg.origin + "/mcp", {
