@@ -304,6 +304,36 @@ try {
   await external.waitForURL(sample.link)
   await external.close()
   assert.equal(await page.locator("#drawer[open]").count(), 0)
+  await click("#lead-launch")
+  const chatInput = page.locator("#lead-chat textarea")
+  await chatInput.fill("Which deadlines overlap?  ")
+  await chatInput.press("Enter")
+  await wait("#lead-pending")
+  const [direct] = core.requests()
+  assert.equal(direct.opportunity_id, null)
+  assert.equal(direct.body, "Which deadlines overlap?")
+  await chatInput.fill("Unsent follow-up")
+  await chatInput.press("Escape")
+  const answer = await page.request.post(cfg.origin + "/mcp", {
+    headers: { Accept: "application/json, text/event-stream" },
+    data: {
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: {
+        name: "resolve_request",
+        arguments: { request_id: direct.id, answer: "Two overlap. See https://example.org/calendar" },
+      },
+    },
+  })
+  assert.equal((await answer.json()).result.isError ?? false, false)
+  await page.locator('#lead-launch span:text("1")').waitFor({ timeout: 10000 })
+  await click("#lead-launch")
+  await wait('#lead-chat a[href="https://example.org/calendar"]')
+  assert.equal(await chatInput.inputValue(), "Unsent follow-up")
+  await page.locator("#lead-launch span:empty").waitFor({ state: "attached" })
+  if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, "chat.png") })
+  await click("#lead-chat header button")
   const cellWidth = (field: string) =>
     sampleRow.locator(`[tabulator-field="${field}"]`).evaluate((el) => el.clientWidth)
   const initialWidth = await cellWidth("eligibility")
@@ -612,6 +642,12 @@ try {
   await wait(".tabulator-row [tabulator-field=deadline_date]")
   await page.waitForFunction(() => document.querySelectorAll(".tabulator-header .tabulator-col").length === 3)
   await wait(".mobile-facts")
+  await click("#lead-launch")
+  await wait('#lead-chat a[href="https://example.org/calendar"]')
+  const bounds = await page.locator("#lead-chat").boundingBox()
+  assert(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 390)
+  if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, "mobile-chat.png") })
+  await click("#lead-chat header button")
   await checkEvidence()
   if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, "board-phone.png") })
   assert(

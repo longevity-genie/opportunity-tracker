@@ -335,6 +335,25 @@ test("team requests go to server agents only, version checks protect answers and
   expect(() => f.core.change("other", { type: "read_reply", request_id: id })).toThrow()
   expect((await change({ type: "read_reply", request_id: id })).status).toBe(200)
   expect((await read())[0].unread).toBe(false)
+  const chat = { type: "chat_lead", body: "  Which calls overlap?  ", nonce: crypto.randomUUID() }
+  expect((await change({ ...chat, body: " " })).status).toBe(400)
+  const sent = await (await change(chat)).json()
+  expect(sent).toMatchObject({ ok: true })
+  const [msg] = await tool("list_requests")
+  expect(msg).toMatchObject({ opportunity_id: null, body: chat.body.trim() })
+  expect(await tool("resolve_request", { ...reply, request_id: msg.id })).toBeNull()
+  expect(await tool("resolve_request", { request_id: msg.id, answer: "Two calls." })).toMatchObject({
+    changed: [],
+  })
+  expect(await (await change(chat)).json()).toEqual(sent)
+  expect(await read()).toHaveLength(1)
+  const inbox = (await (await ui(request(local, "/ui/requests?chat=1"))).json()) as any
+  expect(inbox[0]).toMatchObject({ answer: "Two calls.", unread: true })
+  expect((await change({ type: "read_reply", request_id: msg.id })).status).toBe(200)
+  await change({ ...chat, nonce: crypto.randomUUID(), body: "Which two?" })
+  expect((await tool("list_requests"))[0].context).toMatchObject([
+    { body: chat.body.trim(), answer: "Two calls." },
+  ])
 })
 
 test("invitations bind one account, enforce least privilege, expire and revoke live access", async () => {
@@ -393,6 +412,10 @@ test("invitations bind one account, enforce least privilege, expire and revoke l
     expect(board.rows[0].title).toBe(round.title)
     if (role !== "editor") {
       expect(board.sources).toEqual([])
+      expect(
+        (await call("/ui/change", session, { type: "chat_lead", nonce: crypto.randomUUID(), body: "Hello" }))
+          .status,
+      ).toBe(403)
       expect(
         (
           await call("/ui/selection", session, {

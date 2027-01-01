@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- Schema 17 (0.13.0) adds a bottom-right chat for editors and admins to message the lead without selecting a call. Replies arrive through the existing live connection. Direct conversations stay separate from shared Q&A.
+
 - The board works on a phone again. The list was clipped to its first call and could not be scrolled; now the page itself scrolls and the column header stays in view. Each call shows its deadline, benefit, and location and dates in short form, with “Full details” one tap away. Opening a call or receiving a live update keeps your place. On every larger screen, a phone’s “Desktop site” mode included, the list fills the height that is left instead of stopping at a fixed size, and the top bar no longer runs past the edge.
 
 - Location is now “Location & dates”. It starts with the event, residency or delivery dates, so the team can see whether attending is possible. The dates also show under the title on the board. Sheets and reports with the old “Location” header still import.

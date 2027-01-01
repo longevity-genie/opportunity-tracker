@@ -88,7 +88,7 @@ export function handler(core: Tracker, auth: Auth, demo = false) {
         }
         check(p === "/ui/request-events", "Editor access required", 403)
       }
-      if (p === "/ui/requests") return Response.json(core.requests(user))
+      if (p === "/ui/requests") return Response.json(core.requests(user, u.searchParams.get("chat") === "1"))
       if (p === "/ui/request-events") {
         // Only send invalidations. Each read of the actual thread requires a current dashboard session.
         let timer: ReturnType<typeof setInterval>

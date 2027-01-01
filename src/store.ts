@@ -40,7 +40,7 @@ export class Store {
     this.team = config.audience.id
     this.db.exec("PRAGMA foreign_keys=ON")
     const version = this.get("PRAGMA user_version")!.user_version
-    const latest = 16
+    const latest = 17
     check(version >= 0 && version <= latest, "Unsupported database version")
     if (version < latest)
       this.atomic(() => {
@@ -49,13 +49,14 @@ export class Store {
           this.db.exec(
             readFileSync(join(import.meta.dir, "migrations/" + String(v).padStart(3, "0") + ".sql"), "utf8"),
           )
-        for (const login of this.teamGithubLogins())
-          this.run(
-            "INSERT INTO collaborator(id,login,role,accepted,legacy) VALUES(?,?, 'editor',?,1)",
-            crypto.randomUUID(),
-            login,
-            this.now(),
-          )
+        if (version < 16)
+          for (const login of this.teamGithubLogins())
+            this.run(
+              "INSERT INTO collaborator(id,login,role,accepted,legacy) VALUES(?,?, 'editor',?,1)",
+              crypto.randomUUID(),
+              login,
+              this.now(),
+            )
         this.db.exec("PRAGMA user_version=" + latest)
       })
     this.atomic(() => {
@@ -691,14 +692,24 @@ export class Store {
     }
     return id
   }
-  requests(user?: string) {
+  requests(user?: string, includeChat = true) {
     return this.all(
       `SELECT q.*,o.title,o.link,
       (SELECT max(v.id) FROM opportunity_version v WHERE v.opportunity_id=q.opportunity_id) AS version
-      FROM lead_request q JOIN opportunity o ON o.id=q.opportunity_id
-      ${user === undefined ? "WHERE q.answered IS NULL" : ""} ORDER BY q.id DESC`,
+      FROM lead_request q LEFT JOIN opportunity o ON o.id=q.opportunity_id
+      WHERE ${user === undefined ? "q.answered IS NULL" : includeChat ? "q.opportunity_id IS NOT NULL OR q.author=?" : "q.opportunity_id IS NOT NULL"} ORDER BY q.id DESC`,
+      ...(user === undefined || !includeChat ? [] : [user]),
     ).map((r): Row => ({
       ...r,
+      ...(user === undefined && r.opportunity_id === null
+        ? {
+            context: this.all(
+              "SELECT body,created,answer,answered FROM lead_request WHERE author=? AND opportunity_id IS NULL AND id<? ORDER BY id DESC LIMIT 10",
+              r.author,
+              r.id,
+            ).reverse(),
+          }
+        : {}),
       changed: JSON.parse(r.changed),
       unread: r.author === user && !!r.answered && !r.read_at,
     }))
@@ -725,6 +736,20 @@ export class Store {
             revision: 0,
           })
         return id
+      }
+      if (m.type === "chat_lead") {
+        const prior = this.get("SELECT id,body FROM lead_request WHERE author=? AND nonce=?", user, m.nonce)
+        if (prior) {
+          check(prior.body === m.body, "Message already sent with different text", 409)
+          return prior.id
+        }
+        return this.run(
+          "INSERT INTO lead_request(author,body,created,nonce) VALUES(?,?,?,?)",
+          user,
+          m.body,
+          now,
+          m.nonce,
+        )
       }
       if (m.type === "ask_lead") {
         check(

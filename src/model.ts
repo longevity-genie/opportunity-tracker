@@ -281,6 +281,7 @@ export const mutation = z.discriminatedUnion("type", [
     verdict: z.enum(["relevant", "irrelevant", "wrong_rubric", "wrong_eligibility"]),
     comment: text.optional(),
   }),
+  z.strictObject({ type: z.literal("chat_lead"), nonce: z.uuid(), body: text }),
   z.strictObject({ type: z.literal("ask_lead"), id, body: text }),
   z.strictObject({ type: z.literal("read_reply"), request_id: z.int().positive() }),
   z.strictObject({

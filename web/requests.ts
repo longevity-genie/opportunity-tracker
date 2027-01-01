@@ -1,3 +1,4 @@
+import { leadChat } from "./chat"
 import { esc, cap, type Row } from "./forms"
 import { links } from "./board"
 import { facts, type Fact } from "../src/opportunity"
@@ -22,6 +23,8 @@ export function requestInbox(
     generation = 0,
     rows: Row[] = [],
     initialized = false
+  const chat = leadChat(request, stamp, sync)
+  let previousChat: Row[] = []
   function render() {
     const items = rows.filter((q) => !selected || selected === q.opportunity_id)
     items.sort((a, b) => Number(b.unread) - Number(a.unread) || Number(!!a.answered) - Number(!!b.answered))
@@ -49,17 +52,25 @@ export function requestInbox(
   }
   async function sync() {
     const token = ++generation
-    const next: Row[] = await request("/ui/requests")
+    const all: Row[] = await request("/ui/requests?chat=1")
     if (token !== generation) return
-    const fresh = next.filter((q) => q.unread && !rows.some((r) => r.id === q.id && r.unread))
+    const next = all.filter((q) => q.opportunity_id !== null)
+    const direct = all.filter((q) => q.opportunity_id === null).reverse()
+    const prior = new Set([...rows, ...previousChat].filter((q) => q.unread).map((q) => q.id))
+    const fresh = all.filter((q) => q.unread && !prior.has(q.id))
+    previousChat = direct
+    chat.update(direct)
     rows = next
     const unread = rows.filter((q) => q.unread).length
     badge.textContent = unread ? String(unread) : ""
     if (dialog.open) render()
     if (initialized && fresh.length) {
-      const message = "New reply in opportunity Q&A"
-      if (!dialog.open) notice(message)
-      else status.textContent = message
+      const isChat = fresh[0].opportunity_id === null
+      const message = isChat ? "New reply from the lead" : "New reply in opportunity Q&A"
+      if (!isChat || !chat.isOpen()) {
+        if (!dialog.open) notice(message)
+        else status.textContent = message
+      }
       if (
         "Notification" in window &&
         Notification.permission === "granted" &&
@@ -70,7 +81,8 @@ export function requestInbox(
           const n = new Notification(message, { tag: "tracker-qa-" + fresh[0].id })
           n.onclick = () => {
             window.focus()
-            if (!dialog.open) show()
+            if (isChat) chat.show()
+            else if (!dialog.open) show()
             n.close()
           }
         } catch {
@@ -118,7 +130,7 @@ export function requestInbox(
       } catch (error) {
         // A dropped reply does not tell us whether the server committed the question.
         if (selected === key) status.textContent = "Checking whether your question arrived…"
-        const latest = await request("/ui/requests").catch(() => null)
+        const latest = await request("/ui/requests?chat=1").catch(() => null)
         if (!Array.isArray(latest) || !latest.some(matching)) {
           if (selected === key)
             status.textContent =
@@ -128,7 +140,7 @@ export function requestInbox(
           return
         }
         generation++
-        rows = latest
+        rows = latest.filter((q: Row) => q.opportunity_id !== null)
         refreshed = true
         if (dialog.open) render()
       }
@@ -186,6 +198,7 @@ export function requestInbox(
     events.addEventListener("board", (event) => board(event.data))
     events.onmessage = () => sync().catch(report)
     events.onerror = () => {
+      chat.connected(false)
       dialog.querySelector("small")!.textContent = "Reconnecting to live updates…"
       if (events.readyState === EventSource.CLOSED) {
         clearTimeout(reconnect)
@@ -193,6 +206,7 @@ export function requestInbox(
       }
     }
     events.onopen = () => {
+      chat.connected(true)
       dialog.querySelector("small")!.textContent = "Live replies while the tracker is open."
     }
   }

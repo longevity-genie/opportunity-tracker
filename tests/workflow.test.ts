@@ -253,7 +253,7 @@ test("v1 migration retains facts, comments and tracking and supports the new fie
     db.close()
     const core = new Tracker(dir, config)
     try {
-      expect(core.get("PRAGMA user_version")?.user_version).toBe(16)
+      expect(core.get("PRAGMA user_version")?.user_version).toBe(17)
       expect(core.dashboardRows("Ann")[0].marker).toBeNull()
       core.change("Ben", { type: "comment", id: "round-1", body: "New evidence" })
       expect(core.dashboardRows("Ann")[0].marker).toBe("updated")
@@ -385,6 +385,39 @@ test("schema 15 member access survives upgrade but subsequent contacts receive n
         links: [{ kind: "github", url: "https://github.com/additional" }],
       })
       expect(core.all("SELECT login,role FROM collaborator")).toEqual([{ login: "existing", role: "editor" }])
+    } finally {
+      core.close()
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("schema 16 preserves answered Q&A and keeps direct chat separate on upgrade", async () => {
+  const { Database } = await import("@tursodatabase/database/compat")
+  const { mkdtempSync, rmSync } = await import("node:fs")
+  const { tmpdir } = await import("node:os")
+  const { join } = await import("node:path")
+  const dir = mkdtempSync(join(tmpdir(), "tracker-chat-"))
+  try {
+    const db = new Database(join(dir, "tracker.db"))
+    db.exec(await Bun.file(join(import.meta.dir, "../src/schema.sql")).text())
+    for (let i = 2; i <= 16; i++)
+      db.exec(
+        await Bun.file(
+          join(import.meta.dir, "../src/migrations/" + String(i).padStart(3, "0") + ".sql"),
+        ).text(),
+      )
+    db.exec(`PRAGMA user_version=16;
+      INSERT INTO opportunity(id,title,link,state) VALUES('round-1','Grant','https://example.org','confirmed');
+      INSERT INTO lead_request(id,opportunity_id,author,body,created,answer,answered) VALUES(9,'round-1','Ann','Question','2026-01-01','Reply','2026-01-02');`)
+    db.close()
+    const core = new Tracker(dir, config)
+    try {
+      expect(core.requests("Ann")[0]).toMatchObject({ id: 9, answer: "Reply", unread: true })
+      const key = core.change("Ann", { type: "chat_lead", nonce: crypto.randomUUID(), body: "Hello" })
+      expect(core.requests("Ann").map((q) => q.id)).toEqual([key, 9])
+      expect(core.requests("Bob").map((q) => q.id)).toEqual([9])
     } finally {
       core.close()
     }
