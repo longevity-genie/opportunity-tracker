@@ -6,6 +6,9 @@ First seated 2026-12-26. First jobs worked 2026-12-27. No lease held.
 
 One line per run, newest first: when (UTC), jobs claimed, ok, escalated, failed, and why.
 
+- 2027-01-01, 22:05: claimed 35 (34 daily checks, 1 weekly), ok 34 (5 by headless), escalated 1 (`eit`, a Cloudflare check,
+  which had opened on 27 December), failed 0. One new call, a solo show in New York; the listing gave an earlier closing
+  hour than the gallery's own form, so the form's hour is on the board.
 - 2027-01-01, attendance dates (the lead's request): 25 calls looked up, 22 rows updated and read back, 3 pages refused
   the server's browser and went to chrome. Text folded behind a heading is missing from `innerText`: read `textContent`
   or the page source before saying a page does not print something (the Hortus Medicus call was there all along).
