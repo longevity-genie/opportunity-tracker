@@ -2297,9 +2297,13 @@ label.inline input {
 #lead-pending {
   padding: 6px 16px;
 }
-#board:has(#lead-launch:not([hidden])) footer {
+main:has(> #lead-launch:not([hidden])) #board footer {
   padding-right: 175px;
   min-height: 64px;
+}
+/* Room to scroll the last item of any other tab clear of the button. */
+main:has(> #lead-launch:not([hidden])) > #other {
+  padding-bottom: 76px;
 }
 @media (max-width: 760px) {
   #lead-launch {
@@ -2320,7 +2324,7 @@ label.inline input {
     font-size: 12px;
     border: 1px solid var(--blue);
   }
-  #board:has(#lead-launch:not([hidden])) footer {
+  main:has(> #lead-launch:not([hidden])) #board footer {
     padding-right: 70px;
     flex-wrap: wrap;
   }

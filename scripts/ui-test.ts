@@ -334,6 +334,10 @@ try {
   await page.locator("#lead-launch span:empty").waitFor({ state: "attached" })
   if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, "chat.png") })
   await click("#lead-chat header button")
+  for (const tab of ["proposals", "directions", "directory", "questions", "sources", "board"]) {
+    await click(`[data-page="${tab}"]`)
+    await page.locator("#lead-launch").click({ trial: true, timeout: 3000 })
+  }
   const cellWidth = (field: string) =>
     sampleRow.locator(`[tabulator-field="${field}"]`).evaluate((el) => el.clientWidth)
   const initialWidth = await cellWidth("eligibility")
