@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- Location is now “Location & dates”. It starts with the event, residency or delivery dates, so the team can see whether attending is possible. The dates also show under the title on the board. Sheets and reports with the old “Location” header still import.
+
 - The paper plane records a single submission immediately. Board titles and application cards show status icons. Calls awaiting a decision with no unfinished drafts leave Open and stop showing deadline countdowns and priority labels.
 
 - Editors can record a submission from a board row or the selection bar, choosing one application at a time. The selection bar now gives the priority label enough height.

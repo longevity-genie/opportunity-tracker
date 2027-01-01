@@ -1,10 +1,13 @@
 import { decodeHTML } from "entities"
 import { facts, factKeys, type Fact } from "./opportunity"
+// Headers of sheets and reports written before a column was renamed.
+const formerLabels: Partial<Record<Fact, string>> = { location: "Location" }
 type Recorded = Partial<Record<Fact, string>>
 export function recorded(v: Record<string, unknown>) {
   const out: Recorded = {}
   for (const k of factKeys) {
-    const value = v[k] ?? v[facts[k][0]]
+    const former = formerLabels[k]
+    const value = v[k] ?? v[facts[k][0]] ?? (former && v[former])
     if (typeof value === "string" && value.trim()) out[k] = value.trim()
   }
   return out

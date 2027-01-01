@@ -26,6 +26,8 @@ Keep the original amount, currency, limits, payment period and cost sharing in b
 
 When updating expected_project, describe the work, intended users, evidence needed at application and expected deliverables for that specific track. Keep the amount and payment terms in benefit. If only the amount is known, leave the existing project description alone and flag the missing detail.
 
+Start location with the dates when a person or the work must be somewhere (event, residency, delivery, mandatory sessions), then the place, mode and required attendance. If attendance or delivery is required and no dates are published, say so. Selection and announcement dates stay in event_decision. Keep recorded dates when rewriting location.
+
 When reporting a search outside the queue on tracker 0.8.0 or later, use a paired import client if available. Preview a records batch with a single `search` record. Give it a stable non-identifying `id`, UTC `started`, `side` (laptop, local or server) and one entry in `connectors` per queried `connector` (telegram, whatsapp or gmail). Count each source once as `read`, `unverified` (including empty buffers) or `failed`. Never include chat names, handles, account details or messages. Verify the preview before applying. This does not move checkpoints. Queued work already records attempts automatically.
 
 Example direct update with a fictional link

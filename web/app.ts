@@ -781,6 +781,7 @@ function researchPrompt(r: Row, notes: Row[]) {
     line("Eligibility", r.eligibility),
     line("Expected project", r.expected_project),
     line("Mechanism", r.mechanism),
+    line("Location and dates", r.location),
     line("Previous winners", r.previous_winners),
     line("AI use rules", r.ai_policy),
     line("Our status", r.call_status ?? r.status),
@@ -804,7 +805,8 @@ function researchPrompt(r: Row, notes: Row[]) {
     "For each field, end with a clickable official FAQ or guide section URL when available. Verify the anchor, or link the page and name the relevant question.",
     "4. Who won in earlier rounds, and what do successful projects have in common?",
     "5. What are the rules on using AI in the application?",
-    "6. What is still unclear, and whom should we ask?",
+    "6. When and where must a person or the work be present (event, residency, delivery, mandatory sessions)? Say if remote participation is possible.",
+    "7. What is still unclear, and whom should we ask?",
     "Separate what you verified from what you inferred.",
   ].join("\n")
 }
@@ -836,7 +838,7 @@ async function openDetail(key: string, focus = false) {
        : ""
  }</div>
  ${r.declined_reason && ["passed", "excluded"].includes(r.status) ? `<p class="excluded-why"><b>Excluded:</b> ${esc(r.declined_reason)}</p>` : ""}
- <div class="facts"><div class="fact"><small>Deadline</small>${deadline(r)}</div>${r.benefit ? `<div class="fact"><small>Benefit</small><div>${factContent(r, "benefit")}</div></div>` : ""}${r.location ? `<div class="fact"><small>Location</small><div>${factContent(r, "location")}</div></div>` : ""}${section("Categories", rubric(r))}</div>
+ <div class="facts"><div class="fact"><small>Deadline</small>${deadline(r)}</div>${r.benefit ? `<div class="fact"><small>Benefit</small><div>${factContent(r, "benefit")}</div></div>` : ""}${r.location ? `<div class="fact"><small>${facts.location[0]}</small><div>${factContent(r, "location")}</div></div>` : ""}${section("Categories", rubric(r))}</div>
  <div class="line subsection"><h3>Call requirements</h3><button id="edit-details">Edit details</button></div>
  ${factKeys
    .filter((k) => k !== "benefit" && k !== "location")

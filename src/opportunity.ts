@@ -12,9 +12,15 @@ export const facts = {
   ai_policy: ["AI policy", "Permitted uses, restrictions, disclosures and a link to the rule"],
   previous_winners: ["Previous winners", "Year, recipient, comparable project and official results URL"],
   scope: ["Scope", "What must be proposed, built or submitted?"],
-  event_decision: ["Event/decision", "Interviews, event dates and when decisions are announced"],
+  event_decision: [
+    "Event/decision",
+    "Interviews, and when decisions are announced. Dates someone must attend go in location",
+  ],
   mechanism: ["Mechanism", "Grant, fellowship, equity, credit, fees or obligations"],
-  location: ["Location", "Location, mode and required attendance"],
+  location: [
+    "Location & dates",
+    "Start with the event, residency or delivery dates when a person or the work must be there, or say they are unpublished. Then the place, online or on-site mode and required attendance.",
+  ],
   focus: ["Focus", "Relevant topic, person or team project"],
   source: ["Source", "Discovery channel, verification date, source links and limits"],
 } as const
