@@ -168,7 +168,7 @@ Light shading highlights wording about limits, eligibility, deliverables, AI rul
 
 **Who applies** accepts multiple applicants. Use **Priority** for Urgent, High, Medium or Low independently of deadline and status. These fields are in the board, creation form and tracking panel. Use **Filters** to combine category, status, applicant, type, priority, eligibility, proposal stage, AI policy, date range, source and missing facts. Search includes project descriptions and proposal titles.
 
-To record an application you already sent, click the **paper plane** below the star or select a row and choose **Mark as submitted**. This immediately updates the tracker only. When several drafts or rows are available, choose the application first. Edit the date, receipt or outcome later in **Applications**.
+To record an application you already sent, click the **paper plane** below the star or select a row and choose **Record submission**. Say who submitted and, if known, when. This updates the tracker only. Use it again for each person who applies separately: every application keeps its own people, date and result. If someone else still plans to apply, name them in the same form and the call stays in **Open** with a draft for them. Edit the date, receipt or outcome later in **Applications**.
 
 A check and clock beside the title mean **Submitted · Awaiting results**. A clock alone means waitlisted, a red cross means rejected, a green circled check means accepted and a return arrow means withdrawn. Drafts have no status icon. The board shows the overall call status and **Applications** shows each proposal separately. While waiting, the call leaves **Open** and the board hides its priority and countdown unless another proposal is still in preparation.
 

@@ -870,10 +870,53 @@ try {
   )
   const recorded = await page.locator(".tabulator-row [tabulator-field=title] b").first().innerText()
   assert(recorded.startsWith(incoming))
+  const target = core.board("local").find((r) => r.title === recorded)!
+  const applications = () =>
+    core
+      .proposals()
+      .filter((p) => p.opportunity_id === target.id)
+      .map((p) => [p.applicants.map((a: { name: string }) => a.name).join(), p.status, p.submitted])
+      .sort()
   await page.locator(".submit-call").first().click()
+  await click("#editor .primary")
+  await wait('#editor [role=alert]:has-text("Choose who submitted")')
+  await page.fill('#submitters [aria-label="Applicant name"]', "Ada Example")
+  await page.fill("#editor [name=submitted]", core.today())
+  await click("#editor summary")
+  await page.fill('#planners [aria-label="Applicant name"]', "Ben Example")
+  if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, "submit.png") })
+  await click("#editor .primary")
   await wait('#notice:text("Submission recorded")')
-  assert(core.board("local").find((r) => r.title === recorded)?.awaiting_decision)
+  await page.locator("#editor[open]").waitFor({ state: "detached" })
+  assert.deepEqual(applications(), [
+    ["Ada Example", "submitted", core.today()],
+    ["Ben Example", "draft", null],
+  ])
+  assert(core.board("local").find((r) => r.id === target.id)?.awaiting_decision)
+  // Ben still plans to apply, so the call stays in Open and the icon records the second application.
+  assert.equal(await page.locator(".tabulator-row").count(), 2)
+  const again = page.locator(".tabulator-row").filter({ hasText: recorded }).first().locator(".submit-call")
+  await again.click()
+  await wait('#recorded:has-text("Ada Example")')
+  assert.equal(await page.inputValue('#submitters [aria-label="Applicant name"]'), "Ben Example")
+  if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, "submit2.png") })
+  await click("#editor .primary")
+  await page.locator("#editor[open]").waitFor({ state: "detached" })
+  assert.deepEqual(applications(), [
+    ["Ada Example", "submitted", core.today()],
+    ["Ben Example", "submitted", null],
+  ])
   assert.equal(await page.locator(".tabulator-row").count(), 1)
+  // The icon stays on a submitted call, and one person is not recorded twice by accident.
+  await click('[data-view="submitted"]')
+  await page.locator(".submit-call").first().click()
+  await page.fill('#submitters [aria-label="Applicant name"]', "ada example")
+  await click("#editor .primary")
+  await wait('#editor [role=alert]:has-text("already has a recorded application")')
+  await page.fill("#editor [name=title]", "Second project")
+  await click("#editor .primary")
+  await page.locator("#editor[open]").waitFor({ state: "detached" })
+  assert.equal(applications().length, 3)
   await page.goto("about:blank")
   // A phone with real touch: swiping must move through the calls, and nothing may jump back to the top.
   const phone = await browser.newContext({
@@ -972,7 +1015,8 @@ try {
   assert.equal(await late.locator(".tabulator-row .application-state").count(), 0)
   const pilot = core.proposals().find((p) => p.opportunity_id === fromProposal.id)!
   await late.click('[data-bulk="submit"]')
-  assert.equal(await late.locator("dialog[open]").count(), 0)
+  await late.fill('#submitters [aria-label="Applicant name"]', "Ada Example")
+  await late.click("#editor .primary")
   await late.locator('#notice:text("Submission recorded")').waitFor()
   assert.equal(await late.locator(".tabulator-row").count(), 0)
   await late.click('[data-view="submitted"]')

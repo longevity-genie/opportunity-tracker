@@ -8,6 +8,8 @@ Newest first.
 
 - Schema 18 (0.14.0) shows whether the lead has read a message. Chat and Q&A say “👁 Seen by the lead” once it has opened one, with a short note on what it is doing. The watcher now looks for new messages every 10 seconds instead of 30.
 
+- “Record a submission” now works once per application, so several people can apply to one call separately. The icon stays after the first submission, asks who submitted and when, and lists what is already recorded. It can also save a draft for someone who still plans to apply, which keeps the call in Open.
+
 - The board works on a phone again. The list was clipped to its first call and could not be scrolled; now the page itself scrolls and the column header stays in view. Each call shows its deadline, benefit, and location and dates in short form, with “Full details” one tap away. Opening a call or receiving a live update keeps your place. On every larger screen, a phone’s “Desktop site” mode included, the list fills the height that is left instead of stopping at a fixed size, and the top bar no longer runs past the edge.
 
 - Location is now “Location & dates”. It starts with the event, residency or delivery dates, so the team can see whether attending is possible. The dates also show under the title on the board. Sheets and reports with the old “Location” header still import.

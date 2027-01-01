@@ -2329,3 +2329,8 @@ main:has(> #lead-launch:not([hidden])) > #other {
     flex-wrap: wrap;
   }
 }
+.more-planners {
+  color: var(--blue);
+  font-weight: 600;
+  cursor: pointer;
+}

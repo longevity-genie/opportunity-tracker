@@ -85,9 +85,10 @@ export function picker(
   data: Data,
   assigned: Applicant[] = [],
   categories: string[] = [],
+  legend = "Who applies",
 ) {
   const suggested = data.directory.filter((p) => p.rubrics.some((k) => categories.includes(k)))
-  container.innerHTML = `<fieldset><legend>Who applies</legend><div class="people-rows"></div>
+  container.innerHTML = `<fieldset><legend>${esc(legend)}</legend><div class="people-rows"></div>
  <div class="picker-buttons"><button type="button" data-another>+ Applicant</button>${data.directory.length ? `<select aria-label="Choose from team directory"><option value="">From directory…</option>${data.directory.map((p) => option(p.id, applicantLabel(p))).join("")}</select>` : ""}</div>
  ${suggested.length ? `<div class="suggestions"><small>Suggested by category · verify eligibility</small>${suggested.map((p) => `<div><button type="button" data-pick="${p.id}">+ ${esc(p.name)}</button> <small>${esc(profileInfo(p, data))}</small></div>`).join("")}</div>` : ""}
  </fieldset>`
@@ -137,9 +138,10 @@ function editor(
   title: string,
   html: string,
   submit: (v: Record<string, string>, fd: FormData) => Promise<unknown>,
+  action = "Save",
 ) {
   const dialog = document.querySelector<HTMLDialogElement>("#editor")!
-  dialog.innerHTML = `<form><div class="line"><h2>${esc(title)}</h2><button type="button" data-dismiss aria-label="Close editor">×</button></div>${html}<p class="soon" role="alert"></p><div class="end"><button type="button" data-dismiss>Cancel</button><button class="primary">Save</button></div></form>`
+  dialog.innerHTML = `<form><div class="line"><h2>${esc(title)}</h2><button type="button" data-dismiss aria-label="Close editor">×</button></div>${html}<p class="soon" role="alert"></p><div class="end"><button type="button" data-dismiss>Cancel</button><button class="primary">${esc(action)}</button></div></form>`
   dialog
     .querySelectorAll<HTMLButtonElement>("[data-dismiss]")
     .forEach((b) => (b.onclick = () => dialog.close()))
@@ -373,6 +375,115 @@ export function editProposal(data: Data, r: Row, save: Save, p?: Row) {
   if (p?.drafts.length) p.drafts.forEach(add)
   else add()
   form.querySelector<HTMLButtonElement>("#more-drafts")!.onclick = () => add()
+}
+export const preparing = (p: Row) => ["draft", "in_review", "ready"].includes(p.status)
+// One submission per application, so people who apply separately each get their own.
+export function recordSubmission(data: () => Data, r: Row, save: Save) {
+  const own = () => data().proposals.filter((p) => p.opportunity_id === r.id)
+  const drafts = own().filter(preparing)
+  const people = (p: Row) => p.applicants.map((a: Applicant) => a.name).join(", ") || "Nobody named"
+  const sent = own().filter((p) => !preparing(p))
+  const form = editor(
+    "Record a submission",
+    `<small>${esc(r.title)}</small>
+ ${sent.length ? `<div id="recorded"><small>Already recorded</small><ul>${sent.map((p) => `<li>${esc(people(p))} · ${esc(cap(p.status))}${p.submitted ? " " + esc(p.submitted) : ""}<br><small>${esc(p.title)}</small></li>`).join("")}</ul></div>` : ""}
+ ${drafts.length ? select("Which application", "draft", drafts.map((p) => option(p.id, `${p.title} (${people(p)})`, drafts[0].id)).join("") + option("", "Another application", drafts[0].id)) : ""}
+ <div id="submitters"></div>
+ ${pair(input("Submitted on, if known", "submitted", "", "date", `max="${esc(data().today)}"`), input("Application title", "title", "", "text", 'maxlength=300 placeholder="Optional"'))}
+ <details><summary class="more-planners">+ Someone else still plans to apply</summary><small>Each person gets a draft, and the call stays in Open.</small><div id="planners"></div></details>`,
+    async (values) => {
+      const applicants = readPeople(submitters)
+      if (!recorded) {
+        if (!applicants.length) throw new Error("Choose who submitted.")
+        const p = own().find((x) => x.id === values.draft)
+        if (values.draft && (!p || !preparing(p) || p.revision !== chosen()?.revision))
+          throw new Error("This application changed. Close this form and check it before recording.")
+        const names = applicants.map((a) => a.name).join(", ")
+        const title =
+          values.title ?? p?.title ?? (own().length ? `${r.title} — ${names}` : r.title).slice(0, 300)
+        const same = own().find(
+          (x) =>
+            !preparing(x) &&
+            x.title === title &&
+            x.applicants.some((a: Applicant) =>
+              applicants.some((b) => a.kind === b.kind && a.name.toLowerCase() === b.name.toLowerCase()),
+            ),
+        )
+        const first = own().find(
+          (x) =>
+            !values.title &&
+            !p &&
+            !preparing(x) &&
+            x.applicants.some((a: Applicant) =>
+              applicants.some((b) => a.kind === b.kind && a.name.toLowerCase() === b.name.toLowerCase()),
+            ),
+        )
+        if (same ?? first)
+          throw new Error(
+            `${people((same ?? first)!)} already has a recorded application. For a second one, enter its own title.`,
+          )
+        // The proposal endpoint replaces optional fields. Carry the entire draft forward.
+        const kept = [
+          "channel",
+          "receipt",
+          "decision_from",
+          "decision_to",
+          "next_check",
+          "notes",
+          "award",
+          "conditions",
+          "tasks",
+        ]
+        await save({
+          ...Object.fromEntries(kept.filter((k) => p?.[k] != null).map((k) => [k, p![k]])),
+          type: "proposal",
+          id: r.id,
+          proposal_id: p?.id,
+          revision: p?.revision ?? 0,
+          title,
+          status: "submitted",
+          submitted: values.submitted,
+          submitted_basis: p?.submitted_basis || "reported",
+          applicants,
+          drafts: p?.drafts ?? [],
+        })
+        recorded = true
+      }
+      // A retry after a failure must not repeat what is already saved.
+      for (const a of readPeople(planners)) {
+        const key = a.kind + "/" + a.name.toLowerCase()
+        if (planned.has(key)) continue
+        await save({
+          type: "proposal",
+          id: r.id,
+          revision: 0,
+          title: `${r.title} — ${a.name}`.slice(0, 300),
+          status: "draft",
+          applicants: [a],
+          drafts: [],
+        })
+        planned.add(key)
+      }
+    },
+    "Record submission",
+  )
+  let recorded = false
+  const planned = new Set<string>()
+  const submitters = form.querySelector<HTMLElement>("#submitters")!
+  const planners = form.querySelector<HTMLElement>("#planners")!
+  const choice = form.querySelector<HTMLSelectElement>("[name=draft]")
+  const chosen = () => drafts.find((p) => p.id === choice?.value)
+  const fill = () =>
+    picker(
+      submitters,
+      data(),
+      chosen()?.applicants ?? (sent.length ? [] : r.applicants),
+      r.rubrics,
+      "Who submitted",
+    )
+  if (choice) choice.onchange = fill
+  fill()
+  picker(planners, data(), [], [], "Who plans to apply")
 }
 export function editSource(data: Data, save: Save, entry?: Row) {
   const s = entry?.definition ?? {},

@@ -5,6 +5,8 @@ import { factKeys, facts, applicantLabel, pendingStage, type Applicant } from ".
 import {
   picker,
   readPeople,
+  recordSubmission,
+  preparing,
   descriptionInputs,
   editDetails,
   editProposal,
@@ -266,7 +268,7 @@ function enableSelection() {
 async function bulk(action: string, level?: string) {
   const items = pickedRows().map((r) => ({ id: r.id, activity: picks.get(r.id) }))
   if (busy || !items.length || items.length !== picks.size) return
-  if (action === "submit") return recordSubmission(pickedRows())
+  if (action === "submit") return submitCalls(pickedRows())
   const reason =
     action === "remove"
       ? prompt(`Move ${items.length} selected opportunities to Removed for the team? Optional reason:`)
@@ -292,72 +294,36 @@ async function bulk(action: string, level?: string) {
   }
 }
 
-const preparing = (p: Row) => ["draft", "in_review", "ready"].includes(p.status)
 function canSubmit(r: Row) {
-  if (guest || !["new", "conditional", "applying", "submitted"].includes(r.call_status ?? r.status))
-    return false
-  return inPreparation.has(r.id) || (removable(r) && !data.proposals.some((p) => p.opportunity_id === r.id))
+  return (
+    !guest &&
+    !removed(r) &&
+    ["new", "conditional", "applying", "submitted"].includes(r.call_status ?? r.status)
+  )
 }
-const submitting = new Set<string>()
-function recordSubmission(rows: Row[]) {
+function submitCalls(rows: Row[]) {
   if (!rows.every(canSubmit)) return
-  const targets = rows.flatMap((r) => {
-    const drafts = data.proposals.filter((p) => p.opportunity_id === r.id && preparing(p))
-    return (drafts.length ? drafts : [undefined]).map((p) => ({ r, p }))
-  })
-  function open({ r, p }: (typeof targets)[number]) {
-    if (submitting.has(r.id)) return
-    run(async () => {
-      submitting.add(r.id)
-      try {
-        const current = data.rows.find((row) => row.id === r.id)
-        if (!current || current.activity !== r.activity || !canSubmit(current))
-          throw new Error("This opportunity changed. Check the latest application before recording it.")
-        // The proposal endpoint replaces optional fields. Carry the entire draft forward.
-        const details = Object.fromEntries(
-          [
-            "channel",
-            "receipt",
-            "decision_from",
-            "decision_to",
-            "next_check",
-            "notes",
-            "award",
-            "conditions",
-            "tasks",
-          ]
-            .filter((k) => p?.[k] != null)
-            .map((k) => [k, p![k]]),
-        )
-        await change({
-          type: "proposal",
-          id: r.id,
-          proposal_id: p?.id,
-          revision: p?.revision ?? 0,
-          title: p?.title ?? r.title,
-          status: "submitted",
-          submitted_basis: p?.submitted_basis || "reported",
-          applicants: p?.applicants ?? r.applicants ?? [],
-          drafts: p?.drafts ?? [],
-          ...details,
-        })
+  const open = (r: Row) =>
+    recordSubmission(
+      () => data,
+      r,
+      async (body) => {
+        const result = await change(body)
         picks.delete(r.id)
         syncPicks()
         notice("Submission recorded · Edit details in Applications")
-      } finally {
-        submitting.delete(r.id)
-      }
-    })
-  }
-  if (targets.length === 1) return open(targets[0])
+        return result
+      },
+    )
+  if (rows.length === 1) return open(rows[0])
   const chooser = $<HTMLDialogElement>("#editor")
-  chooser.innerHTML = `<form method="dialog"><h2>Which application did you submit?</h2>
-  ${targets.map(({ r, p }, i) => `<button type="button" data-target-index="${i}">${esc(r.title)}${p ? " — " + esc(p.title) : ""}</button>`).join("")}
+  chooser.innerHTML = `<form method="dialog"><h2>Which call did you submit to?</h2>
+  ${rows.map((r, i) => `<button type="button" data-target-index="${i}">${esc(r.title)}</button>`).join("")}
   <button>Cancel</button></form>`
   chooser.querySelectorAll<HTMLButtonElement>("[data-target-index]").forEach((button, i) => {
     button.onclick = () => {
       chooser.close()
-      open(targets[i])
+      open(rows[i])
     }
   })
   chooser.showModal()
@@ -371,7 +337,7 @@ function rowActions(r: Row) {
       ? `<button class="icon remove-call" aria-label="Remove ${esc(r.title)}" title="Move to Removed">${icon("trash")}</button>`
       : ""
   const submit = canSubmit(r)
-    ? `<button class="icon submit-call" title="Mark as submitted" aria-label="Mark ${esc(r.title)} as submitted">${icon("send")}</button>`
+    ? `<button class="icon submit-call" title="Record a submission" aria-label="Record a submission to ${esc(r.title)}">${icon("send")}</button>`
     : ""
   return `<div class="row-actions">${pickBox(r)}${star(r)}${submit}${button}</div>`
 }
@@ -791,7 +757,7 @@ function makeTable() {
     if (c.getField() === "saved") {
       const target = e.target as Element
       if (target.closest(".remove-call, .restore-call")) run(() => toggleRemoved(r))
-      else if (target.closest(".submit-call")) recordSubmission([r])
+      else if (target.closest(".submit-call")) submitCalls([r])
       else if (target.closest(".star")) run(() => change({ type: "bookmark", id: r.id, saved: !r.saved }))
     } else if (c.getField() === "applicants" || (e.target as Element).closest(".quick-people")) {
       e.preventDefault()
