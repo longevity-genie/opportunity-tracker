@@ -221,3 +221,4 @@ machine and this project that reading the code does not reveal.
 - 2026-12-28, on Expected project, "what is filled gives no info about what they expect other than money-size". Describe the work, evidence and deliverables. Put the amount in Benefit.
 - 2026-12-29, on credit offers, "if you described which services you get credits for (like credits for Kiro AI IDE) it would save my time". Explain the product and covered services in Benefit.
 - 2026-12-29, on decisive rules, "if you made a highlighted direct quote I would 100% understand that it is what they demand and not your interpretation". Separate official wording from our assessment.
+- 2027-01-01, on the dashboard's layout on phones and resized windows, "Do not fucking hardcore stuff screen differ a lot and it must be relative". Size with relative units and the available space, never fixed pixel widths or heights for one screen.
